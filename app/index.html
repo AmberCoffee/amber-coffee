@@ -497,21 +497,49 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const toast = (t) => { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("show"), 2200); };
   const buzz = () => { try { navigator.vibrate && navigator.vibrate(12); } catch {} };
   // ---- sounds: made in the browser, short and soft ----
-  let AC = null;
-  const ac = () => { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch { AC = null; } return AC; };
-  const tone = (f0, f1, dur, type, vol, delay = 0) => {
-    if (S.mute) return; const c = ac(); if (!c) return;
-    const t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
-    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+  // Sounds are built as tiny WAV clips and played with <audio>, which also works on iPhones with the silent switch on.
+  const SR = 22050;
+  const wav = (parts) => {
+    const len = Math.ceil(SR * Math.max(...parts.map(p => p[5] + p[2])) + SR * 0.02), d = new Float32Array(len);
+    for (const [f0, f1, dur, wave, vol, delay] of parts) {
+      const s0 = Math.floor(delay * SR), n = Math.floor(dur * SR); let ph = 0;
+      for (let k = 0; k < n; k++) {
+        const t = k / n, f = f0 * Math.pow(f1 / f0, t); ph += 2 * Math.PI * f / SR;
+        const sn = Math.sin(ph), w = wave === "tri" ? (2 / Math.PI) * Math.asin(sn) : sn;
+        const env = Math.min(1, k / (SR * 0.004)) * Math.pow(1 - t, 2.2);
+        d[s0 + k] += w * vol * env;
+      }
+    }
+    const b = new DataView(new ArrayBuffer(44 + len * 2)), str = (o, s) => [...s].forEach((c, k) => b.setUint8(o + k, c.charCodeAt(0)));
+    str(0, "RIFF"); b.setUint32(4, 36 + len * 2, true); str(8, "WAVEfmt "); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+    b.setUint32(24, SR, true); b.setUint32(28, SR * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); str(36, "data"); b.setUint32(40, len * 2, true);
+    for (let k = 0; k < len; k++) b.setInt16(44 + k * 2, Math.max(-1, Math.min(1, d[k])) * 32767, true);
+    return URL.createObjectURL(new Blob([b], { type: "audio/wav" }));
   };
-  const sfx = {
-    up: () => { tone(900, 1500, 0.07, "sine", 0.12); tone(1800, 2400, 0.04, "triangle", 0.04, 0.03); },      // bright modern pop
-    down: () => { tone(520, 300, 0.22, "triangle", 0.1); tone(392, 220, 0.28, "sine", 0.06, 0.12); },     // little sad slide down
-    yay: () => [523, 659, 784, 1047].forEach((f, k) => tone(f, f * 1.01, 0.18, "sine", 0.08, k * 0.08)), // happy chime
-    tap: () => tone(700, 760, 0.03, "sine", 0.05)
+  const SOUNDS = {
+    up: [[900, 1500, 0.08, "sine", 0.55, 0], [1800, 2600, 0.05, "tri", 0.2, 0.03]],          // bright modern pop
+    down: [[520, 300, 0.24, "tri", 0.5, 0], [392, 220, 0.3, "sine", 0.35, 0.12]],            // little sad slide down
+    yay: [523, 659, 784, 1047].map((f, k) => [f, f * 1.01, 0.22, "sine", 0.4, k * 0.09]),   // happy chime
+    tap: [[620, 700, 0.045, "sine", 0.45, 0], [1400, 1500, 0.025, "tri", 0.12, 0]]           // soft click for every button
   };
+  const POOL = {};
+  const play = (name) => {
+    if (S.mute) return;
+    try {
+      if (!POOL[name]) { const u = wav(SOUNDS[name]); POOL[name] = { i: 0, els: [0, 1, 2, 3].map(() => { const a = new Audio(u); a.preload = "auto"; return a; }) }; }
+      const p = POOL[name], a = p.els[p.i++ % 4]; a.currentTime = 0; const r = a.play(); if (r && r.catch) r.catch(() => {});
+    } catch {}
+  };
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
+  const ac = () => {}; // kept so older calls still work
+  const sfx = { up: () => play("up"), down: () => play("down"), yay: () => play("yay"), tap: () => play("tap") };
+  Object.keys(SOUNDS).forEach(k => { try { const u = wav(SOUNDS[k]); POOL[k] = { i: 0, els: [0, 1, 2, 3].map(() => { const a = new Audio(u); a.preload = "auto"; return a; }) }; } catch {} });
+  // every other button gets the soft click (buttons with their own sound are skipped)
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button, a, [role=switch], .drink .ph, .drink h3");
+    if (!b || b.closest(".ctl, .it .qty, #cute, #snd, #sendBtn, #promo2, #dAdd")) return;
+    sfx.tap();
+  }, true);
   const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/>';
   const drawSnd = () => { const b = $("snd"); b.setAttribute("aria-pressed", !S.mute); b.setAttribute("aria-label", S.mute ? "Hidupkan bunyi" : "Senyapkan bunyi"); b.innerHTML = SPK + (S.mute ? '<path d="m17 9 5 6M22 9l-5 6"/></svg>' : '<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>'); };
   // voice: "Welcome to Amber Coffee" once per visit, on the first tap (phones block sound before that)

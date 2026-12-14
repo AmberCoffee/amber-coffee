@@ -1,5 +1,5 @@
 // Amber Coffee app: keeps the app shell and photos on the phone so it opens fast, even with weak Wi-Fi.
-const V = "amber-v2";
+const V = "amber-v3";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",
   "img/logo-h-o.png", "img/logo-h-w.png", "img/logo-mark-o.png", "img/logo-mark-w.png",
   ...["signature-amber-latte", "flavoured-latte", "mocha", "mocha-frappe", "honey-matcha-latte", "matcha-frappe", "chocolate", "flavoured-chocolate", "black-forest-choc", "hazelnut-choc-frappe"].map(f => `img/${f}.webp`)];
