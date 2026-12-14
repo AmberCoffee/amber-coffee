@@ -136,6 +136,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .it:last-child{border:0}
 .it img{width:52px;height:52px;object-fit:contain;flex:none;background:#f6ece1;border-radius:14px;padding:4px}
 .it div{flex:1;font-weight:700;font-size:14.5px;line-height:1.25}
+.it .fs{display:block;margin-top:4px;min-height:34px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);font:700 13px Manrope,sans-serif;padding:0 8px;color:var(--choc)}
 .it small{display:block;color:var(--soft);font-weight:600;font-size:12.5px;margin-top:2px}
 .qty{display:flex;align-items:center;gap:4px;flex:none;background:var(--paper);border-radius:99px;padding:3px}
 .qty button{width:34px;height:34px;border-radius:50%;background:#fff;font-weight:800;font-size:18px;box-shadow:0 1px 0 var(--line)}
@@ -698,13 +699,13 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   $("flav").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; flav = b.dataset.f; [...$("flav").children].forEach(x => x.setAttribute("aria-pressed", x === b)); });
   $("dMinus").addEventListener("click", () => { dq = Math.max(1, dq - 1); $("dQty").textContent = dq; });
   $("dPlus").addEventListener("click", () => { dq = Math.min(20, dq + 1); $("dQty").textContent = dq; });
-  $("dAdd").addEventListener("click", (e) => { addItem(cur, MENU[cur][5] ? flav : "", dq, e.currentTarget); closeSheet(dv); });
+  $("dAdd").addEventListener("click", (e) => { if (MENU[cur][5]) { S.flav = { ...(S.flav || {}), [cur]: flav }; } addItem(cur, MENU[cur][5] ? flav : "", dq, e.currentTarget); closeSheet(dv); });
   grid.addEventListener("click", (e) => {
     const b = e.target.closest(".ctl button");
     if (b) {
       const i = +b.closest(".drink").dataset.i;
       if (+b.dataset.d < 0) removeOne(i);
-      else if (MENU[i][5]) openDrink(i);
+      else if (MENU[i][5]) { const f = (S.flav || {})[i] || FLAVS[0]; addItem(i, f, 1, b, true); toast(`${label(i, f)} masuk bakul. Tukar perisa dalam bakul.`); }
       else addItem(i, "", 1, b, true);
       return;
     }
@@ -739,7 +740,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   };
   const setSeg = (el, attr, val) => [...el.children].forEach(b => b.setAttribute("aria-pressed", b.dataset[attr] === String(val)));
   const drawItems = () => {
-    items.innerHTML = Object.entries(S.cart).map(([k, q]) => { const [i, f] = parse(k); return `<div class="it"><img src="img/${MENU[i][0]}.webp" alt=""><div>${esc(MENU[i][1])}${f ? `<small>Perisa ${esc(f)}</small>` : `<small>${MENU[i][2]}</small>`}</div><div class="qty"><button type="button" data-k="${k}" data-d="-1" aria-label="Kurang">−</button><output>${q}</output><button type="button" data-k="${k}" data-d="1" aria-label="Tambah">+</button></div></div>`; }).join("");
+    items.innerHTML = Object.entries(S.cart).map(([k, q]) => { const [i, f] = parse(k); return `<div class="it"><img src="img/${MENU[i][0]}.webp" alt=""><div>${esc(MENU[i][1])}${f ? `<select class="fs" data-fk="${k}" aria-label="Perisa">${FLAVS.map(x => `<option${x === f ? " selected" : ""}>${x}</option>`).join("")}</select>` : `<small>${MENU[i][2]}</small>`}</div><div class="qty"><button type="button" data-k="${k}" data-d="-1" aria-label="Kurang">−</button><output>${q}</output><button type="button" data-k="${k}" data-d="1" aria-label="Tambah">+</button></div></div>`; }).join("");
   };
   const whereOf = (o) => o.mode ? `Hantar ke: ${o.college}, ${o.addr.trim() || "(blok/bilik belum diisi)"}, UiTM ${BR[o.branch][0]}` : `Ambil sendiri di: Amber Coffee UiTM ${BR[o.branch][0]}`;
   const promoLines = (n, cute) => [freeOf(n) ? `Promo Beli 3 Percuma 1: ${freeOf(n)} cawan percuma` : "", cute ? "Promo Muka Comel: tuntut diskaun 10%" : ""].filter(Boolean);
@@ -788,6 +789,12 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     const before = count(), k = b.dataset.k, q = (S.cart[k] || 0) + +b.dataset.d;
     if (q <= 0) delete S.cart[k]; else S.cart[k] = Math.min(20, q);
     save(); buzz(); (+b.dataset.d > 0 ? sfx.up : sfx.down)(); drawGrid(); refresh(); changed(before);
+  });
+  items.addEventListener("change", (e) => {
+    const sel = e.target.closest("select[data-fk]"); if (!sel) return;
+    const k = sel.dataset.fk, [i] = parse(k), nk = keyOf(i, sel.value); if (nk === k) return;
+    const q = S.cart[k]; delete S.cart[k]; S.cart[nk] = Math.min(20, (S.cart[nk] || 0) + q);
+    S.flav = { ...(S.flav || {}), [i]: sel.value }; save(); sfx.tap(); drawGrid(); refresh(); toast(`Perisa ditukar ke ${sel.value}`);
   });
   const toggleCute = () => { S.cute = !S.cute; save(); refresh(); buzz(); (S.cute ? sfx.up : sfx.down)(); if (S.cute) toast("Okay! Jangan lupa senyum comel tau"); };
   $("cute").addEventListener("click", toggleCute);
