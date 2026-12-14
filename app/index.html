@@ -137,6 +137,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .it img{width:52px;height:52px;object-fit:contain;flex:none;background:#f6ece1;border-radius:14px;padding:4px}
 .it div{flex:1;font-weight:700;font-size:14.5px;line-height:1.25}
 .it .fs{display:block;margin-top:4px;min-height:34px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);font:700 13px Manrope,sans-serif;padding:0 8px;color:var(--choc)}
+.notme{display:block;margin:-4px 0 10px auto;color:var(--org2);font-weight:700;font-size:13px;min-height:32px;text-decoration:underline}
 .it small{display:block;color:var(--soft);font-weight:600;font-size:12.5px;margin-top:2px}
 .qty{display:flex;align-items:center;gap:4px;flex:none;background:var(--paper);border-radius:99px;padding:3px}
 .qty button{width:34px;height:34px;border-radius:50%;background:#fff;font-weight:800;font-size:18px;box-shadow:0 1px 0 var(--line)}
@@ -347,6 +348,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
         </div>
         <div class="step">
           <h3><i>4</i>Siapa yang order?</h3>
+          <button class="notme" type="button" id="notme" hidden>Bukan anda? Kosongkan maklumat</button>
           <label class="f" style="margin-top:0"><span>Nama anda</span><input id="name" placeholder="Contoh: Aina" autocomplete="given-name"></label>
           <label class="f"><span>No. telefon</span><input id="phone" type="tel" inputmode="tel" placeholder="Contoh: 012-345 6789" autocomplete="tel"></label>
           <p class="lbl" style="margin:14px 0 8px">Hantar order kepada</p>
@@ -485,7 +487,22 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   let S = { branch: 0, mode: 0, college: "", addr: "", pay: "QR", name: "", phone: "", contact: 0, cart: {}, last: null, noInstall: false, cute: false, history: [], pid: "", mute: false };
   try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch {}
   if (!Array.isArray(S.history)) S.history = [];
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+  // The cart belongs to one visit only: it lives in sessionStorage and is dropped after 30 minutes idle,
+  // so the next person who opens the app never finds someone else's drinks. Name/room stay on this phone for speed.
+  const CKEY = "amberCart1", CART_TTL = 30 * 60 * 1000;
+  S.cart = {}; S.pid = ""; S.cute = false;
+  try { const c = JSON.parse(sessionStorage.getItem(CKEY) || "null"); if (c && Date.now() - c.at < CART_TTL) { S.cart = c.cart || {}; S.pid = c.pid || ""; S.cute = !!c.cute; } } catch {}
+  const save = () => {
+    try { const { cart, pid, cute, ...keep } = S; localStorage.setItem(KEY, JSON.stringify(keep)); } catch {}
+    try { sessionStorage.setItem(CKEY, JSON.stringify({ cart: S.cart, pid: S.pid, cute: S.cute, at: Date.now() })); } catch {}
+  };
+  save();
+  // app left open for a long time (e.g. a phone at the counter): empty the cart when it comes back after 30 minutes
+  let lastSeen = Date.now();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") { lastSeen = Date.now(); return; }
+    if (Date.now() - lastSeen > CART_TTL && Object.keys(S.cart).length) { S.cart = {}; S.pid = ""; S.cute = false; save(); drawGrid(); refresh(); toast("Bakul dikosongkan untuk order baru"); }
+  });
   const keyOf = (i, f) => f ? `${i}|${f}` : `${i}`;
   const parse = (k) => { const [i, f] = k.split("|"); return [+i, f || ""]; };
   const label = (i, f) => f ? `${MENU[i][1]} (${f})` : MENU[i][1];
@@ -780,6 +797,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     btn.href = missing ? "#bakul" : `https://wa.me/${CONTACTS[S.contact][1]}?text=${encodeURIComponent(msg())}`;
     if (missing) btn.removeAttribute("target"); else { btn.target = "_blank"; btn.rel = "noopener"; }
     $("msg").textContent = msg();
+    $("notme").hidden = !(S.name || S.phone || S.addr);
     const L = S.last; $("again").hidden = !L || !!n;
     if (L) $("againTxt").textContent = Object.entries(L).map(([k, q]) => { const [i, f] = parse(k); return `${q}x ${label(i, f)}`; }).join(", ");
   };
@@ -795,6 +813,9 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     const k = sel.dataset.fk, [i] = parse(k), nk = keyOf(i, sel.value); if (nk === k) return;
     const q = S.cart[k]; delete S.cart[k]; S.cart[nk] = Math.min(20, (S.cart[nk] || 0) + q);
     S.flav = { ...(S.flav || {}), [i]: sel.value }; save(); sfx.tap(); drawGrid(); refresh(); toast(`Perisa ditukar ke ${sel.value}`);
+  });
+  $("notme").addEventListener("click", () => {
+    S.name = S.phone = S.addr = ""; nameEl.value = phoneEl.value = addr.value = ""; S.last = null; save(); refresh(); nameEl.focus(); toast("Maklumat dikosongkan");
   });
   const toggleCute = () => { S.cute = !S.cute; save(); refresh(); buzz(); (S.cute ? sfx.up : sfx.down)(); if (S.cute) toast("Okay! Jangan lupa senyum comel tau"); };
   $("cute").addEventListener("click", toggleCute);
