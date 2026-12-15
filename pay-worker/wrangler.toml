@@ -1,0 +1,16 @@
+name = "amber-pay"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+TOYYIB_BASE = "https://dev.toyyibpay.com"   # test mode; change to https://toyyibpay.com to go live
+TOYYIB_CATEGORY = ""
+APP_URL = "https://ambercoffee.github.io/amber-coffee/app/"
+ALLOWED_ORIGINS = "https://ambercoffee.github.io"
+PRICES = '{}'
+FEES = '{}'
+CHARGE_CUSTOMER = ""
+
+# The secret key is NOT here. Add it as a secret:
+#   npx wrangler secret put TOYYIB_KEY
+# or in the Cloudflare dashboard: Settings > Variables and Secrets > Add > type "Secret".

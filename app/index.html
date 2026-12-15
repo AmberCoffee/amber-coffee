@@ -483,7 +483,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
         </div>
         <div class="step">
           <h3><i>3</i>Bayar guna</h3>
-          <div class="seg fill" id="pay"><button class="chip" type="button" data-p="QR">QR</button><button class="chip" type="button" data-p="Tunai">Tunai</button></div>
+          <div class="seg fill" id="pay"><button class="chip" type="button" data-p="QR">QR</button><button class="chip" type="button" data-p="Tunai">Tunai</button><button class="chip" type="button" data-p="Online" id="payOnline" hidden>Online (FPX)</button></div>
           <div class="qrbox" id="qrbox"></div>
         </div>
         <div class="step">
@@ -498,7 +498,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
         <div class="send">
           <a class="big" id="sendBtn" href="#bakul" aria-disabled="true">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.3 0 .5l-.3.5-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3Z"/></svg>
-            Hantar order ke WhatsApp</a>
+            <span id="sendTxt2">Hantar order ke WhatsApp</span></a>
           <p class="warn" id="warn"></p>
           <button class="big ghost" type="button" id="copyBtn">Salin mesej order</button>
           <p class="sub" style="text-align:center;margin:0;font-size:13px">WhatsApp akan terbuka dengan mesej order. Tekan butang hantar dalam WhatsApp, dan kami akan balas untuk sahkan. Bayar dulu, baru air dibuat. Resit disimpan dalam tab Order.</p>
@@ -658,6 +658,8 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const fixContact = () => { const ok = contactsFor(S.branch).map(([, i]) => i); const own = ok.find(i => CONTACTS[i][3].length); if (!ok.includes(S.contact) || (own !== undefined && S.branch !== S.contactBranch)) S.contact = own !== undefined ? own : ok[0]; S.contactBranch = S.branch; };
   // Payment QR: put the real QR image here (e.g. "img/qr.png") when it is ready. Empty = sample pattern marked CONTOH.
   const QR_IMAGE = "";
+  // Online payment (toyyibPay, FPX/card) through the amber-pay worker. Empty = off; QR screenshot and cash still work.
+  const PAY_API = "";
   const OPEN = 16 * 60 + 30;
   const PREP = "5 hingga 10 minit", FEE = "RM1 atau RM2 ikut jarak kolej";
   const BULK_MIN = 10, BULK_BIG = 60, OWNER = 0; // bulk orders: from 10 cups; 60+ cups go straight to the owner (Akmal)
@@ -994,7 +996,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   };
   const codeOn = () => !!(S.useCode && S.reward && !S.reward.used && !freeOf(count()));
   // ---- WhatsApp messages, laid out like a receipt (WhatsApp shows *bold* and _italic_) ----
-  const HR = "━━━━━━━━━━━━━━━";
+  const HR = "━━━━━━━━━━━━━━━", PAYLINE = "Online (FPX/kad) · bayar sebelum hantar";
   const rcpt = (...blocks) => blocks.filter(b => b && b.length).map(b => (Array.isArray(b) ? b.filter(Boolean) : [b]).join("\n")).join(`\n${HR}\n`);
   const itemLines = (c) => Object.entries(c).map(([k, q]) => { const [i, f, sw, ic] = parse(k), o = [sw, ic].filter(Boolean).join(", "); return `• ${q}x ${label(i, f)}` + (o ? `\n   _${o}_` : ""); });
   const msg = () => {
@@ -1004,7 +1006,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
       [`☕ *AMBER COFFEE*`, `_Order ${S.pid || "baru"}_`, tag],
       [`🧾 *PESANAN*`, ...itemLines(S.cart), "", `*Jumlah: ${n} cawan*`, fr.n ? `🎁 Percuma: ${freeTxt(fr)} _(beli 3 percuma 1)_` : "", code ? `🏷️ Kod 10%: ${code} _(harga air sahaja)_` : ""],
       [`📍 *${S.mode ? "HANTAR" : "AMBIL SENDIRI"}*`, `Cawangan: UiTM ${BR[S.branch][0]}`, S.mode ? `Hantar ke: ${S.college}, ${S.addr.trim() || "(blok/bilik belum diisi)"}` : "", S.mode ? `Caj hantar: ${FEE}` : "", `Masa: ${timeTxt()}`],
-      [`💳 *BAYARAN*`, S.pay === "QR" ? "QR · *SUDAH BAYAR* (screenshot dilampirkan)" : "Tunai · bayar dulu sebelum air dibuat", (() => { const T = totalOf(S.cart, codeOn()); return T ? `Jumlah: ${rm(T.total)}${S.mode ? " + caj hantar" : ""}` : ""; })()],
+      [`💳 *BAYARAN*`, S.pay === "QR" ? "QR · *SUDAH BAYAR* (screenshot dilampirkan)" : S.pay === "Online" ? PAYLINE : "Tunai · bayar dulu sebelum air dibuat", (() => { const T = totalOf(S.cart, codeOn()); return T ? `Jumlah: ${rm(T.total)}${S.mode ? " + caj hantar" : ""}` : ""; })()],
       [`👤 *PELANGGAN*`, `Nama: ${S.name.trim()}`, `Telefon: ${S.phone.trim()}`],
       [`_Dihantar dari app Amber Coffee_`]
     );
@@ -1041,6 +1043,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     $("preNote").hidden = openNow(); if (!openNow()) $("preNote").textContent = `Kedai tutup sekarang. Order ni jadi pra-order: hantar sekarang, kami proses bila kedai buka (${nextOpen()}).`;
     drawContacts(); setSeg($("mode"), "m", S.mode); setSeg($("pay"), "p", S.pay); setSeg($("contact"), "c", S.contact);
     $("deliv").hidden = !S.mode;
+    $("payOnline").hidden = !PAY_API; if (!PAY_API && S.pay === "Online") S.pay = "QR";
     $("qrbox").hidden = S.pay !== "QR";
     const T = totalOf(S.cart, codeOn());
     $("amt").innerHTML = T ? `Jumlah perlu dibayar<b>${rm(T.total)}</b>${T.fr ? `Termasuk air percuma −${rm(T.fr)}. ` : ""}${T.disc ? `Kod 10% −${rm(T.disc)}. ` : ""}${S.mode ? `Tambah caj hantar ${FEE}.` : ""}` : `Jumlah perlu dibayar<b>Tanya staf</b>Harga belum dimasukkan dalam app lagi.${S.mode ? ` Caj hantar ${FEE}.` : ""}`;
@@ -1050,8 +1053,9 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     $("warn").textContent = missing;
     const btn = $("sendBtn");
     btn.setAttribute("aria-disabled", missing ? "true" : "false");
-    btn.href = missing ? "#bakul" : `https://wa.me/${CONTACTS[S.contact][1]}?text=${encodeURIComponent(msg())}`;
-    if (missing) btn.removeAttribute("target"); else { btn.target = "_blank"; btn.rel = "noopener"; }
+    $("sendTxt2") && ($("sendTxt2").textContent = S.pay === "Online" ? "Bayar online, kemudian hantar order" : "Hantar order ke WhatsApp");
+    btn.href = missing || S.pay === "Online" ? "#bakul" : `https://wa.me/${CONTACTS[S.contact][1]}?text=${encodeURIComponent(msg())}`;
+    if (missing || S.pay === "Online") btn.removeAttribute("target"); else { btn.target = "_blank"; btn.rel = "noopener"; }
     $("msg").textContent = msg();
     $("notme").hidden = !(S.name || S.phone || S.addr);
     const L = S.last; $("again").hidden = !L || !!n;
@@ -1104,8 +1108,37 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   phoneEl.addEventListener("input", () => { S.phone = phoneEl.value; save(); refresh(); });
   time.addEventListener("change", refresh);
   let lastProof = null;
+  const PKEY = "amberPay1";
+  const payOnline = async () => { // make a toyyibPay bill for this cart, keep the order on the phone, go and pay
+    const agg = {}; Object.entries(S.cart).forEach(([k, q]) => { const n = MENU[parse(k)[0]][1]; agg[n] = (agg[n] || 0) + q; });
+    const id = S.pid || newId(); S.pid = id; save();
+    const body = { id, name: S.name.trim(), phone: S.phone.trim(), mode: S.mode, college: S.college, code: codeOn(), items: Object.entries(agg).map(([name, qty]) => ({ name, qty })) };
+    toast("Sedang sediakan bayaran...");
+    try {
+      const r = await fetch(`${PAY_API}/bill`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const d = await r.json(); if (!r.ok || !d.url) throw new Error(d.error || "Bayaran online tak dapat dibuat");
+      const o = { id, ts: Date.now(), cart: { ...S.cart }, branch: S.branch, mode: S.mode, college: S.college, addr: S.addr, time: timeTxt(), pay: "Online", name: S.name.trim(), phone: S.phone.trim(), contact: S.contact, cute: false, code: codeOn() ? S.reward.code : "", pre: !openNow(), paid: false, amount: d.amount, done: false, waMsg: msg(), bill: d.billcode };
+      localStorage.setItem(PKEY, JSON.stringify(o)); location.href = d.url;
+    } catch (err) { toast(`${err.message}. Cuba QR atau tunai.`); }
+  };
+  const payReturn = async () => { // back from toyyibPay: trust only the worker's check, never the address bar
+    const q = new URLSearchParams(location.search); if (!q.has("billcode") && !q.has("paid")) return;
+    history.replaceState(null, "", location.pathname + location.hash);
+    const o = JSON.parse(localStorage.getItem(PKEY) || "null"); if (!o || !PAY_API) return;
+    try {
+      const d = await (await fetch(`${PAY_API}/status?billcode=${encodeURIComponent(o.bill)}`)).json();
+      if (!d.paid || (d.order && d.order !== o.id)) { toast("Bayaran belum berjaya. Bakul anda masih ada, cuba lagi."); go("bakul"); return; }
+      localStorage.removeItem(PKEY);
+      Object.assign(o, { paid: true, amount: d.amount, payRef: d.ref, waMsg: o.waMsg.replace(PAYLINE, `Online (toyyibPay) · *SUDAH BAYAR* ${rm(d.amount)}\nRujukan: ${d.ref}`) });
+      if (o.code && S.reward && S.reward.code === o.code) S.reward.used = true;
+      S.history = [o, ...S.history.filter(h => h.id !== o.id)].slice(0, 30); S.edit = "";
+      S.last = { ...o.cart }; S.cart = {}; S.pid = ""; S.useCode = false; save();
+      confetti(); sfx.yay(); drawGrid(); refresh(); openReceipt(o.id, true);
+    } catch { toast("Tak dapat semak bayaran sekarang. Buka semula app sekejap lagi."); }
+  };
   $("sendBtn").addEventListener("click", (e) => {
     if (e.currentTarget.getAttribute("aria-disabled") === "true") { e.preventDefault(); toast($("warn").textContent); return; }
+    if (S.pay === "Online") { e.preventDefault(); payOnline(); return; }
     const o = { id: S.pid || newId(), ts: Date.now(), cart: { ...S.cart }, branch: S.branch, mode: S.mode, college: S.college, addr: S.addr, time: timeTxt(), pay: S.pay, name: S.name.trim(), phone: S.phone.trim(), contact: S.contact, cute: S.cute, code: codeOn() ? S.reward.code : "", pre: !openNow(), paid: S.pay === "QR" && !!proofThumb, proof: S.pay === "QR" ? proofThumb : "", amount: (totalOf(S.cart, codeOn()) || {}).total ?? null, done: false };
     lastProof = S.pay === "QR" ? proofFile : null; proofFile = null; proofThumb = ""; $("proofIn").value = ""; drawProof();
     if (o.code) S.reward.used = true;
@@ -1180,17 +1213,17 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   };
   const openReceipt = (id, sent) => {
     const o = findO(id); if (!o) return; rcId = id;
-    const c = CONTACTS[o.contact], hi = `Hi ${c[0]}, saya dah hantar order ${o.id} dari app Amber. Boleh sahkan?`;
+    const c = CONTACTS[o.contact], onl = o.pay === "Online", hi = onl && o.waMsg ? o.waMsg : `Hi ${c[0]}, saya dah hantar order ${o.id} dari app Amber. Boleh sahkan?`;
     $("rcSent").innerHTML = sent ? `<div class="sent"><div class="ok"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></div>
-      <h2>Order dihantar!</h2><div class="no">${esc(o.id)}</div><p>Ke WhatsApp ${esc(c[0])} (${c[2]}), UiTM ${BR[o.branch][0]}</p>
+      <h2>${onl ? "Bayaran berjaya!" : "Order dihantar!"}</h2><div class="no">${esc(o.id)}</div><p>Ke WhatsApp ${esc(c[0])} (${c[2]}), UiTM ${BR[o.branch][0]}</p>
       ${o.pre ? `<p class="pre" style="margin-top:10px">Ini pra-order. Kedai tutup sekarang, jadi kami proses order anda bila kedai buka (${nextOpen()}).</p>` : ""}
-      <div class="next"><div><b>1</b><span>Pastikan anda tekan <strong>hantar</strong> dalam WhatsApp. ${esc(c[0])} akan balas untuk sahkan${o.mode ? " dan beritahu caj hantar (RM1 atau RM2)" : ""}.</span></div>
-      <div><b>2</b><span>${o.pay === "QR" ? `<strong>Lampirkan screenshot bayaran</strong> dalam chat WhatsApp yang sama, supaya staf boleh semak.${navigator.canShare ? " Tekan butang di bawah untuk kongsi terus." : ""}` : `<strong>Bayar dulu.</strong> ${o.mode ? "Bayar tunai ikut arahan staf dalam WhatsApp." : "Bayar tunai di kaunter."} Sebelum bayar, order dikira pending.`}</span></div>
+      <div class="next"><div><b>1</b><span>${onl ? `Tekan <strong>Hantar order ke WhatsApp</strong> di bawah, kemudian tekan hantar dalam WhatsApp.` : `Pastikan anda tekan <strong>hantar</strong> dalam WhatsApp.`} ${esc(c[0])} akan balas untuk sahkan${o.mode ? " dan beritahu caj hantar (RM1 atau RM2)" : ""}.</span></div>
+      <div><b>2</b><span>${onl ? `Bayaran ${typeof o.amount === "number" ? rm(o.amount) : ""} dah diterima${o.payRef ? ` (rujukan ${esc(o.payRef)})` : ""}. Tak perlu hantar screenshot.` : o.pay === "QR" ? `<strong>Lampirkan screenshot bayaran</strong> dalam chat WhatsApp yang sama, supaya staf boleh semak.${navigator.canShare ? " Tekan butang di bawah untuk kongsi terus." : ""}` : `<strong>Bayar dulu.</strong> ${o.mode ? "Bayar tunai ikut arahan staf dalam WhatsApp." : "Bayar tunai di kaunter."} Sebelum bayar, order dikira pending.`}</span></div>
       <div><b>3</b><span>Lepas bayaran diterima, air siap dalam ${PREP} (lebih lama masa sibuk atau hujan).</span></div>
       <div><b>4</b><span>${o.mode ? "Air dihantar ke bilik anda." : `Ambil air di kaunter UiTM ${BR[o.branch][0]}, tunjuk resit ni.`} Lepas tu tekan "Dah dapat air" dalam tab Order.</span></div></div>
       <p style="font-size:12.5px;margin-top:8px">${o.paid ? `Nak tukar atau batal? WhatsApp ${esc(c[0])} terus.` : "Nak tukar atau batal? Boleh sebelum bayar, dalam tab Order."}</p>
       ${o.pay === "QR" && lastProof ? `<button class="big wa" type="button" id="shareProof">Kongsi screenshot ke WhatsApp</button>` : ""}
-      <a class="big ${o.pay === "QR" && lastProof ? "ghost" : "wa"}" style="margin-top:10px" href="https://wa.me/${c[1]}?text=${encodeURIComponent(hi)}" target="_blank" rel="noopener">Buka chat ${esc(c[0])}</a></div>` : "";
+      <a class="big ${o.pay === "QR" && lastProof ? "ghost" : "wa"}" style="margin-top:10px" href="https://wa.me/${c[1]}?text=${encodeURIComponent(hi)}" target="_blank" rel="noopener">${onl ? "Hantar order ke WhatsApp" : `Buka chat ${esc(c[0])}`}</a></div>` : "";
     const sp = $("shareProof");
     if (sp) sp.addEventListener("click", async () => {
       const f = lastProof, file = new File([f], `bayaran-${o.id}.${(f.type.split("/")[1] || "jpg")}`, { type: f.type || "image/jpeg" });
@@ -1202,7 +1235,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
       ${Object.keys(o.cart).map(k => { const [i, f, sw, ic] = parse(k); return `<div class="ln"><span>${esc(label(i, f, sw, ic))}</span><span>x${o.cart[k]}</span></div>`; }).join("")}
       <hr><div class="ln"><span>Jumlah</span><span>${n} cawan</span></div>${pr.map(p => { const [a, b] = p.split(": "); return `<div class="ln pr"><span>${esc(a)}</span><span>${esc(b)}</span></div>`; }).join("")}
       <hr><div class="ln"><span>Cawangan</span><span>UiTM ${BR[o.branch][0]}</span></div><div class="ln"><span>${o.mode ? "Hantar ke" : "Cara"}</span><span>${o.mode ? esc(`${o.college}, ${o.addr}`) : "Ambil sendiri"}</span></div>
-      <div class="ln"><span>Masa</span><span>${esc(o.time)}</span></div>${o.mode ? `<div class="ln"><span>Caj hantar</span><span>RM1 / RM2</span></div>` : ""}<div class="ln"><span>Bayaran</span><span>${o.pay === "QR" && o.paid ? "QR · Sudah bayar (bukti dilampirkan)" : o.pay}</span></div>${typeof o.amount === "number" ? `<div class="ln"><span>Jumlah</span><span>${rm(o.amount)}</span></div>` : ""}${o.proof ? `<div class="c" style="margin-top:8px"><img src="${o.proof}" alt="Screenshot bayaran" style="max-height:140px;border-radius:10px;display:inline-block"></div>` : ""}${o.name ? `<div class="ln"><span>Nama</span><span>${esc(o.name)}</span></div>` : ""}
+      <div class="ln"><span>Masa</span><span>${esc(o.time)}</span></div>${o.mode ? `<div class="ln"><span>Caj hantar</span><span>RM1 / RM2</span></div>` : ""}<div class="ln"><span>Bayaran</span><span>${o.pay === "QR" && o.paid ? "QR · Sudah bayar (bukti dilampirkan)" : o.pay === "Online" && o.paid ? `Online · Sudah bayar${o.payRef ? ` (${esc(o.payRef)})` : ""}` : o.pay}</span></div>${typeof o.amount === "number" ? `<div class="ln"><span>Jumlah</span><span>${rm(o.amount)}</span></div>` : ""}${o.proof ? `<div class="c" style="margin-top:8px"><img src="${o.proof}" alt="Screenshot bayaran" style="max-height:140px;border-radius:10px;display:inline-block"></div>` : ""}${o.name ? `<div class="ln"><span>Nama</span><span>${esc(o.name)}</span></div>` : ""}
       <div class="ln"><span>Dihantar kepada</span><span>${CONTACTS[o.contact][0]}</span></div>
       ${o.pay === "QR" && !o.done && !o.paid ? `<hr>${qrCard()}` : ""}
       <p class="thx">Terima kasih! Tunjuk resit ni masa ambil air.</p><p class="c" style="font-size:12.5px;color:var(--soft);margin-top:4px">Bayar dulu, baru air dibuat. Harga, caj hantar dan diskaun disahkan oleh staf.</p></div>`;
@@ -1502,7 +1535,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   // ---- start ----
   drawSnd();
   addr.value = S.addr; nameEl.value = S.name; phoneEl.value = S.phone;
-  drawBranch(); drawCats(); drawGrid(); fillColleges(); fillTimes(); tick(); refresh();
+  drawBranch(); drawCats(); drawGrid(); fillColleges(); fillTimes(); tick(); refresh(); payReturn();
   show(location.hash.slice(1));
   setInterval(() => { tick(); fillTimes(); }, 30000);
 }
