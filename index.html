@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Amber Coffee</title>
-<meta name="claude:search" content="Brand profile website for Amber Coffee, a honey-based drinks café brand with three branches at UiTM campuses. Visitors read the brand story and business model, browse drink photos, watch honey pour into an animated cup, see opening hours and branches, and open the ordering app by link or QR code. Burnt orange and warm milk colours with a fox logo, like a company profile or brand portfolio page.">
+<meta name="claude:search" content="Brand profile website for Amber Coffee, a campus drinks café brand with a fox mascot and three branches at UiTM campuses. Visitors read the brand story and business model, tap the fox mascot to hear it talk, browse drink photos, see opening hours and branches, and open the ordering app by link or QR code. Burnt orange and warm milk colours, like a company profile or brand portfolio page.">
 <link rel="icon" href="img/logo-mark-o.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800;900&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE warm, friendly, premium: Amber's brand guide (fox + honey, warmth and sweetness)
-   IDEA the Amber cup and menu board: burnt orange fields, warm milk paper, checkerboard pattern, honey dripping
-   PICTURE the real drink photos floating in the orange hero; honey drips from the hero into the page; a cup that fills with honey
+/* VOICE warm, friendly, premium: Amber's brand guide (fox mascot, warmth and sweetness)
+   IDEA the Amber cup and menu board: burnt orange fields, warm milk paper, checkerboard pattern, orange drips
+   PICTURE the real drink photos floating in the orange hero; orange drips into the page; Amber the fox as a talking mascot
    COLOUR brand guide: burnt orange #D64614, warm milk #E1D3C1, off-white #FCF8F2, black; matcha #C5CC62, chocolate #68463E, blue #80E3F9 for drink types
    TYPE brand guide: Figtree for headings, Manrope for body
    LAYOUT laptop: orange hero, headline left, fanned drinks right; bands below. phone: headline, drinks, buttons, stacked */
@@ -80,6 +80,23 @@ a:focus-visible,button:focus-visible,.gallery:focus-visible{outline:3px solid va
 .pick{font:700 15px Figtree,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;transition:background .25s,color .25s}
 .pick:hover{background:rgba(0,0,0,.06)}
 .pick[aria-pressed=true]{background:var(--ink);color:#fff}
+.mascot{position:relative;width:min(100%,320px);display:grid;justify-items:center;padding-top:8px}
+.bubble{position:relative;background:#fff;border-radius:22px;padding:14px 18px;font:700 17px/1.35 Figtree,sans-serif;text-align:center;min-height:3.2em;display:grid;place-items:center;margin-bottom:22px;box-shadow:0 2px 0 var(--line)}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-12px;margin-left:-12px;border:12px solid transparent;border-bottom:0;border-top-color:#fff}
+.bubble.pop{animation:bubblePop .35s cubic-bezier(.2,1.4,.4,1)}
+@keyframes bubblePop{from{transform:scale(.85);opacity:.4}to{transform:none;opacity:1}}
+.fox{border:0;background:transparent;padding:0;cursor:pointer;width:min(70vw,230px);border-radius:50%;animation:idle 3.2s ease-in-out infinite}
+.fox img{width:100%;height:auto}
+.fox.hop{animation:hop .6s cubic-bezier(.3,1.5,.5,1)}
+@keyframes idle{50%{transform:translateY(-6px) rotate(-2deg)}}
+@keyframes hop{0%{transform:none}35%{transform:translateY(-34px) rotate(-10deg) scale(1.04)}70%{transform:translateY(0) rotate(4deg) scale(.98)}100%{transform:none}}
+.mascot .shadow{width:150px;height:14px;border-radius:50%;background:rgba(104,70,62,.18);margin-top:10px}
+.peek{position:fixed;right:max(16px,3vw);bottom:-150px;z-index:15;display:flex;align-items:flex-end;gap:8px;text-decoration:none;transition:bottom .5s cubic-bezier(.3,1.4,.5,1)}
+.peek.on{bottom:-30px}
+.peek img{width:96px;height:auto}
+.peek span{background:var(--ink);color:#fff;font:700 14px Figtree,sans-serif;border-radius:16px 16px 4px 16px;padding:9px 13px;margin-bottom:62px;white-space:nowrap}
+.peek:hover.on{bottom:-12px}
+@media(max-width:600px){.peek img{width:76px}.peek span{margin-bottom:48px}}
 .drinkname{font:800 26px Figtree,sans-serif;color:var(--org);text-align:center}
 .liquid,.foam{transition:fill .9s ease}
 .honeyLayer{transition:height 1.1s cubic-bezier(.3,.8,.3,1),y 1.1s cubic-bezier(.3,.8,.3,1)}
@@ -220,6 +237,8 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
 <body>
 <div class="intro" id="intro" aria-hidden="true"><img src="img/logo-mark-w.png" alt=""><span></span></div>
 
+<a class="peek" id="peek" href="app/" aria-label="Order di app Amber"><span>Lapar? Order di app</span><img src="img/logo-mark-o.png" alt=""></a>
+
 <nav id="nav" aria-label="Utama">
   <div class="wrap">
     <a class="brand" href="#top" aria-label="Amber Coffee"><img class="w" src="img/logo-h-w.png" alt="Amber Coffee"><img class="o" src="img/logo-h-o.png" alt=""></a>
@@ -239,8 +258,8 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   <div class="wrap">
     <div class="text">
       <div class="status"><span class="dot" id="dot"></span><span id="statusText">Menyemak waktu buka…</span></div>
-      <h1 class="words"><span><i>Manis</i></span> <span><i>madu</i></span> <span><i>dalam</i></span> <span><i>setiap</i></span> <span><i>cawan.</i></span></h1>
-      <p class="lead">Amber Coffee ialah jenama minuman bermadu untuk pelajar universiti. Kopi, matcha, coklat dan refresher, dibancuh dengan madu dan dihidangkan di tiga kampus UiTM.</p>
+      <h1 class="words"><span><i>Teman</i></span> <span><i>minum</i></span> <span><i>malam</i></span> <span><i>di</i></span> <span><i>kampus.</i></span></h1>
+      <p class="lead">Amber Coffee ialah jenama minuman untuk pelajar universiti, dengan si musang amber sebagai maskot. Kopi, matcha, coklat dan refresher, dihidangkan di tiga kampus UiTM.</p>
       <div class="btns">
         <a class="pill white" href="#kisah">Kenali Amber</a>
         <a class="pill" href="app/">Order di app</a>
@@ -258,34 +277,21 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   <svg class="drip" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><g id="drips" fill="#d64614"></g></svg>
   <div class="wrap">
     <div>
-      <h2>Kisah di sebalik <span>si musang amber.</span></h2>
-      <p class="lead">Amber Coffee dibina atas tiga perkara: kehangatan, keselesaan dan kemanisan. Namanya diilhamkan oleh si musang amber dan madu, dan dari situlah datangnya identiti kami: setiap minuman, daripada kopi hinggalah refresher, ada madu di dalamnya.</p>
+      <h2>Kenali Amber, <span>si musang kami.</span></h2>
+      <p class="lead">Amber Coffee dibina atas tiga perkara: kehangatan, keselesaan dan kemanisan. Maskot kami, si musang amber, membawa semangat itu: mesra, cergas, dan sentiasa ada bila pelajar perlukan minuman. Air istimewa kami, Signature Amber Latte, dibancuh dengan madu.</p>
       <div class="values">
         <div><b>Kehangatan</b><span>Sambutan mesra di setiap kaunter</span></div>
         <div><b>Keselesaan</b><span>Tempat singgah selepas kelas</span></div>
-        <div><b>Kemanisan</b><span>Madu, bukan sekadar gula</span></div>
+        <div><b>Kemanisan</b><span>Air sedap, dibuat dengan teliti</span></div>
       </div>
-      <p class="lead" style="margin-top:22px">Pilih minuman dan lihat madu dituang ke dalam gelas.</p>
+      <p class="lead" style="margin-top:22px">Tekan butang dan dengar apa kata Amber.</p>
     </div>
     <div class="stage">
-      <svg id="cup" viewBox="0 0 320 400" role="img" aria-label="Gelas yang diisi madu dan minuman pilihan">
-        <defs>
-          <linearGradient id="hg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc24d"/><stop offset="1" stop-color="#e08a10"/></linearGradient>
-          <clipPath id="cc"><path d="M60 70H260L240 350Q238 368 220 368H100Q82 368 80 350Z"/></clipPath>
-        </defs>
-        <rect class="stream" x="154" y="0" width="12" height="300" rx="6" fill="#f0a020"/>
-        <g clip-path="url(#cc)">
-          <rect class="liquid" id="liq" x="50" y="120" width="220" height="260" fill="#8a5a3a"/>
-          <rect class="foam" id="foam" x="50" y="112" width="220" height="26" fill="#e1d3c1"/>
-          <rect class="honeyLayer" id="hl" x="50" y="290" width="220" height="90" fill="url(#hg2)"/>
-          <g fill="#fff" opacity=".3"><rect x="110" y="170" width="34" height="34" rx="7" transform="rotate(14 127 187)"/><rect x="170" y="200" width="32" height="32" rx="7" transform="rotate(-12 186 216)"/></g>
-        </g>
-        <path d="M60 70H260L240 350Q238 368 220 368H100Q82 368 80 350Z" fill="rgba(255,255,255,.18)" stroke="rgba(0,0,0,.25)" stroke-width="2"/>
-        <path d="M76 90 L92 330" stroke="rgba(255,255,255,.6)" stroke-width="6" stroke-linecap="round"/>
-        <image href="img/logo-mark-o.png" x="125" y="200" width="70" height="70"/>
-        <ellipse cx="160" cy="382" rx="96" ry="8" fill="#000" opacity=".12"/>
-      </svg>
-      <div class="drinkname" id="dname">Kopi bermadu</div>
+      <div class="mascot" id="mascot">
+        <div class="bubble" id="bubble" aria-live="polite">Hai! Aku Amber, si musang.</div>
+        <button type="button" class="fox" id="fox" aria-label="Tekan Amber si musang"><img src="img/logo-mark-o.png" alt="Amber si musang, maskot Amber Coffee"></button>
+        <div class="shadow"></div>
+      </div>
       <div class="picks" id="picks"></div>
     </div>
   </div>
@@ -301,7 +307,7 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
     </div>
     <div class="stats">
       <div><b data-n="3">3</b><span>cawangan di kampus UiTM</span></div>
-      <div><b data-n="10">10</b><span>minuman bermadu dalam menu</span></div>
+      <div><b data-n="10">10</b><span>minuman dalam menu</span></div>
       <div><b data-n="19">19</b><span>kolej kediaman yang kami hantar</span></div>
       <div><b data-n="7">7</b><span>malam seminggu, buka 4:30 ptg</span></div>
     </div>
@@ -309,7 +315,7 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
       <div class="line"><i class="token"><img src="img/logo-mark-o.png" alt=""></i></div>
       <ol>
         <li><b>Order di app</b><span>Pilih air, kampus dan masa</span></li>
-        <li><b>Dibancuh dengan madu</b><span>Disediakan segar di cawangan</span></li>
+        <li><b>Dibancuh segar</b><span>Disediakan di cawangan</span></li>
         <li><b>Ambil atau dihantar</b><span>Ambil sendiri, atau terus ke kolej</span></li>
         <li><b>Bayar mudah</b><span>QR atau tunai sahaja</span></li>
       </ol>
@@ -317,8 +323,8 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
     <div class="pillars">
       <article><h3>Di dalam kampus</h3><p>Cawangan di UiTM Shah Alam, Tapah dan Puncak Alam, dekat dengan tempat pelajar tinggal dan belajar.</p></article>
       <article><h3>Waktu pelajar</h3><p>Buka 4:30 petang hingga 11 malam, dan 11:30 malam pada hujung minggu, waktu pelajar paling perlukan minuman.</p></article>
-      <article><h3>Madu sebagai identiti</h3><p>Satu bahan yang sama dalam setiap resipi, jadi setiap cawan terasa seperti Amber.</p></article>
-      <article><h3>Digital dari awal</h3><p>Order, delivery ke kolej, promosi dan permainan Tangkap Madu, semuanya dalam app Amber.</p></article>
+      <article><h3>Si musang sebagai maskot</h3><p>Amber si musang ada di setiap cawan, kaunter dan dalam app, jadi jenama mudah dikenali dan diingati.</p></article>
+      <article><h3>Digital dari awal</h3><p>Order, delivery ke kolej, promosi dan permainan si musang, semuanya dalam app Amber.</p></article>
     </div>
   </div>
 </section>
@@ -345,7 +351,7 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
       <ul class="feats">
         <li>Ambil sendiri atau delivery ke 19 kolej kediaman</li>
         <li>Pilih masa, dan bayar dengan QR atau tunai</li>
-        <li>Main Tangkap Madu dan menang diskaun 10%</li>
+        <li>Main permainan dalam app dan menang diskaun 10%</li>
         <li>Pasang di skrin utama telefon, macam app biasa</li>
       </ul>
       <div class="btns" style="margin-top:26px">
@@ -429,18 +435,12 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   const $ = (id) => document.getElementById(id);
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const DRINKS = [ // picker: label, name shown, drink colour, top colour (brand secondary colours)
-    ["Kopi", "Kopi bermadu", "#8a5a3a", "#e1d3c1"],
-    ["Matcha", "Matcha bermadu", "#c5cc62", "#eef0cf"],
-    ["Coklat", "Coklat bermadu", "#68463e", "#c9ab9a"],
-    ["Refresher", "Refresher bermadu", "#80e3f9", "#d8f7fd"]
-  ];
   const MENU = [ // photo file, name, type, description, optional tag
     ["signature-amber-latte", "Signature Amber Latte", "Kopi", "Latte istimewa Amber, dengan madu", "Signature"],
     ["flavoured-latte", "Caramel / Hazelnut / Vanilla Latte", "Kopi", "Pilih perisa kegemaran anda"],
     ["mocha", "Mocha", "Kopi", "Kopi dan coklat dalam satu cawan"],
     ["mocha-frappe", "Mocha Frappe", "Kopi", "Dikisar sejuk, dengan krim di atas"],
-    ["honey-matcha-latte", "Honey Matcha Latte", "Matcha", "Matcha, susu dan madu"],
+    ["honey-matcha-latte", "Honey Matcha Latte", "Matcha", "Matcha dan susu segar"],
     ["matcha-frappe", "Matcha Frappe", "Matcha", "Matcha dikisar sejuk, dengan krim"],
     ["chocolate", "Chocolate", "Coklat", "Coklat sejuk yang pekat"],
     ["flavoured-chocolate", "Chocolate Caramel / Hazelnut / Vanilla", "Coklat", "Coklat dengan perisa pilihan"],
@@ -455,10 +455,10 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   const esc = (t) => encodeURIComponent(t);
 
   // marquee
-  const words = ["Madu", "Kopi", "Madu", "Matcha", "Madu", "Coklat", "Madu", "Refresher"];
+  const words = ["Kopi", "Amber", "Matcha", "Amber", "Coklat", "Amber", "Refresher", "Amber"];
   $("track").innerHTML = [...words, ...words, ...words, ...words].map(w => `<span>${w}</span>`).join("");
 
-  // honey drips hanging from the bottom of the orange hero
+  // orange drips hanging from the bottom of the hero
   let seed = 11;
   const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const st = document.createElement("style");
@@ -486,24 +486,32 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
     });
   }
 
-  // honey cup picker
-  const picks = $("picks"), cup = $("cup"), hl = $("hl");
-  let pourTimer;
-  const choose = (i) => {
-    const [, name, c, t] = DRINKS[i];
+  // Amber the fox mascot: tap the fox or pick a topic, it hops and says something
+  const LINES = [
+    ["Hai", "Hai! Aku Amber, si musang. Selamat datang!"],
+    ["Signature", "Cuba Signature Amber Latte. Air istimewa kami, dibancuh dengan madu."],
+    ["Menu", "Kopi, matcha, coklat atau refresher? Semua ada."],
+    ["Malam", "Kami buka 4:30 petang sampai 11 malam. Jom lepak!"],
+    ["App", "Order guna app, kami hantar terus ke kolej kau."]
+  ];
+  const picks = $("picks"), fox = $("fox"), bubble = $("bubble");
+  let line = 0;
+  const say = (i) => {
+    line = i;
     [...picks.children].forEach((b, j) => b.setAttribute("aria-pressed", j === i));
-    $("liq").setAttribute("fill", c); $("foam").setAttribute("fill", t);
-    $("dname").textContent = name;
-    clearTimeout(pourTimer);
+    bubble.textContent = LINES[i][1];
     if (still) return;
-    hl.style.transition = "none"; hl.setAttribute("y", 368); hl.setAttribute("height", 0);
-    cup.classList.remove("pour"); void cup.getBoundingClientRect(); cup.classList.add("pour");
-    hl.style.transition = "";
-    pourTimer = setTimeout(() => { hl.setAttribute("y", 290); hl.setAttribute("height", 90); }, 300);
+    bubble.classList.remove("pop"); fox.classList.remove("hop"); void fox.offsetWidth;
+    bubble.classList.add("pop"); fox.classList.add("hop");
   };
-  picks.innerHTML = DRINKS.map(([l]) => `<button type="button" class="pick" aria-pressed="false">${l}</button>`).join("");
-  picks.addEventListener("click", (e) => { const b = e.target.closest(".pick"); if (b) choose([...picks.children].indexOf(b)); });
-  choose(0);
+  fox.addEventListener("animationend", (e) => { if (e.animationName === "hop") fox.classList.remove("hop"); });
+  picks.innerHTML = LINES.map(([l]) => `<button type="button" class="pick" aria-pressed="false">${l}</button>`).join("");
+  picks.addEventListener("click", (e) => { const b = e.target.closest(".pick"); if (b) say([...picks.children].indexOf(b)); });
+  fox.addEventListener("click", () => say((line + 1) % LINES.length));
+  say(0);
+  // the fox peeks from the corner once the visitor scrolls past the hero
+  const peek = $("peek");
+  addEventListener("scroll", () => peek.classList.toggle("on", scrollY > innerHeight * .9 && scrollY + innerHeight < document.documentElement.scrollHeight - 200), { passive: true });
 
   // menu with photos and filter
   const grid = $("grid"), filters = $("filters");
