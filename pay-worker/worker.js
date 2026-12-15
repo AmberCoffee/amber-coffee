@@ -3,6 +3,8 @@
 //   POST /bill    -> works out the amount from the drink list (prices below, not from the phone) and makes a toyyibPay bill
 //   GET  /status  -> ?billcode=...  asks toyyibPay if that bill is really paid (the app trusts only this answer)
 //   POST /callback-> toyyibPay tells us about a payment (logged; the app re-checks with /status)
+//   POST /proof   -> keeps a payment screenshot (JPEG, max 1.5 MB) in R2 and returns a private link for the WhatsApp message
+//   GET  /p/<id>  -> shows that screenshot (random 20-letter id; set an R2 lifecycle rule to delete after 30 days)
 //   GET  /health  -> shows whether the settings are filled in (no secrets returned)
 //
 // Settings (Cloudflare dashboard > Workers > amber-pay > Settings > Variables and Secrets):
@@ -13,6 +15,7 @@
 //   ALLOWED_ORIGINS  https://ambercoffee.github.io
 //   PRICES           JSON, RM per drink name: {"Mocha": 8.5, "Signature Amber Latte": 9.9, ...}
 //   FEES             optional JSON, delivery fee per college: {"Kolej Delima": 1, "Kolej Teratai": 2}
+//   PROOFS           R2 bucket binding for payment screenshots (see wrangler.toml)
 //   CHARGE_CUSTOMER  "1" if the customer pays the toyyibPay fee, "" if Amber pays it
 
 const MAX_QTY = 60;
@@ -80,6 +83,27 @@ export default {
         const code = out && out[0] && out[0].BillCode;
         if (!code) return json({ error: "toyyibPay tak bagi bil" }, 502, cors);
         return json({ billcode: code, url: `${base(env)}/${code}`, amount }, 200, cors);
+      }
+
+      if (url.pathname === "/proof" && req.method === "POST") {
+        if (!cors["Access-Control-Allow-Origin"]) return json({ error: "origin" }, 403, cors);
+        if (!env.PROOFS) return json({ error: "Storan screenshot belum dipasang" }, 503, cors);
+        const ct = req.headers.get("Content-Type") || "";
+        if (!/^image\/(jpeg|png|webp)$/.test(ct)) return json({ error: "Gambar sahaja" }, 400, cors);
+        const buf = await req.arrayBuffer();
+        if (buf.byteLength < 1000 || buf.byteLength > 1.5e6) return json({ error: "Saiz gambar tak sah" }, 400, cors);
+        const a = new Uint8Array(15); crypto.getRandomValues(a);
+        const id = btoa(String.fromCharCode(...a)).replace(/[+/=]/g, "").slice(0, 20);
+        const order = (url.searchParams.get("order") || "").replace(/[^A-Z0-9-]/gi, "").slice(0, 20);
+        await env.PROOFS.put(id, buf, { httpMetadata: { contentType: ct }, customMetadata: { order } });
+        return json({ url: `${url.origin}/p/${id}` }, 200, cors);
+      }
+
+      if (url.pathname.startsWith("/p/")) {
+        const id = url.pathname.slice(3).replace(/[^A-Za-z0-9]/g, "");
+        const obj = env.PROOFS && id.length === 20 ? await env.PROOFS.get(id) : null;
+        if (!obj) return new Response("Tiada", { status: 404 });
+        return new Response(obj.body, { headers: { "Content-Type": obj.httpMetadata && obj.httpMetadata.contentType || "image/jpeg", "Cache-Control": "private, max-age=86400", "X-Robots-Tag": "noindex" } });
       }
 
       if (url.pathname === "/status") {

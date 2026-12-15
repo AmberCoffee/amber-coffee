@@ -7,6 +7,8 @@ Pelayan kecil (Cloudflare Worker) yang simpan kunci rahsia toyyibPay, supaya kun
 - `POST /callback` toyyibPay beritahu ada bayaran (direkod dalam log).
 - `GET /health` tunjuk tetapan dah lengkap atau belum (tiada rahsia ditunjuk).
 
+Screenshot bayaran: `POST /proof` simpan gambar dalam R2 (bucket `amber-proofs`, binding `PROOFS`) dan bagi pautan rahsia untuk mesej WhatsApp. Letak peraturan R2 untuk padam selepas 30 hari.
+
 Peraturan harga sama macam app: setiap 4 cawan, yang paling murah percuma; kod 10% hanya bila tiada cawan percuma; tambah caj hantar ikut `FEES`.
 
 ## Tetapan (Cloudflare > Workers > amber-pay > Settings > Variables and Secrets)

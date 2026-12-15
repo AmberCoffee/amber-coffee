@@ -11,6 +11,11 @@ PRICES = '{}'
 FEES = '{}'
 CHARGE_CUSTOMER = ""
 
+# Payment screenshots (create the bucket first: Cloudflare > R2 > Create bucket "amber-proofs")
+[[r2_buckets]]
+binding = "PROOFS"
+bucket_name = "amber-proofs"
+
 # The secret key is NOT here. Add it as a secret:
 #   npx wrangler secret put TOYYIB_KEY
 # or in the Cloudflare dashboard: Settings > Variables and Secrets > Add > type "Secret".
