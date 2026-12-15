@@ -66,6 +66,8 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:2px 18px 4px;scroll-padding-inline:18px}
 .promo{flex:0 0 88%;scroll-snap-align:start;position:relative;border-radius:var(--r);padding:18px 18px 16px;min-height:168px;overflow:hidden;text-align:left;display:flex;flex-direction:column;align-items:flex-start}
 .promo h3{font-size:24px;max-width:8.5em}
+.p1 h3{max-width:calc(100% - 96px)}
+@media(max-width:380px){.promo h3{font-size:21px}.cartbar span{font-size:14px}.cartbar em{padding:6px 10px;font-size:13px}.hello h1{font-size:25px}}
 .promo p{font-size:13.5px;margin-top:6px;max-width:13em}
 .promo .cta{margin-top:auto;padding-top:12px;font:800 13.5px Figtree,sans-serif}
 .promo .cta span{display:inline-block;background:#fff;color:var(--ink);border-radius:99px;padding:7px 14px}
@@ -262,6 +264,28 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
 .rc .ln{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
 .rc .ln span:last-child{text-align:right;font-weight:700}
 .rc .pr{color:var(--org2);font-weight:700}
+.sent{text-align:center;padding:6px 4px 14px}
+.sent .ok{width:72px;height:72px;border-radius:50%;background:#2fb54f;color:#fff;display:grid;place-items:center;margin:4px auto 10px;animation:stamp .5s var(--spring) both}
+.sent h2{font-size:24px}
+.sent .no{font:900 30px Figtree,sans-serif;color:var(--org);letter-spacing:.02em;margin:4px 0 2px}
+.sent p{color:var(--soft);font-size:14px}
+.next{display:grid;gap:8px;margin:14px 0 4px;text-align:left}
+.next div{display:flex;gap:10px;align-items:flex-start;background:#fff;border-radius:14px;padding:10px 12px;font-size:14px}
+.next b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--milk);color:var(--choc);display:grid;place-items:center;font:800 12px Figtree,sans-serif}
+.wa{background:#1fa855;box-shadow:0 10px 22px rgba(31,168,85,.3);margin-top:10px}
+.app.withbar{padding-bottom:calc(var(--tabh) + env(safe-area-inset-bottom) + 92px)}
+.faq details{border-top:1px solid var(--line)}
+.faq details:first-of-type{border-top:0}
+.faq summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:10px 0;font-weight:800;font-size:14.5px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";flex:none;width:26px;height:26px;border-radius:50%;background:var(--paper);display:grid;place-items:center;font:800 17px Figtree,sans-serif;color:var(--org);transition:transform .2s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{color:var(--soft);font-size:14px;padding:0 0 12px}
+/* older/slower phones: keep it smooth by dropping the heavy effects */
+.lite *,.lite *::before,.lite *::after{animation-iteration-count:1!important}
+.lite .top,.lite .tabs,.lite .gpanel{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.lite .top{background:var(--paper)}.lite .tabs{background:#fff}
+.lite .splash .fl{filter:none}
 .rc .thx{font:800 15px Figtree,sans-serif;text-align:center;margin-top:12px}
 .fly{position:fixed;z-index:60;left:0;top:0;width:18px;height:18px;border-radius:50% 50% 50% 0;background:#d64614;pointer-events:none;box-shadow:inset -3px -3px 0 rgba(0,0,0,.12)}
 .conf{position:fixed;z-index:80;pointer-events:none;top:0;left:0}
@@ -472,6 +496,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     <section class="view" id="v-info" hidden>
       <h2 class="h2">Info kedai</h2>
       <div class="card clock"><small id="cLbl"></small><b id="cBig"></b><small id="cSub"></small></div>
+      <div class="card faq" id="faq"><h3>Soalan lazim</h3><div id="faqList"></div></div>
       <div class="card"><h3>Waktu buka</h3><div id="hours"></div><p class="sub" style="margin:8px 0 0;font-size:13px">Sama untuk ketiga-tiga cawangan.</p></div>
       <div class="card"><h3>Cawangan</h3><div id="branches"></div></div>
       <div class="card"><h3>WhatsApp kami</h3><div id="contacts" class="links"></div></div>
@@ -503,6 +528,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
 
   <div class="veil" id="rv"><div class="sheet" role="dialog" aria-modal="true" aria-label="Resit">
     <div class="grab"></div>
+    <div id="rcSent"></div>
     <div id="rcBody"></div>
     <div style="display:grid;gap:10px">
       <button class="big" type="button" id="rcAgain">Order lagi</button>
@@ -542,6 +568,8 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
 {
   const $ = (id) => document.getElementById(id);
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // older phones (few CPU cores or little memory, or data saver on) get lighter effects
+  if ((navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 2 || (navigator.connection && navigator.connection.saveData)) document.documentElement.classList.add("lite");
   const esc = (t) => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   // ---- shop data (same as the website) ----
@@ -716,11 +744,12 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
 
   // ---- tabs (hash routing) ----
   const VIEWS = ["menu", "bakul", "order", "info"];
+  const barOn = (on) => { $("cartbar").hidden = !on; document.querySelector(".app").classList.toggle("withbar", on); };
   const show = (v) => {
     if (!VIEWS.includes(v)) v = "menu";
     VIEWS.forEach(x => { $("v-" + x).hidden = x !== v; });
     document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-current", t.dataset.go === v ? "page" : "false"));
-    $("cartbar").hidden = v !== "menu" || !count();
+    barOn(v === "bakul" ? false : !!count());
     if (v === "order") drawHistory();
     scrollTo(0, 0);
   };
@@ -896,7 +925,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     $("badge").hidden = !n; $("badge").textContent = n;
     if (bump) replay($("badge"), "pop");
     $("barTxt").textContent = `${n} cawan dalam bakul${freeOf(n) ? ` · ${freeOf(n)} percuma` : ""}`;
-    $("cartbar").hidden = !n || $("v-menu").hidden;
+    barOn(!!n && $("v-bakul").hidden);
     $("empty").hidden = !!n; $("full").hidden = !n;
     $("cartSub").textContent = n ? `${n} cawan · UiTM ${BR[S.branch][0]}` : "";
     drawItems(); drawDeal(n);
@@ -955,7 +984,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     S.history = [o, ...S.history].slice(0, 30);
     S.last = { ...S.cart }; S.cart = {}; S.pid = ""; S.cute = false; S.useCode = false; save();
     confetti(); sfx.yay();
-    setTimeout(() => { drawGrid(); refresh(); openReceipt(o.id); }, 500);
+    setTimeout(() => { drawGrid(); refresh(); openReceipt(o.id, true); }, 500);
   });
   $("copyBtn").addEventListener("click", async () => {
     const ok = await copyText(msg());
@@ -997,8 +1026,15 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     const n = sumOf(o.cart);
     return [`Amber Coffee · Resit ${o.id}`, when(o.ts), "", ...Object.keys(o.cart).map(k => { const [i, f, sw, ic] = parse(k); return `${o.cart[k]}x ${label(i, f, sw, ic)}`; }), "", `Jumlah: ${n} cawan`, ...promoLines(n, o.cute, o.code), whereOf(o), `Masa: ${o.time}`, `Bayaran: ${o.pay}`, ...(o.name ? [`Nama: ${o.name}`] : [])].join("\n");
   };
-  const openReceipt = (id) => {
+  const openReceipt = (id, sent) => {
     const o = findO(id); if (!o) return; rcId = id;
+    const c = CONTACTS[o.contact], hi = `Hi ${c[0]}, saya dah hantar order ${o.id} dari app Amber. Boleh sahkan?`;
+    $("rcSent").innerHTML = sent ? `<div class="sent"><div class="ok"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></div>
+      <h2>Order dihantar!</h2><div class="no">${esc(o.id)}</div><p>Ke WhatsApp ${esc(c[0])} (${c[2]}), UiTM ${BR[o.branch][0]}</p>
+      <div class="next"><div><b>1</b><span>Pastikan anda tekan <strong>hantar</strong> dalam WhatsApp.</span></div><div><b>2</b><span>${esc(c[0])} akan balas untuk sahkan order dan masa siap.</span></div>
+      <div><b>3</b><span>${o.pay === "QR" ? "Imbas QR di bawah, bayar, dan hantar screenshot dalam WhatsApp." : "Sediakan tunai masa ambil atau terima air."}</span></div>
+      <div><b>4</b><span>${o.mode ? "Air dihantar ke bilik anda." : `Ambil air di kaunter UiTM ${BR[o.branch][0]}, tunjuk resit ni.`} Lepas tu tekan "Dah dapat air" dalam tab Order.</span></div></div>
+      <a class="big wa" href="https://wa.me/${c[1]}?text=${encodeURIComponent(hi)}" target="_blank" rel="noopener">WhatsApp ${esc(c[0])}</a></div>` : "";
     const n = sumOf(o.cart), pr = promoLines(n, o.cute, o.code);
     $("rcBody").innerHTML = `<div class="rc"><img class="logo" src="img/logo-h-o.png" alt="Amber Coffee"><div class="c"><div class="no">${esc(o.id)}</div><div style="color:var(--soft)">${when(o.ts)}</div><span class="st${o.done ? " done" : ""}" style="display:inline-block;margin-top:8px">${o.done ? "Selesai" : "Dihantar ke WhatsApp"}</span></div><hr>
       ${Object.keys(o.cart).map(k => { const [i, f, sw, ic] = parse(k); return `<div class="ln"><span>${esc(label(i, f, sw, ic))}</span><span>x${o.cart[k]}</span></div>`; }).join("")}
@@ -1013,6 +1049,25 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   $("rcClose").addEventListener("click", () => closeSheet($("rv")));
   $("rcAgain").addEventListener("click", () => { const o = findO(rcId); closeSheet($("rv")); if (o) reorder(o.cart); });
   $("rcCopy").addEventListener("click", async () => { const o = findO(rcId); if (!o) return; toast(await copyText(rcText(o)) ? "Resit disalin" : "Tak dapat salin. Ambil screenshot resit ni ya."); });
+
+  // ---- FAQ: only confirmed facts; ask staff for the rest until the owner confirms ----
+  const FAQ = [
+    ["Bila kedai buka?", () => `Setiap hari ${fmt(OPEN)} hingga ${fmt(closeOf(1))}. Sabtu dan Ahad hingga ${fmt(closeOf(6))}. Sama untuk ketiga-tiga cawangan: Shah Alam (Kolej Delima 3), Tapah dan Puncak Alam.`],
+    ["Macam mana nak order?", () => "Pilih air dan tekan +, buka bakul, isi cara ambil atau hantar, nama dan nombor telefon, kemudian tekan Hantar order. App buka WhatsApp dengan mesej order yang dah siap. Tekan hantar dalam WhatsApp, dan staf akan balas."],
+    ["Bayar macam mana?", () => "QR (DuitNow) atau tunai. Kalau pilih QR, imbas QR dalam app, bayar, dan hantar screenshot bayaran dalam WhatsApp."],
+    ["Berapa harga, dan ada caj hantar?", () => "Harga dan caj (kalau ada) disahkan oleh staf dalam WhatsApp sebelum air disiapkan. Promo dan diskaun dikira di kaunter."],
+    ["Berapa lama nak siap?", () => "Staf akan maklumkan anggaran masa bila balas order anda dalam WhatsApp. Anda juga boleh pilih masa ambil atau hantar dalam bakul."],
+    ["Macam mana saya tahu order dah diterima?", () => "Staf akan balas mesej WhatsApp anda. Semua order anda ada dalam tab Order, lengkap dengan resit. Bila dah dapat air, tekan \"Dah dapat air\"."],
+    ["Nak batal atau tukar order?", () => "Mesej terus staf yang sama dalam WhatsApp secepat mungkin, sebelum air mula dibuat."],
+    ["Boleh order masa kedai tutup?", () => `Boleh hantar mesej bila-bila masa, tapi air hanya disiapkan masa kedai buka (dari ${fmt(OPEN)}). Staf akan balas bila kedai buka.`],
+    ["Promo beli 3 percuma 1 macam mana?", () => "Setiap 4 cawan dalam satu order, 1 percuma. Kad cop musang dalam bakul kira sendiri, dan cawan percuma ditolak di kaunter."],
+    ["Kod diskaun 10% macam mana nak guna?", () => "Menang game Musang Kejar untuk dapat kod. Kod masuk sendiri dalam mesej order bila suis kod dihidupkan dalam bakul. Satu kod untuk satu telefon, sekali guna, dan hanya satu diskaun 10% untuk satu order."],
+    ["Air mana yang ada madu?", () => "Hanya Signature Amber Latte dan Honey Matcha Latte. Untuk soalan alahan lain (susu, kafein dan lain-lain), tanya staf dalam WhatsApp sebelum order."],
+    ["Boleh pilih kurang manis atau kurang ais?", () => "Boleh. Tekan gambar air untuk pilih tahap manis dan ais, atau tukar terus dalam bakul. Frappe tiada pilihan ais sebab dikisar."],
+    ["Boleh order banyak untuk event?", () => "Boleh tanya staf dalam WhatsApp untuk order banyak atau event."],
+    ["Kenapa app tak tunjuk benda baru?", () => "Tutup app sepenuhnya dan buka semula. App akan ambil versi terbaru sendiri bila ada internet."]
+  ];
+  $("faqList").innerHTML = FAQ.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a())}</p></details>`).join("");
 
   // ---- info: hours, branches, contacts ----
   const tick = () => {
