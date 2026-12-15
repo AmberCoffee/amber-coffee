@@ -4,9 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Amber Coffee</title>
-<meta name="claude:search" content="Brand profile website for Amber Coffee, a campus drinks café brand with a fox mascot and three branches at UiTM campuses. Visitors read the brand story and business model, tap the fox mascot to hear it talk, browse drink photos, see opening hours and branches, and open the ordering app by link or QR code. Burnt orange and warm milk colours, like a company profile or brand portfolio page.">
+<meta name="claude:search" content="Brand profile website for Amber Coffee, a campus drinks café brand with a fox mascot and three branches at UiTM campuses. Visitors read the brand story and business model, tap the fox mascot to hear it talk, browse drink photos, see opening hours and branches,, read answers to common questions, and open the ordering app by link or QR code. Burnt orange and warm milk colours, like a company profile or brand portfolio page.">
 <link rel="icon" href="img/logo-mark-o.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="image" href="img/signature-amber-latte.webp" fetchpriority="high">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800;900&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE warm, friendly, premium: Amber's brand guide (fox mascot, warmth and sweetness)
@@ -161,6 +163,19 @@ a:focus-visible,button:focus-visible,.gallery:focus-visible{outline:3px solid va
 @media(max-width:900px){.khead,.appband .wrap{grid-template-columns:minmax(0,1fr)}.stats,.pillars{grid-template-columns:repeat(2,minmax(0,1fr))}.stats div:nth-child(3){border-left:0;padding-left:0}.stats div:nth-child(-n+2){border-bottom:1px solid var(--line)}}
 @media(max-width:600px){.values{grid-template-columns:minmax(0,1fr)}.route .line{left:23px;right:auto;top:0;bottom:0;width:4px;height:auto;background:repeating-linear-gradient(180deg,var(--org) 0 14px,transparent 14px 24px)}.token{left:50%!important;animation:travelV 7s cubic-bezier(.6,0,.4,1) infinite}.route ol{grid-template-columns:minmax(0,1fr);text-align:left;gap:22px}.route li{padding:0 0 0 66px;justify-items:start;min-height:46px;align-content:center}.route li::before{left:0;margin-left:0}.pillars{grid-template-columns:minmax(0,1fr)}}
 @keyframes travelV{0%,8%{top:23px}25%,33%{top:33%}50%,58%{top:66%}75%,92%{top:calc(100% - 23px)}100%{top:23px}}
+.faq{background:var(--paper)}
+.faq .wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(28px,5vw,80px);align-items:start}
+.faqfox{width:min(200px,40vw);height:auto;margin-top:18px;opacity:.95}
+.qa{display:grid;gap:10px}
+.qa details{background:#fff;border-radius:20px;padding:0 20px;border:1px solid var(--line)}
+.qa summary{list-style:none;cursor:pointer;min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:14px;font:700 17px/1.3 Figtree,sans-serif;padding:14px 0}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary::after{content:"+";flex:none;width:32px;height:32px;border-radius:50%;background:var(--org);color:#fff;display:grid;place-items:center;font:700 20px/1 Figtree,sans-serif;transition:transform .25s}
+.qa details[open] summary::after{transform:rotate(45deg)}
+.qa details p{margin:0 0 18px;color:var(--soft)}
+.qa a{color:var(--org);font-weight:700}
+.qa summary:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:12px}
+@media(max-width:900px){.faq .wrap{grid-template-columns:minmax(0,1fr)}.faqfox{display:none}}
 .gallery{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px max(5vw,16px) 18px;scroll-padding-inline:max(5vw,16px);scrollbar-width:thin;scrollbar-color:var(--org) transparent}
 .slot{flex:none;width:min(78vw,340px);aspect-ratio:4/5;scroll-snap-align:start;border-radius:26px;border:2px dashed var(--org);display:grid;place-items:center;text-align:center;color:var(--soft);font-size:14.5px;background:var(--paper)}
 .slot:nth-child(3n+2){background:var(--milk)}
@@ -231,13 +246,16 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   @keyframes pop{from{transform:scale(.88) rotate(-2deg)}to{transform:none}}
 }
 @media(prefers-reduced-motion:reduce){.intro{display:none}}
+.lite #drips g,.lite #drips circle,.lite .fan img,.lite .fox,.lite .token{animation:none!important}
+.lite .fan img{filter:none}
+.lite .track{animation-duration:60s}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<div class="intro" id="intro" aria-hidden="true"><img src="img/logo-mark-w.png" alt=""><span></span></div>
+<div class="intro" id="intro" aria-hidden="true"><img src="img/logo-mark-w.webp" alt=""><span></span></div>
 
-<a class="peek" id="peek" href="app/" aria-label="Order di app Amber"><span>Lapar? Order di app</span><img src="img/logo-mark-o.png" alt=""></a>
+<a class="peek" id="peek" href="app/" aria-label="Order di app Amber"><span>Lapar? Order di app</span><img src="img/logo-mark-o.webp" alt=""></a>
 
 <nav id="nav" aria-label="Utama">
   <div class="wrap">
@@ -248,13 +266,13 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
       <a href="#menu">Menu</a>
       <a href="#app">App</a>
       <a href="#cawangan">Cawangan</a>
-      <a href="#waktu">Waktu</a>
+      <a href="#faq">FAQ</a>
     </div>
   </div>
 </nav>
 
 <header class="band hero" id="top">
-  <img class="mark" id="heroMark" src="img/logo-mark-w.png" alt="" aria-hidden="true">
+  <img class="mark" id="heroMark" src="img/logo-mark-w.webp" alt="" aria-hidden="true">
   <div class="wrap">
     <div class="text">
       <div class="status"><span class="dot" id="dot"></span><span id="statusText">Menyemak waktu buka…</span></div>
@@ -266,9 +284,9 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
       </div>
     </div>
     <div class="fan" id="fan">
-      <img class="l" src="img/honey-matcha-latte.webp" alt="Honey Matcha Latte" data-k="18">
-      <img class="r" src="img/mocha-frappe.webp" alt="Mocha Frappe" data-k="26">
-      <img class="c" src="img/signature-amber-latte.webp" alt="Signature Amber Latte" data-k="10">
+      <img class="l" src="img/honey-matcha-latte.webp" alt="Honey Matcha Latte" data-k="18" width="789" height="1200" decoding="async">
+      <img class="r" src="img/mocha-frappe.webp" alt="Mocha Frappe" data-k="26" width="800" height="1200" decoding="async">
+      <img class="c" src="img/signature-amber-latte.webp" alt="Signature Amber Latte" data-k="10" width="800" height="1200" fetchpriority="high">
     </div>
   </div>
 </header>
@@ -289,7 +307,7 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
     <div class="stage">
       <div class="mascot" id="mascot">
         <div class="bubble" id="bubble" aria-live="polite">Hai! Aku Amber, si musang.</div>
-        <button type="button" class="fox" id="fox" aria-label="Tekan Amber si musang"><img src="img/logo-mark-o.png" alt="Amber si musang, maskot Amber Coffee"></button>
+        <button type="button" class="fox" id="fox" aria-label="Tekan Amber si musang"><img src="img/logo-mark-o.webp" alt="Amber si musang, maskot Amber Coffee"></button>
         <div class="shadow"></div>
       </div>
       <div class="picks" id="picks"></div>
@@ -312,7 +330,7 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
       <div><b data-n="7">7</b><span>malam seminggu, buka 4:30 ptg</span></div>
     </div>
     <div class="route" aria-label="Cara order Amber">
-      <div class="line"><i class="token"><img src="img/logo-mark-o.png" alt=""></i></div>
+      <div class="line"><i class="token"><img loading="lazy" src="img/logo-mark-o.webp" alt=""></i></div>
       <ol>
         <li><b>Order di app</b><span>Pilih air, kampus dan masa</span></li>
         <li><b>Dibancuh segar</b><span>Disediakan di cawangan</span></li>
@@ -324,7 +342,7 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
       <article><h3>Di dalam kampus</h3><p>Cawangan di UiTM Shah Alam, Tapah dan Puncak Alam, dekat dengan tempat pelajar tinggal dan belajar.</p></article>
       <article><h3>Waktu pelajar</h3><p>Buka 4:30 petang hingga 11 malam, dan 11:30 malam pada hujung minggu, waktu pelajar paling perlukan minuman.</p></article>
       <article><h3>Si musang sebagai maskot</h3><p>Amber si musang ada di setiap cawan, kaunter dan dalam app, jadi jenama mudah dikenali dan diingati.</p></article>
-      <article><h3>Digital dari awal</h3><p>Order, delivery ke kolej, promosi dan permainan si musang, semuanya dalam app Amber.</p></article>
+      <article><h3>Digital dari awal</h3><p>Order, delivery ke kolej, promosi dan permainan Musang Kejar, semuanya dalam app Amber.</p></article>
     </div>
   </div>
 </section>
@@ -343,7 +361,7 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
 </section>
 
 <section class="band appband" id="app">
-  <img class="omark" src="img/logo-mark-w.png" alt="" aria-hidden="true">
+  <img class="omark" src="img/logo-mark-w.webp" alt="" aria-hidden="true">
   <div class="wrap">
     <div>
       <h2>Order lebih mudah dengan <span>app Amber.</span></h2>
@@ -351,7 +369,8 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
       <ul class="feats">
         <li>Ambil sendiri atau delivery ke 19 kolej kediaman</li>
         <li>Pilih masa, dan bayar dengan QR atau tunai</li>
-        <li>Main permainan dalam app dan menang diskaun 10%</li>
+        <li>Kad cop musang: beli 3, percuma 1</li>
+        <li>Main Musang Kejar dan menang kod diskaun 10%</li>
         <li>Pasang di skrin utama telefon, macam app biasa</li>
       </ul>
       <div class="btns" style="margin-top:26px">
@@ -359,7 +378,7 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
       </div>
     </div>
     <div class="qrcard">
-      <img src="img/app-qr.png" alt="Kod QR untuk buka app Amber" width="480" height="480">
+      <img src="img/app-qr.png" alt="Kod QR untuk buka app Amber" width="480" height="480" loading="lazy">
       <b>Imbas untuk buka app</b>
       <span>Halakan kamera telefon pada kod ini</span>
     </div>
@@ -396,10 +415,31 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
       </div>
     </div>
     <div class="count">
-      <img src="img/logo-mark-w.png" alt="" aria-hidden="true">
+      <img loading="lazy" src="img/logo-mark-w.webp" alt="" aria-hidden="true">
       <p id="cLabel">Kami buka dalam</p>
       <div class="big" id="cBig">–</div>
       <p id="cSub">&nbsp;</p>
+    </div>
+  </div>
+</section>
+
+<section class="band faq" id="faq">
+  <div class="wrap">
+    <div>
+      <h2>Soalan <span>lazim.</span></h2>
+      <p class="lead">Jawapan ringkas untuk soalan yang selalu pelanggan tanya.</p>
+      <img class="faqfox" src="img/logo-mark-o.webp" alt="" loading="lazy" width="400" height="400">
+    </div>
+    <div class="qa">
+      <details open><summary>Pukul berapa Amber buka?</summary><p>Setiap hari dari 4:30 petang hingga 11 malam. Sabtu dan Ahad, kami buka hingga 11:30 malam. Waktu ini sama untuk ketiga-tiga cawangan.</p></details>
+      <details><summary>Macam mana nak order?</summary><p>Semua order melalui <a href="app/">app Amber</a>. Pilih air, pilih kampus, kemudian hantar order. App akan buka WhatsApp dengan order anda yang dah siap ditaip.</p></details>
+      <details><summary>Boleh hantar ke kolej saya?</summary><p>Boleh. Dalam app, pilih "Delivery ke kolej", kemudian pilih kolej dan isi blok serta nombor bilik. Kami hantar ke 19 kolej kediaman di UiTM Shah Alam, Tapah dan Puncak Alam.</p></details>
+      <details><summary>Boleh pilih masa?</summary><p>Boleh. Masa ambil atau masa hantar boleh dipilih dalam app, dan tidak wajib. Kalau tak pilih, kami sediakan secepat mungkin.</p></details>
+      <details><summary>Bayar macam mana?</summary><p>QR atau tunai sahaja.</p></details>
+      <details><summary>Air mana yang ada madu?</summary><p>Signature Amber Latte, air istimewa kami, dibancuh dengan madu. Kalau anda ada alahan atau perlu elak susu atau kafein, tanya staf kami sebelum order.</p></details>
+      <details><summary>Ada promosi atau diskaun?</summary><p>Ada. Kad cop musang dalam app: beli 3 cawan, yang ke-4 percuma. Anda juga boleh main Musang Kejar dalam app untuk menang kod diskaun 10%, sekali bagi setiap telefon.</p></details>
+      <details><summary>App tak tunjuk perubahan terkini?</summary><p>Tutup app sepenuhnya, kemudian buka semula. App akan muat versi terbaru dengan sendirinya.</p></details>
+      <details><summary>Ada soalan lain?</summary><p>WhatsApp kami: Akmal 010-878 6996, Amaan 019-668 6140 atau Amirul 011-1077 0435. Untuk UiTM Tapah, Syazwan 018-258 5268.</p></details>
     </div>
   </div>
 </section>
@@ -423,7 +463,7 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   <div class="wrap">
     <a href="#top" aria-label="Amber Coffee"><img class="logo" src="img/logo-h-o.png" alt="Amber Coffee"></a>
     <div class="links">
-      <a href="#kisah">Kisah</a><a href="#menu">Menu</a><a href="app/">App</a><a href="#cawangan">Cawangan</a><a href="#waktu">Waktu buka</a><a href="https://www.instagram.com/ambercoffee_/" target="_blank" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@ambercoffee__" target="_blank" rel="noopener">TikTok</a>
+      <a href="#kisah">Kisah</a><a href="#menu">Menu</a><a href="app/">App</a><a href="#cawangan">Cawangan</a><a href="#waktu">Waktu buka</a><a href="#faq">FAQ</a><a href="https://www.instagram.com/ambercoffee_/" target="_blank" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@ambercoffee__" target="_blank" rel="noopener">TikTok</a>
     </div>
     <div class="links">WhatsApp: <a href="https://wa.me/60108786996" target="_blank" rel="noopener">Akmal 010-878 6996</a><a href="https://wa.me/60196686140" target="_blank" rel="noopener">Amaan 019-668 6140</a><a href="https://wa.me/601110770435" target="_blank" rel="noopener">Amirul 011-1077 0435</a><a href="https://wa.me/60182585268" target="_blank" rel="noopener">Syazwan 018-258 5268 (Tapah)</a></div>
     <small>© <span id="yr"></span> Amber Coffee · UiTM Shah Alam · UiTM Tapah · UiTM Puncak Alam</small>
@@ -434,6 +474,8 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
 {
   const $ = (id) => document.getElementById(id);
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // older or low-memory phones get lighter motion
+  if ((navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 2 || navigator.connection?.saveData) document.documentElement.classList.add("lite");
 
   const MENU = [ // photo file, name, type, description, optional tag
     ["signature-amber-latte", "Signature Amber Latte", "Kopi", "Latte istimewa Amber, dengan madu", "Signature"],
@@ -515,7 +557,7 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
 
   // menu with photos and filter
   const grid = $("grid"), filters = $("filters");
-  grid.innerHTML = MENU.map(([f, n, t, desc, tag]) => `<article class="drink ${t.toLowerCase()}" data-t="${t}"><div class="ph"><img src="img/${f}.webp" alt="${n}" loading="lazy"></div>${tag ? `<span class="tag">${tag}</span>` : ""}<h3>${n}</h3><p>${t} · ${desc}</p></article>`).join("");
+  grid.innerHTML = MENU.map(([f, n, t, desc, tag]) => `<article class="drink ${t.toLowerCase()}" data-t="${t}"><div class="ph"><img src="img/sm/${f}.webp" alt="${n}" loading="lazy" decoding="async" width="400" height="600"></div>${tag ? `<span class="tag">${tag}</span>` : ""}<h3>${n}</h3><p>${t} · ${desc}</p></article>`).join("");
   const cats = ["Semua", "Kopi", "Matcha", "Coklat"];
   filters.innerHTML = cats.map(c => `<button type="button" class="pick" aria-pressed="${c === "Semua"}" data-c="${c}">${c}</button>`).join("");
   filters.addEventListener("click", (e) => {
@@ -528,7 +570,7 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   // gallery slots
   const caps = ["Kaunter", "Ruang duduk", "Pasukan Amber", "Suasana malam", "Cawangan Shah Alam", "Cawangan Puncak Alam"];
   const gal = $("gallery");
-  gal.innerHTML = caps.map((c, i) => `<div class="slot"><div><img src="img/logo-mark-o.png" alt="">Ruang gambar ${i + 1}<b>${c}</b></div></div>`).join("");
+  gal.innerHTML = caps.map((c, i) => `<div class="slot"><div><img src="img/logo-mark-o.webp" alt="" loading="lazy">Ruang gambar ${i + 1}<b>${c}</b></div></div>`).join("");
   const step = (dir) => gal.scrollBy({ left: dir * (gal.firstElementChild.offsetWidth + 16), behavior: still ? "auto" : "smooth" });
   $("prev").addEventListener("click", () => step(-1));
   $("next").addEventListener("click", () => step(1));
