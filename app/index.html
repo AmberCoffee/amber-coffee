@@ -187,6 +187,14 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .qrcard svg{width:100%;display:block}
 .qrcard .sample{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%) rotate(-12deg);background:var(--org);color:#fff;font:900 14px Figtree,sans-serif;padding:6px 14px;border-radius:10px;box-shadow:0 4px 10px rgba(0,0,0,.2);white-space:nowrap}
 .qrbox p{font-size:13px;color:var(--soft);margin-top:10px}
+.amt{background:#fff;border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:13.5px;text-align:left}
+.amt b{font:900 22px Figtree,sans-serif;color:var(--ink);display:block}
+.proof{display:flex;align-items:center;gap:12px;margin-top:12px;background:#fff;border:2px dashed var(--org);border-radius:16px;padding:12px;cursor:pointer;text-align:left;font-weight:700;font-size:14px}
+.proof.ok{border-style:solid;border-color:#2fb54f}
+.proof img{width:52px;height:52px;object-fit:cover;border-radius:10px;flex:none}
+.proof .ic{width:52px;height:52px;border-radius:10px;background:var(--paper);display:grid;place-items:center;flex:none;font-size:24px}
+.proof small{display:block;font-weight:600;color:var(--soft);font-size:12.5px}
+.steps3{text-align:left;font-size:13px;color:var(--soft);margin-top:10px;display:grid;gap:4px}
 .send{margin:16px 18px 0;display:grid;gap:10px}
 .warn{color:var(--org2);font-size:13.5px;font-weight:700;text-align:center;min-height:1em}
 details.peek{margin:12px 18px 0;font-size:14px}
@@ -976,6 +984,14 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const whereOf = (o) => o.mode ? `Hantar ke: ${o.college}, ${o.addr.trim() || "(blok/bilik belum diisi)"}, UiTM ${BR[o.branch][0]}` : `Ambil sendiri di: Amber Coffee UiTM ${BR[o.branch][0]}`;
   const promoLines = (c, cute, code) => { const n = sumOf(c); return [freeOf(n) ? `Promo Beli 3 Percuma 1: ${freeOf(n)} air percuma (${freeTxt(freeOfCart(c))})` : "", cute ? "Promo Muka Comel: tuntut diskaun 10%" : "", code ? `Kod game Musang Kejar: ${code} (diskaun 10%)` : ""].filter(Boolean) };
   // one promo per order: a free stamp cup wins (it is worth more), the 10% code stays saved for another order
+  const rm = (v) => `RM${v.toFixed(2)}`;
+  const totalOf = (c, code) => { // drinks minus the free cheapest cups, then 10% code; null if any price is missing
+    const cups = Object.entries(c).flatMap(([k, q]) => Array(q).fill(priceOf(parse(k)[0])));
+    if (!cups.length || cups.some(v => v === null)) return null;
+    const sub = cups.reduce((a, b) => a + b, 0), fr = [...cups].sort((a, b) => a - b).slice(0, freeOf(cups.length)).reduce((a, b) => a + b, 0);
+    const disc = code ? Math.round((sub - fr) * 10) / 100 : 0;
+    return { sub, fr, disc, total: sub - fr - disc };
+  };
   const codeOn = () => !!(S.useCode && S.reward && !S.reward.used && !freeOf(count()));
   // ---- WhatsApp messages, laid out like a receipt (WhatsApp shows *bold* and _italic_) ----
   const HR = "━━━━━━━━━━━━━━━";
@@ -988,7 +1004,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
       [`☕ *AMBER COFFEE*`, `_Order ${S.pid || "baru"}_`, tag],
       [`🧾 *PESANAN*`, ...itemLines(S.cart), "", `*Jumlah: ${n} cawan*`, fr.n ? `🎁 Percuma: ${freeTxt(fr)} _(beli 3 percuma 1)_` : "", code ? `🏷️ Kod 10%: ${code} _(harga air sahaja)_` : ""],
       [`📍 *${S.mode ? "HANTAR" : "AMBIL SENDIRI"}*`, `Cawangan: UiTM ${BR[S.branch][0]}`, S.mode ? `Hantar ke: ${S.college}, ${S.addr.trim() || "(blok/bilik belum diisi)"}` : "", S.mode ? `Caj hantar: ${FEE}` : "", `Masa: ${timeTxt()}`],
-      [`💳 *BAYARAN*`, S.pay === "QR" ? "QR (saya akan hantar bukti bayaran)" : "Tunai"],
+      [`💳 *BAYARAN*`, S.pay === "QR" ? "QR · *SUDAH BAYAR* (screenshot dilampirkan)" : "Tunai · bayar dulu sebelum air dibuat", (() => { const T = totalOf(S.cart, codeOn()); return T ? `Jumlah: ${rm(T.total)}${S.mode ? " + caj hantar" : ""}` : ""; })()],
       [`👤 *PELANGGAN*`, `Nama: ${S.name.trim()}`, `Telefon: ${S.phone.trim()}`],
       [`_Dihantar dari app Amber Coffee_`]
     );
@@ -1026,9 +1042,11 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     drawContacts(); setSeg($("mode"), "m", S.mode); setSeg($("pay"), "p", S.pay); setSeg($("contact"), "c", S.contact);
     $("deliv").hidden = !S.mode;
     $("qrbox").hidden = S.pay !== "QR";
+    const T = totalOf(S.cart, codeOn());
+    $("amt").innerHTML = T ? `Jumlah perlu dibayar<b>${rm(T.total)}</b>${T.fr ? `Termasuk air percuma −${rm(T.fr)}. ` : ""}${T.disc ? `Kod 10% −${rm(T.disc)}. ` : ""}${S.mode ? `Tambah caj hantar ${FEE}.` : ""}` : `Jumlah perlu dibayar<b>Tanya staf</b>Harga belum dimasukkan dalam app lagi.${S.mode ? ` Caj hantar ${FEE}.` : ""}`;
     $("timeLbl").textContent = S.mode ? "Masa nak kami hantar" : "Masa nak ambil";
     $("where").textContent = S.mode ? `Kami hantar terus ke bilik anda. Caj hantar ${FEE}.` : `Ambil di kaunter Amber Coffee, UiTM ${BR[S.branch][0]}.`;
-    const missing = !n ? "Pilih sekurang-kurangnya satu air." : S.mode && !S.addr.trim() ? "Isi blok dan nombor bilik dulu ya." : !S.name.trim() ? "Isi nama anda dulu ya." : S.phone.replace(/\D/g, "").length < 9 ? "Isi nombor telefon anda dulu ya." : "";
+    const missing = !n ? "Pilih sekurang-kurangnya satu air." : S.mode && !S.addr.trim() ? "Isi blok dan nombor bilik dulu ya." : !S.name.trim() ? "Isi nama anda dulu ya." : S.phone.replace(/\D/g, "").length < 9 ? "Isi nombor telefon anda dulu ya." : S.pay === "QR" && !proofThumb ? "Bayar dulu dan muat naik screenshot bayaran." : "";
     $("warn").textContent = missing;
     const btn = $("sendBtn");
     btn.setAttribute("aria-disabled", missing ? "true" : "false");
@@ -1039,7 +1057,24 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     const L = S.last; $("again").hidden = !L || !!n;
     if (L) $("againTxt").textContent = Object.entries(L).map(([k, q]) => { const [i, f, sw, ic] = parse(k); return `${q}x ${label(i, f, sw, ic)}`; }).join(", ");
   };
-  $("qrbox").innerHTML = qrCard() + `<p>Imbas QR, bayar, kemudian hantar screenshot bayaran dalam WhatsApp.${QR_IMAGE ? "" : " QR di atas cuma contoh, QR sebenar akan dimasukkan nanti."}</p>`;
+  $("qrbox").innerHTML = `<div class="amt" id="amt"></div>` + qrCard() + (QR_IMAGE ? "" : `<p>QR di atas cuma contoh, QR sebenar akan dimasukkan nanti.</p>`) +
+    `<label class="proof" id="proofBox"><input type="file" accept="image/*" id="proofIn" hidden><span class="ic" id="proofIc">📎</span><span id="proofTxt"></span></label>
+    <div class="steps3"><span>1. Imbas QR dan bayar jumlah di atas.</span><span>2. Muat naik screenshot bayaran di sini.</span><span>3. Tekan Hantar order, kemudian lampirkan screenshot yang sama dalam WhatsApp.</span></div>`;
+  // payment proof (screenshot): kept on this phone only; a small copy goes into the receipt
+  let proofFile = null, proofThumb = "";
+  const drawProof = () => {
+    $("proofBox").classList.toggle("ok", !!proofThumb);
+    $("proofIc").outerHTML = proofThumb ? `<img id="proofIc" src="${proofThumb}" alt="Screenshot bayaran">` : `<span class="ic" id="proofIc">📎</span>`;
+    $("proofTxt").innerHTML = proofThumb ? `Screenshot bayaran dah dimuat naik ✓<small>Tekan untuk tukar gambar</small>` : `Muat naik screenshot bayaran<small>Wajib untuk bayaran QR, sebelum hantar order</small>`;
+  };
+  $("proofIn").addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    proofFile = f; const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { const c = document.createElement("canvas"), sc = 200 / Math.max(im.width, im.height); c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); proofThumb = c.toDataURL("image/jpeg", .7); URL.revokeObjectURL(url); drawProof(); refresh(); sfx.up(); toast("Screenshot bayaran diterima"); };
+    im.onerror = () => { toast("Gambar tak dapat dibuka. Cuba gambar lain."); };
+    im.src = url;
+  });
+  drawProof();
   items.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-k]"); if (!b) return;
     const before = count(), k = b.dataset.k, q = (S.cart[k] || 0) + +b.dataset.d;
@@ -1068,9 +1103,11 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   nameEl.addEventListener("input", () => { S.name = nameEl.value; save(); refresh(); });
   phoneEl.addEventListener("input", () => { S.phone = phoneEl.value; save(); refresh(); });
   time.addEventListener("change", refresh);
+  let lastProof = null;
   $("sendBtn").addEventListener("click", (e) => {
     if (e.currentTarget.getAttribute("aria-disabled") === "true") { e.preventDefault(); toast($("warn").textContent); return; }
-    const o = { id: S.pid || newId(), ts: Date.now(), cart: { ...S.cart }, branch: S.branch, mode: S.mode, college: S.college, addr: S.addr, time: timeTxt(), pay: S.pay, name: S.name.trim(), phone: S.phone.trim(), contact: S.contact, cute: S.cute, code: codeOn() ? S.reward.code : "", pre: !openNow(), paid: false, done: false };
+    const o = { id: S.pid || newId(), ts: Date.now(), cart: { ...S.cart }, branch: S.branch, mode: S.mode, college: S.college, addr: S.addr, time: timeTxt(), pay: S.pay, name: S.name.trim(), phone: S.phone.trim(), contact: S.contact, cute: S.cute, code: codeOn() ? S.reward.code : "", pre: !openNow(), paid: S.pay === "QR" && !!proofThumb, proof: S.pay === "QR" ? proofThumb : "", amount: (totalOf(S.cart, codeOn()) || {}).total ?? null, done: false };
+    lastProof = S.pay === "QR" ? proofFile : null; proofFile = null; proofThumb = ""; $("proofIn").value = ""; drawProof();
     if (o.code) S.reward.used = true;
     S.history = [o, ...S.history.filter(h => h.id !== o.id)].slice(0, 30); S.edit = "";
     S.last = { ...S.cart }; S.cart = {}; S.pid = ""; S.cute = false; S.useCode = false; save();
@@ -1088,7 +1125,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
 
   // ---- order history + receipt ----
   const findO = (id) => S.history.find(o => o.id === id);
-  const stOf = (o) => o.cancel ? ["x", "Dibatalkan"] : o.done ? ["done", "Selesai"] : o.paid ? ["make", "Sedang dibuat"] : ["wait", "Menunggu bayaran"];
+  const stOf = (o) => o.cancel ? ["x", "Dibatalkan"] : o.done ? ["done", "Selesai"] : o.paid ? ["make", "Sudah bayar"] : ["wait", "Menunggu bayaran"];
   const stChip = (o) => { const [c, t] = stOf(o); return `<span class="st ${c}">${t}</span>`; };
   const waTo = (ci, text) => `https://wa.me/${CONTACTS[ci][1]}?text=${encodeURIComponent(text)}`;
   let cxArm = "", cxT = 0;
@@ -1148,19 +1185,26 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
       <h2>Order dihantar!</h2><div class="no">${esc(o.id)}</div><p>Ke WhatsApp ${esc(c[0])} (${c[2]}), UiTM ${BR[o.branch][0]}</p>
       ${o.pre ? `<p class="pre" style="margin-top:10px">Ini pra-order. Kedai tutup sekarang, jadi kami proses order anda bila kedai buka (${nextOpen()}).</p>` : ""}
       <div class="next"><div><b>1</b><span>Pastikan anda tekan <strong>hantar</strong> dalam WhatsApp. ${esc(c[0])} akan balas untuk sahkan${o.mode ? " dan beritahu caj hantar (RM1 atau RM2)" : ""}.</span></div>
-      <div><b>2</b><span><strong>Bayar dulu.</strong> ${o.pay === "QR" ? "Imbas QR di bawah, bayar, dan hantar screenshot dalam WhatsApp." : o.mode ? "Bayar tunai ikut arahan staf dalam WhatsApp." : "Bayar tunai di kaunter."} Sebelum bayar, order dikira pending.</span></div>
+      <div><b>2</b><span>${o.pay === "QR" ? `<strong>Lampirkan screenshot bayaran</strong> dalam chat WhatsApp yang sama, supaya staf boleh semak.${navigator.canShare ? " Tekan butang di bawah untuk kongsi terus." : ""}` : `<strong>Bayar dulu.</strong> ${o.mode ? "Bayar tunai ikut arahan staf dalam WhatsApp." : "Bayar tunai di kaunter."} Sebelum bayar, order dikira pending.`}</span></div>
       <div><b>3</b><span>Lepas bayaran diterima, air siap dalam ${PREP} (lebih lama masa sibuk atau hujan).</span></div>
       <div><b>4</b><span>${o.mode ? "Air dihantar ke bilik anda." : `Ambil air di kaunter UiTM ${BR[o.branch][0]}, tunjuk resit ni.`} Lepas tu tekan "Dah dapat air" dalam tab Order.</span></div></div>
-      <p style="font-size:12.5px;margin-top:8px">Nak tukar atau batal? Boleh sebelum bayar, dalam tab Order.</p>
-      <a class="big wa" href="https://wa.me/${c[1]}?text=${encodeURIComponent(hi)}" target="_blank" rel="noopener">WhatsApp ${esc(c[0])}</a></div>` : "";
+      <p style="font-size:12.5px;margin-top:8px">${o.paid ? `Nak tukar atau batal? WhatsApp ${esc(c[0])} terus.` : "Nak tukar atau batal? Boleh sebelum bayar, dalam tab Order."}</p>
+      ${o.pay === "QR" && lastProof ? `<button class="big wa" type="button" id="shareProof">Kongsi screenshot ke WhatsApp</button>` : ""}
+      <a class="big ${o.pay === "QR" && lastProof ? "ghost" : "wa"}" style="margin-top:10px" href="https://wa.me/${c[1]}?text=${encodeURIComponent(hi)}" target="_blank" rel="noopener">Buka chat ${esc(c[0])}</a></div>` : "";
+    const sp = $("shareProof");
+    if (sp) sp.addEventListener("click", async () => {
+      const f = lastProof, file = new File([f], `bayaran-${o.id}.${(f.type.split("/")[1] || "jpg")}`, { type: f.type || "image/jpeg" });
+      try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: `Bukti bayaran order ${o.id}` }); return; } } catch (err) { if (err && err.name === "AbortError") return; }
+      toast(`Dalam WhatsApp, tekan 📎 dan pilih screenshot bayaran untuk order ${o.id}`);
+    });
     const n = sumOf(o.cart), pr = promoLines(o.cart, o.cute, o.code);
     $("rcBody").innerHTML = `<div class="rc"><img class="logo" src="img/logo-h-o.png" alt="Amber Coffee"><div class="c"><div class="no">${esc(o.id)}</div><div style="color:var(--soft)">${when(o.ts)}</div><span style="display:inline-block;margin-top:8px">${stChip(o)}</span>${o.pre ? `<div style="margin-top:6px;font-weight:800;color:var(--org2)">PRA-ORDER</div>` : ""}</div><hr>
       ${Object.keys(o.cart).map(k => { const [i, f, sw, ic] = parse(k); return `<div class="ln"><span>${esc(label(i, f, sw, ic))}</span><span>x${o.cart[k]}</span></div>`; }).join("")}
       <hr><div class="ln"><span>Jumlah</span><span>${n} cawan</span></div>${pr.map(p => { const [a, b] = p.split(": "); return `<div class="ln pr"><span>${esc(a)}</span><span>${esc(b)}</span></div>`; }).join("")}
       <hr><div class="ln"><span>Cawangan</span><span>UiTM ${BR[o.branch][0]}</span></div><div class="ln"><span>${o.mode ? "Hantar ke" : "Cara"}</span><span>${o.mode ? esc(`${o.college}, ${o.addr}`) : "Ambil sendiri"}</span></div>
-      <div class="ln"><span>Masa</span><span>${esc(o.time)}</span></div>${o.mode ? `<div class="ln"><span>Caj hantar</span><span>RM1 / RM2</span></div>` : ""}<div class="ln"><span>Bayaran</span><span>${o.pay}</span></div>${o.name ? `<div class="ln"><span>Nama</span><span>${esc(o.name)}</span></div>` : ""}
+      <div class="ln"><span>Masa</span><span>${esc(o.time)}</span></div>${o.mode ? `<div class="ln"><span>Caj hantar</span><span>RM1 / RM2</span></div>` : ""}<div class="ln"><span>Bayaran</span><span>${o.pay === "QR" && o.paid ? "QR · Sudah bayar (bukti dilampirkan)" : o.pay}</span></div>${typeof o.amount === "number" ? `<div class="ln"><span>Jumlah</span><span>${rm(o.amount)}</span></div>` : ""}${o.proof ? `<div class="c" style="margin-top:8px"><img src="${o.proof}" alt="Screenshot bayaran" style="max-height:140px;border-radius:10px;display:inline-block"></div>` : ""}${o.name ? `<div class="ln"><span>Nama</span><span>${esc(o.name)}</span></div>` : ""}
       <div class="ln"><span>Dihantar kepada</span><span>${CONTACTS[o.contact][0]}</span></div>
-      ${o.pay === "QR" && !o.done ? `<hr>${qrCard()}` : ""}
+      ${o.pay === "QR" && !o.done && !o.paid ? `<hr>${qrCard()}` : ""}
       <p class="thx">Terima kasih! Tunjuk resit ni masa ambil air.</p><p class="c" style="font-size:12.5px;color:var(--soft);margin-top:4px">Bayar dulu, baru air dibuat. Harga, caj hantar dan diskaun disahkan oleh staf.</p></div>`;
     openSheet($("rv"));
   };
