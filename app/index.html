@@ -139,7 +139,9 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .it:last-child{border:0}
 .it img{width:52px;height:52px;object-fit:contain;flex:none;background:#f6ece1;border-radius:14px;padding:4px}
 .it div{flex:1;font-weight:700;font-size:14.5px;line-height:1.25}
-.it .fs{display:block;margin-top:4px;min-height:34px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);font:700 13px Manrope,sans-serif;padding:0 8px;color:var(--choc)}
+.it .opts{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.it .opts .fs{margin-top:0;min-height:32px;font-size:12.5px;padding:0 4px}
+.it .fs{display:block;min-height:34px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);font:700 13px Manrope,sans-serif;padding:0 8px;color:var(--choc)}
 .notme{display:block;margin:-4px 0 10px auto;color:var(--org2);font-weight:700;font-size:13px;min-height:32px;text-decoration:underline}
 .it small{display:block;color:var(--soft);font-weight:600;font-size:12.5px;margin-top:2px}
 .qty{display:flex;align-items:center;gap:4px;flex:none;background:var(--paper);border-radius:99px;padding:3px}
@@ -148,10 +150,20 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .deal{margin:12px 18px 0;background:var(--ink);color:#fff;border-radius:var(--r);padding:16px}
 .deal b{font:800 16px Figtree,sans-serif}
 .deal p{font-size:13.5px;opacity:.85;margin-top:2px}
-.bar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
-.bar i{height:34px;border-radius:12px;background:rgba(255,255,255,.12);display:grid;place-items:center;font:900 12px Figtree,sans-serif;font-style:normal;transition:background .35s}
-.bar i.f{background:var(--org)}
-.bar i.g{background:#f2a516;color:var(--ink)}
+.deal{position:relative;overflow:hidden;background:var(--ink) repeating-conic-gradient(rgba(255,255,255,.05) 0 25%,transparent 0 50%) 0 0/28px 28px}
+.deal .dh{display:flex;align-items:center;gap:12px}
+.deal .dh svg{width:52px;height:52px;flex:none}
+.bar{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.bar i{width:100%;max-width:60px;justify-self:center;aspect-ratio:1;border-radius:50%;border:2px dashed rgba(255,255,255,.28);display:grid;place-items:center;font:900 11px Figtree,sans-serif;font-style:normal;color:rgba(255,255,255,.45);position:relative}
+.bar i svg{width:62%;height:62%;opacity:.35}
+.bar i.f{border:0;background:var(--org);color:#fff}
+.bar i.new{animation:stamp .45s var(--spring) both}
+.bar i.f svg{opacity:1}
+.bar i.free{border-color:#f2a516;color:#f2a516}
+.bar i.g{border:0;background:#f2a516;color:var(--ink)}
+.bar i em{position:absolute;bottom:-18px;left:0;right:0;font:800 10px Manrope,sans-serif;font-style:normal;color:rgba(255,255,255,.6);text-align:center}
+.bar{margin-bottom:18px}
+@keyframes stamp{0%{transform:scale(1.8) rotate(-25deg);opacity:0}60%{transform:scale(.9) rotate(6deg);opacity:1}100%{transform:none}}
 .cute{display:flex;align-items:center;gap:12px;margin:12px 18px 0;background:var(--milk);border-radius:var(--r);padding:14px 16px;cursor:pointer}
 .cute svg{flex:none;width:52px;height:52px}
 .cute div{flex:1;font-size:13.5px;color:var(--choc)}
@@ -406,7 +418,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
       </div>
       <div id="full">
         <div class="items" id="items"></div>
-        <div class="deal"><b id="dealT"></b><p id="dealS"></p><div class="bar" id="dealBar"></div></div>
+        <div class="deal"><div class="dh"><span id="dealFox"></span><div><b id="dealT"></b><p id="dealS"></p></div></div><div class="bar" id="dealBar"></div></div>
         <div class="code" id="codeT" role="switch" aria-checked="false" tabindex="0" hidden><div><b id="codeV"></b>Kod diskaun 10% dari game Musang Lapar. Sekali guna.</div><span class="sw"></span></div>
         <button class="gamecard" type="button" id="gameCard" hidden><span><b>Nak diskaun 10%?</b>Main Musang Lapar, 30 saat je.</span><em>Main</em></button>
         <div class="step">
@@ -486,6 +498,8 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     <div class="ph"><img id="dImg" src="img/logo-mark-o.png" alt=""></div>
     <h2 id="dName"></h2><p class="d" id="dDesc"></p>
     <div id="dFlav"><p class="lbl">Pilih perisa</p><div class="seg fill" id="flav"></div></div>
+    <p class="lbl">Tahap manis</p><div class="seg fill" id="sweet"></div>
+    <div id="dIce"><p class="lbl">Ais</p><div class="seg fill" id="ice"></div></div>
     <div class="qrow"><b>Berapa cawan?</b><div class="qty"><button type="button" id="dMinus" aria-label="Kurang">−</button><output id="dQty">1</output><button type="button" id="dPlus" aria-label="Tambah">+</button></div></div>
     <button class="big" type="button" id="dAdd">Masuk bakul</button>
   </div></div>
@@ -535,6 +549,10 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
 
   // ---- shop data (same as the website) ----
   const FLAVS = ["Caramel", "Hazelnut", "Vanilla"];
+  // free choices for every drink ("" = biasa/normal). Paid options (size, milk, extra shot) only once the owner confirms them.
+  const SWEET = [["Kurang manis", "Kurang"], ["", "Biasa"], ["Lebih manis", "Lebih"]];
+  const ICE = [["Tanpa ais", "Tiada"], ["Kurang ais", "Kurang"], ["", "Biasa"], ["Lebih ais", "Lebih"]];
+  const iced = (i) => !/Frappe/.test(MENU[i][1]); // frappes are blended, no ice choice
   const MENU = [ // photo, name, type, description, tag, has flavour choice
     ["signature-amber-latte", "Signature Amber Latte", "Kopi", "Latte istimewa Amber, dengan madu", "Signature"],
     ["flavoured-latte", "Flavoured Latte", "Kopi", "Latte dengan perisa caramel, hazelnut atau vanilla", "", 1],
@@ -615,9 +633,11 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const soldOut = (i) => !!(OD[i] && OD[i].soldOut);
   const estimate = (c) => { let t = 0; for (const [k, q] of Object.entries(c)) { const p = priceOf(parse(k)[0]); if (!p) return 0; t += p * q; } return t; };
   let odooDown = false; // set after a failed send: the next tap goes to WhatsApp instead
-  const keyOf = (i, f) => f ? `${i}|${f}` : `${i}`;
-  const parse = (k) => { const [i, f] = k.split("|"); return [+i, f || ""]; };
-  const label = (i, f) => f ? `${MENU[i][1]} (${f})` : MENU[i][1];
+  // cart key: "i", "i|flavour" or "i|flavour|sweet|ice" (empty part = default)
+  const keyOf = (i, f, sw, ic) => (sw || ic) ? `${i}|${f || ""}|${sw || ""}|${ic || ""}` : f ? `${i}|${f}` : `${i}`;
+  const parse = (k) => { const [i, f, sw, ic] = k.split("|"); return [+i, f || "", sw || "", ic || ""]; };
+  const optsOf = (f, sw, ic) => [f, sw, ic].filter(Boolean);
+  const label = (i, f, sw, ic) => { const o = optsOf(f, sw, ic); return o.length ? `${MENU[i][1]} (${o.join(", ")})` : MENU[i][1]; };
   const sumOf = (c) => Object.values(c).reduce((a, b) => a + b, 0);
   const count = () => sumOf(S.cart);
   const freeOf = (n) => Math.floor(n / 4);
@@ -799,12 +819,12 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     if (now > freeOf(before)) { setTimeout(() => { confetti(); sfx.yay(); toast(`Yay! ${now} cawan percuma dah dibuka`); }, 450); return true; }
     return false;
   };
-  const addItem = (i, f, q, from, silent) => {
+  const addItem = (i, f, q, from, silent, sw = "", ic = "") => {
     if (soldOut(i)) { toast(`${MENU[i][1]} dah habis buat masa ni`); return; }
-    const before = count(), k = keyOf(i, f);
+    const before = count(), k = keyOf(i, f, sw, ic);
     S.cart[k] = Math.min(MAXQ, (S.cart[k] || 0) + q); if (!S.pid) S.pid = newId(); save();
     fly(from); buzz(); sfx.up(); updCard(i, 1); refresh(true);
-    if (!changed(before) && !silent) toast(`${q} ${label(i, f)} masuk bakul`);
+    if (!changed(before) && !silent) toast(`${q} ${label(i, f, sw, ic)} masuk bakul`);
   };
   const removeOne = (i) => { // takes one away from the latest line of this drink
     const ks = Object.keys(S.cart).filter(k => parse(k)[0] === i); if (!ks.length) return;
@@ -813,29 +833,33 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   };
 
   // drink sheet
-  let cur = 0, dq = 1, flav = FLAVS[0];
+  let cur = 0, dq = 1, flav = FLAVS[0], dSw = "", dIc = "";
+  const chips = (el, list, val, attr) => { el.innerHTML = list.map(([v, t]) => `<button class="chip" type="button" data-${attr}="${v}" aria-pressed="${v === val}">${t}</button>`).join(""); };
   const dv = $("dv");
   const openSheet = (v) => { v.classList.add("open"); const b = v.querySelector(".big:not([hidden])"); if (b) b.focus({ preventScroll: true }); };
   const closeSheet = (v) => v.classList.remove("open");
   const openDrink = (i) => {
-    cur = i; dq = 1; flav = FLAVS[0];
+    cur = i; dq = 1; flav = FLAVS[0]; dSw = ""; dIc = "";
     const [f, n, t, desc] = MENU[i];
     $("dImg").src = `img/${f}.webp`; $("dImg").alt = n;
     $("dName").textContent = n; $("dDesc").textContent = `${t} · ${desc}`;
     $("dFlav").hidden = !MENU[i][5];
     $("flav").innerHTML = FLAVS.map(x => `<button class="chip" type="button" data-f="${x}" aria-pressed="${x === flav}">${x}</button>`).join("");
+    chips($("sweet"), SWEET, dSw, "s"); chips($("ice"), ICE, dIc, "c"); $("dIce").hidden = !iced(i);
     $("dQty").textContent = dq; $("dAdd").textContent = soldOut(i) ? "Habis buat masa ni" : priceOf(i) ? `Masuk bakul · ${rm(priceOf(i))}` : "Masuk bakul"; openSheet(dv);
   };
+  $("sweet").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; dSw = b.dataset.s; setSeg($("sweet"), "s", dSw); });
+  $("ice").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; dIc = b.dataset.c; setSeg($("ice"), "c", dIc); });
   $("flav").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; flav = b.dataset.f; [...$("flav").children].forEach(x => x.setAttribute("aria-pressed", x === b)); });
   $("dMinus").addEventListener("click", () => { dq = Math.max(1, dq - 1); $("dQty").textContent = dq; });
   $("dPlus").addEventListener("click", () => { dq = Math.min(MAXQ, dq + 1); $("dQty").textContent = dq; });
-  $("dAdd").addEventListener("click", (e) => { if (MENU[cur][5]) { S.flav = { ...(S.flav || {}), [cur]: flav }; } addItem(cur, MENU[cur][5] ? flav : "", dq, e.currentTarget); closeSheet(dv); });
+  $("dAdd").addEventListener("click", (e) => { if (MENU[cur][5]) { S.flav = { ...(S.flav || {}), [cur]: flav }; } addItem(cur, MENU[cur][5] ? flav : "", dq, e.currentTarget, false, dSw, iced(cur) ? dIc : ""); closeSheet(dv); });
   grid.addEventListener("click", (e) => {
     const b = e.target.closest(".ctl button");
     if (b) {
       const i = +b.closest(".drink").dataset.i;
       if (+b.dataset.d < 0) removeOne(i);
-      else if (MENU[i][5]) { const f = (S.flav || {})[i] || FLAVS[0]; addItem(i, f, 1, b, true); toast(`${label(i, f)} masuk bakul. Tukar perisa dalam bakul.`); }
+      else if (MENU[i][5]) { const f = (S.flav || {})[i] || FLAVS[0]; addItem(i, f, 1, b, true); toast(`${label(i, f)} masuk bakul. Tukar perisa, manis & ais dalam bakul.`); }
       else addItem(i, "", 1, b, true);
       return;
     }
@@ -870,24 +894,29 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   };
   const setSeg = (el, attr, val) => [...el.children].forEach(b => b.setAttribute("aria-pressed", b.dataset[attr] === String(val)));
   const drawItems = () => {
-    items.innerHTML = Object.entries(S.cart).map(([k, q]) => { const [i, f] = parse(k); return `<div class="it"><img src="img/${MENU[i][0]}.webp" alt=""><div>${esc(MENU[i][1])}${f ? `<select class="fs" data-fk="${k}" aria-label="Perisa">${FLAVS.map(x => `<option${x === f ? " selected" : ""}>${x}</option>`).join("")}</select>` : `<small>${MENU[i][2]}</small>`}</div><div class="qty"><button type="button" data-k="${k}" data-d="-1" aria-label="Kurang">−</button><output>${q}</output><button type="button" data-k="${k}" data-d="1" aria-label="Tambah">+</button></div></div>`; }).join("");
+    items.innerHTML = Object.entries(S.cart).map(([k, q]) => { const [i, f, sw, ic] = parse(k); const sel = (name, list, val) => `<select class="fs" data-fk="${k}" data-o="${name}" aria-label="${name}">${list.map(([v, t]) => `<option value="${v}"${v === val ? " selected" : ""}>${t}</option>`).join("")}</select>`;
+      return `<div class="it"><img src="img/${MENU[i][0]}.webp" alt=""><div>${esc(MENU[i][1])}<div class="opts">${f ? sel("Perisa", FLAVS.map(x => [x, x]), f) : ""}${sel("Manis", SWEET.map(([v, t]) => [v, v ? v : "Manis biasa"]), sw)}${iced(i) ? sel("Ais", ICE.map(([v, t]) => [v, v ? v : "Ais biasa"]), ic) : ""}</div></div><div class="qty"><button type="button" data-k="${k}" data-d="-1" aria-label="Kurang">−</button><output>${q}</output><button type="button" data-k="${k}" data-d="1" aria-label="Tambah">+</button></div></div>`; }).join("");
   };
   const whereOf = (o) => o.mode ? `Hantar ke: ${o.college}, ${o.addr.trim() || "(blok/bilik belum diisi)"}, UiTM ${BR[o.branch][0]}` : `Ambil sendiri di: Amber Coffee UiTM ${BR[o.branch][0]}`;
   const promoLines = (n, cute, code) => [freeOf(n) ? `Promo Beli 3 Percuma 1: ${freeOf(n)} cawan percuma` : "", cute ? "Promo Muka Comel: tuntut diskaun 10%" : "", code ? `Kod game Musang Lapar: ${code} (diskaun 10%)` : ""].filter(Boolean);
   const codeOn = () => !!(S.useCode && S.reward && !S.reward.used);
   const msg = () => {
-    const lines = Object.entries(S.cart).map(([k, q]) => { const [i, f] = parse(k); return `- ${q}x ${label(i, f)}`; });
+    const lines = Object.entries(S.cart).map(([k, q]) => { const [i, f, sw, ic] = parse(k); return `- ${q}x ${label(i, f, sw, ic)}`; });
     const pr = promoLines(count(), S.cute, codeOn() ? S.reward.code : "");
     return `Hi Amber Coffee! Saya nak order (${S.pid || "baru"}):\n${lines.join("\n")}\n\nJumlah: ${count()} cawan` + (pr.length ? `\n${pr.join("\n")}` : "") +
       `\n${whereOf(S)}\nMasa: ${time.value || "Secepat mungkin"}\nBayaran: ${S.pay === "QR" ? "QR (saya akan hantar bukti bayaran)" : "Tunai"}` +
       (S.name.trim() ? `\nNama: ${S.name.trim()}` : "") + (S.phone.trim() ? `\nNo. telefon: ${S.phone.trim()}` : "") + `\n\n(Order dari app Amber)`;
   };
+  const PAW = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="12" cy="16" rx="5.2" ry="4.4"/><ellipse cx="5.6" cy="10.2" rx="2.1" ry="2.7"/><ellipse cx="9.4" cy="6.2" rx="2.1" ry="2.8"/><ellipse cx="14.6" cy="6.2" rx="2.1" ry="2.8"/><ellipse cx="18.4" cy="10.2" rx="2.1" ry="2.7"/></svg>`;
+  const CUPI = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity:1"><path d="M5 8h14l-1.6 12H6.6Z"/><path d="M4 8h16"/><path d="M9 4l1 4M13 3v5"/></svg>`;
+  let dealN = -1;
   const drawDeal = (n) => {
+    if (n === dealN) return; const up = n > dealN && dealN >= 0; dealN = n;
     const free = freeOf(n), r = n % 4;
-    $("dealT").textContent = free ? `Tahniah! ${free} cawan percuma` : "Beli 3, percuma 1";
+    $("dealT").textContent = free ? `Tahniah! ${free} cawan percuma` : "Kad cop musang: beli 3, percuma 1";
     $("dealS").textContent = r === 3 ? "Tambah 1 cawan lagi, yang tu kami belanja!" : free && !r ? "Cawan percuma akan ditolak di kaunter." : `Tambah ${3 - r} cawan lagi untuk buka cawan percuma.`;
     const filled = r === 0 && free ? 3 : r;
-    $("dealBar").innerHTML = [0, 1, 2].map(j => `<i class="${j < filled ? "f" : ""}">${j + 1}</i>`).join("") + `<i class="${r === 0 && free ? "g" : ""}">FREE</i>`;
+    $("dealBar").innerHTML = [0, 1, 2].map(j => `<i class="${j < filled ? "f" : ""}${up && j === filled - 1 && r ? " new" : ""}">${PAW}<em>Cop ${j + 1}</em></i>`).join("") + `<i class="free${r === 0 && free ? " g" + (up ? " new" : "") : ""}">${r === 0 && free ? CUPI : "FREE"}<em>Percuma</em></i>`;
   };
   const refresh = (bump) => {
     const n = count();
@@ -919,7 +948,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     $("msg").textContent = msg();
     $("notme").hidden = !(S.name || S.phone || S.addr);
     const L = S.last; $("again").hidden = !L || !!n;
-    if (L) $("againTxt").textContent = Object.entries(L).map(([k, q]) => { const [i, f] = parse(k); return `${q}x ${label(i, f)}`; }).join(", ");
+    if (L) $("againTxt").textContent = Object.entries(L).map(([k, q]) => { const [i, f, sw, ic] = parse(k); return `${q}x ${label(i, f, sw, ic)}`; }).join(", ");
   };
   $("qrbox").innerHTML = qrCard() + `<p>Imbas QR, bayar, kemudian hantar screenshot bayaran dalam WhatsApp.${QR_IMAGE ? "" : " QR di atas cuma contoh, QR sebenar akan dimasukkan nanti."}</p>`;
   items.addEventListener("click", (e) => {
@@ -930,9 +959,13 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   });
   items.addEventListener("change", (e) => {
     const sel = e.target.closest("select[data-fk]"); if (!sel) return;
-    const k = sel.dataset.fk, [i] = parse(k), nk = keyOf(i, sel.value); if (nk === k) return;
-    const q = S.cart[k]; delete S.cart[k]; S.cart[nk] = Math.min(MAXQ, (S.cart[nk] || 0) + q);
-    S.flav = { ...(S.flav || {}), [i]: sel.value }; save(); sfx.tap(); drawGrid(); refresh(); toast(`Perisa ditukar ke ${sel.value}`);
+    const k = sel.dataset.fk, [i, f, sw, ic] = parse(k), o = sel.dataset.o, v = sel.value;
+    const nk = keyOf(i, o === "Perisa" ? v : f, o === "Manis" ? v : sw, o === "Ais" ? v : ic); if (nk === k) return;
+    const q = S.cart[k], ks = Object.keys(S.cart), at = ks.indexOf(k), next = {}; // keep the line in place
+    ks.forEach((x, j) => { if (j === at) next[nk] = Math.min(MAXQ, (S.cart[nk] && nk !== x ? S.cart[nk] : 0) + q); else if (x !== nk) next[x] = S.cart[x]; });
+    S.cart = next;
+    if (o === "Perisa") S.flav = { ...(S.flav || {}), [i]: v };
+    save(); sfx.tap(); drawGrid(); refresh(); toast(o === "Perisa" ? `Perisa ditukar ke ${v}` : `${o}: ${v || "biasa"}`);
   });
   $("notme").addEventListener("click", () => {
     S.name = S.phone = S.addr = ""; nameEl.value = phoneEl.value = addr.value = ""; S.last = null; save(); refresh(); nameEl.focus(); toast("Maklumat dikosongkan");
@@ -949,7 +982,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   let sending = false;
   const toOdoo = async (o) => { // returns the Odoo order number, or throws
     const body = { id: o.id, branch: o.branch, mode: o.mode, where: o.mode ? `${o.college}, ${o.addr}` : "", time: o.time, pay: o.pay, name: o.name, phone: o.phone,
-      promos: promoLines(sumOf(o.cart), o.cute, o.code), items: Object.entries(o.cart).map(([k, q]) => { const [i, f] = parse(k); return { name: MENU[i][1], flavour: f, qty: q }; }) };
+      promos: promoLines(sumOf(o.cart), o.cute, o.code), items: Object.entries(o.cart).map(([k, q]) => { const [i, f, sw, ic] = parse(k); return { name: MENU[i][1], flavour: f, note: [sw, ic].filter(Boolean).join(", "), qty: q }; }) };
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
     try {
       const r = await fetch(`${ODOO_API}/order`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctl.signal });
@@ -996,7 +1029,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
       return `<div class="ord"><div class="hd"><b>${esc(o.id)}</b><span class="st${o.done ? " done" : ""}">${o.done ? "Selesai" : o.odoo ? "Dalam sistem" : "Dihantar"}</span></div>
       <p class="meta">${when(o.ts)} · UiTM ${BR[o.branch][0]} · ${o.mode ? "Hantar" : "Ambil sendiri"}</p>
       <div class="pics">${ks.slice(0, 5).map(k => `<img src="img/${MENU[parse(k)[0]][0]}.webp" alt="">`).join("")}</div>
-      <p class="sum">${ks.map(k => { const [i, f] = parse(k); return `${o.cart[k]}x ${esc(label(i, f))}`; }).join(", ")}</p>
+      <p class="sum">${ks.map(k => { const [i, f, sw, ic] = parse(k); return `${o.cart[k]}x ${esc(label(i, f, sw, ic))}`; }).join(", ")}</p>
       <div class="track"><i class="on"></i><span class="${o.done ? "on" : ""}"></span><i class="${o.done ? "on" : ""}"></i></div>
       <div class="tl"><span>Order dihantar</span><span>Air diterima</span></div>
       <div class="acts"><button class="pill o" type="button" data-rc="${esc(o.id)}">Resit</button><button class="pill" type="button" data-re="${esc(o.id)}">Order lagi</button>${o.done ? "" : `<button class="pill" type="button" data-dn="${esc(o.id)}">Dah dapat air</button>`}</div></div>`;
@@ -1016,13 +1049,13 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   let rcId = "";
   const rcText = (o) => {
     const n = sumOf(o.cart);
-    return [`Amber Coffee · Resit ${o.id}`, when(o.ts), "", ...Object.keys(o.cart).map(k => { const [i, f] = parse(k); return `${o.cart[k]}x ${label(i, f)}`; }), "", `Jumlah: ${n} cawan`, ...promoLines(n, o.cute, o.code), whereOf(o), `Masa: ${o.time}`, `Bayaran: ${o.pay}`, ...(o.name ? [`Nama: ${o.name}`] : [])].join("\n");
+    return [`Amber Coffee · Resit ${o.id}`, when(o.ts), "", ...Object.keys(o.cart).map(k => { const [i, f, sw, ic] = parse(k); return `${o.cart[k]}x ${label(i, f, sw, ic)}`; }), "", `Jumlah: ${n} cawan`, ...promoLines(n, o.cute, o.code), whereOf(o), `Masa: ${o.time}`, `Bayaran: ${o.pay}`, ...(o.name ? [`Nama: ${o.name}`] : [])].join("\n");
   };
   const openReceipt = (id) => {
     const o = findO(id); if (!o) return; rcId = id;
     const n = sumOf(o.cart), pr = promoLines(n, o.cute, o.code);
     $("rcBody").innerHTML = `<div class="rc"><img class="logo" src="img/logo-h-o.png" alt="Amber Coffee"><div class="c"><div class="no">${esc(o.id)}</div><div style="color:var(--soft)">${when(o.ts)}</div><span class="st${o.done ? " done" : ""}" style="display:inline-block;margin-top:8px">${o.done ? "Selesai" : o.odoo ? `Masuk sistem Amber · ${esc(o.odoo)}` : "Dihantar ke WhatsApp"}</span></div><hr>
-      ${Object.keys(o.cart).map(k => { const [i, f] = parse(k); return `<div class="ln"><span>${esc(label(i, f))}</span><span>x${o.cart[k]}</span></div>`; }).join("")}
+      ${Object.keys(o.cart).map(k => { const [i, f, sw, ic] = parse(k); return `<div class="ln"><span>${esc(label(i, f, sw, ic))}</span><span>x${o.cart[k]}</span></div>`; }).join("")}
       <hr><div class="ln"><span>Jumlah</span><span>${n} cawan</span></div>${pr.map(p => { const [a, b] = p.split(": "); return `<div class="ln pr"><span>${esc(a)}</span><span>${esc(b)}</span></div>`; }).join("")}
       <hr><div class="ln"><span>Cawangan</span><span>UiTM ${BR[o.branch][0]}</span></div><div class="ln"><span>${o.mode ? "Hantar ke" : "Cara"}</span><span>${o.mode ? esc(`${o.college}, ${o.addr}`) : "Ambil sendiri"}</span></div>
       <div class="ln"><span>Masa</span><span>${esc(o.time)}</span></div><div class="ln"><span>Bayaran</span><span>${o.pay}</span></div>${o.name ? `<div class="ln"><span>Nama</span><span>${esc(o.name)}</span></div>` : ""}
@@ -1090,6 +1123,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
 
   $("snd").addEventListener("click", () => { S.mute = !S.mute; save(); drawSnd(); if (!S.mute) sfx.up(); else try { speechSynthesis.cancel(); } catch {} toast(S.mute ? "Bunyi dimatikan" : "Bunyi dihidupkan"); });
   const MASCOT = `<svg class="mascot" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="58" fill="#fcf8f2"/><g class="mt"><path d="M80 98c24 2 34-16 28-32-3-8-12-8-13 0-2 12-9 20-21 20Z" fill="#d64614"/><path d="M108 66c-3-8-12-8-13 0 5 2 9 3 13 0Z" fill="#fff"/></g><ellipse cx="60" cy="98" rx="25" ry="17" fill="#d64614"/><ellipse cx="60" cy="102" rx="13" ry="11" fill="#fff"/><path d="M33 52 38 16 58 38Z" fill="#d64614"/><path d="M87 52 82 16 62 38Z" fill="#d64614"/><path d="M39 40 41 25 50 36Z" fill="#1b120d"/><path d="M81 40 79 25 70 36Z" fill="#1b120d"/><path d="M28 54c0-17 15-26 32-26s32 9 32 26c0 17-15 30-32 30S28 71 28 54Z" fill="#d64614"/><path d="M28 56c9 1 15 7 19 13 4 7 8 11 13 11s9-4 13-11c4-6 10-12 19-13 0 15-15 28-32 28S28 71 28 56Z" fill="#fff"/><g class="me"><ellipse cx="46" cy="53" rx="4.5" ry="5.5" fill="#1b120d"/><ellipse cx="74" cy="53" rx="4.5" ry="5.5" fill="#1b120d"/><circle cx="47.5" cy="51" r="1.6" fill="#fff"/><circle cx="75.5" cy="51" r="1.6" fill="#fff"/></g><ellipse cx="38" cy="64" rx="5" ry="3" fill="#f39a7a" opacity=".8"/><ellipse cx="82" cy="64" rx="5" ry="3" fill="#f39a7a" opacity=".8"/><ellipse cx="60" cy="66" rx="4.5" ry="3.2" fill="#1b120d"/><path d="M55 71q5 4 10 0" fill="none" stroke="#1b120d" stroke-width="2" stroke-linecap="round"/></svg>`;
+  $("dealFox").innerHTML = MASCOT;
   // ---- game: Musang Lapar (the fox mascot catches coffee beans and Amber drinks in its cup, avoids chilli) ----
   const G = { on: false, score: 0, t: 30, items: [], fx: [], cx: 0, tx: 0, last: 0, spawn: 0, el: 0, shake: 0 };
   const gc = $("gc"), gx = gc.getContext("2d"), TARGET = 25, DUR = 30;

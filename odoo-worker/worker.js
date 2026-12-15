@@ -120,7 +120,7 @@ const str = (v, max) => String(v == null ? "" : v).replace(/[\u0000-\u001f]/g, "
 function cleanOrder(b) {
   if (!b || typeof b !== "object") throw new Error("Order kosong");
   const items = (Array.isArray(b.items) ? b.items : []).slice(0, MAX_LINES).map(it => ({
-    name: str(it.name, 80), flavour: str(it.flavour, 40), qty: Math.floor(Number(it.qty)),
+    name: str(it.name, 80), flavour: str(it.flavour, 40), note: str(it.note, 80), qty: Math.floor(Number(it.qty)),
   })).filter(it => it.name && it.qty >= 1 && it.qty <= MAX_QTY);
   const total = items.reduce((a, it) => a + it.qty, 0);
   if (!items.length) throw new Error("Tiada air dalam order");
@@ -166,8 +166,10 @@ async function placeOrder(env, ctx, body) {
   const lines = [], missing = [];
   for (const it of o.items) {
     const p = matchProduct(products, it.name, it.flavour);
-    const label = it.flavour ? `${it.name} (${it.flavour})` : it.name;
-    if (p) lines.push([0, 0, { product_id: p.id, product_uom_qty: it.qty, ...(it.flavour && !norm(p.name).includes(norm(it.flavour)) ? { name: label } : {}) }]);
+    const opts = [it.flavour, it.note].filter(Boolean).join(", "); // e.g. "Caramel, Kurang manis, Tanpa ais"
+    const label = opts ? `${it.name} (${opts})` : it.name;
+    const rename = it.note || (it.flavour && !norm(p ? p.name : "").includes(norm(it.flavour)));
+    if (p) lines.push([0, 0, { product_id: p.id, product_uom_qty: it.qty, ...(rename ? { name: label } : {}) }]);
     else missing.push(`${it.qty}x ${label}`);
   }
   // drinks not found in Odoo are kept as note lines, so nothing in the order is lost
