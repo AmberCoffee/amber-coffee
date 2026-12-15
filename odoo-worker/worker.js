@@ -2,7 +2,9 @@
 // The app on GitHub Pages is public, so the Odoo API key can never live there.
 // This small server holds the key as a Cloudflare secret and only exposes two safe actions:
 //   GET  /menu   -> drink names, prices and "sold out" flags from Odoo
-//   POST /order  -> one app order, saved in Odoo as a Sales quotation (with customer, branch, lines)
+//   POST /order  -> one app order, saved in Odoo as a Sales quotation (with customer, branch, lines);
+//                   "edit": true with the same order id replaces the lines of that quotation (same phone only)
+//   POST /cancel -> cancels the quotation of an app order (same phone only, not once it is confirmed)
 //   GET  /health -> checks that the Odoo login works (no data returned)
 //
 // Settings (Cloudflare dashboard > Workers > this worker > Settings > Variables):
@@ -17,7 +19,7 @@
 
 const BRANCHES = ["UiTM Shah Alam", "UiTM Tapah", "UiTM Puncak Alam"];
 const MENU_TTL = 60; // seconds the menu is cached, so Odoo is not asked on every app open
-const MAX_LINES = 40, MAX_QTY = 300, MAX_TOTAL = 1000;
+const MAX_LINES = 40, MAX_QTY = 500, MAX_TOTAL = 2000;
 
 // ---------- Odoo access (works with Odoo 19+ /json/2 and older /jsonrpc) ----------
 let uidCache = null, modeCache = null;
@@ -135,7 +137,9 @@ function cleanOrder(b) {
     delivery: !!b.mode,
     where: str(b.where, 200),
     time: str(b.time, 40),
-    pay: b.pay === "QR" ? "QR" : "Tunai",
+    pay: b.pay === "QR" ? "QR" : b.pay === "Tunai" ? "Tunai" : "Disahkan dalam WhatsApp",
+    edit: !!b.edit, pre: !!b.pre, bulk: !!b.bulk,
+    event: str(b.event, 60), extra: str(b.note, 300),
     promos: (Array.isArray(b.promos) ? b.promos : []).slice(0, 5).map(p => str(p, 120)).filter(Boolean),
   };
 }
@@ -156,11 +160,19 @@ async function tagFor(env, o) {
   return hit.length ? hit[0].id : create(env, "crm.tag", { name }).catch(() => null);
 }
 
+const samePhone = async (env, partner, digits) => {
+  const partnerId = Array.isArray(partner) ? partner[0] : partner; // search_read gives [id, name]
+  const [p] = await searchRead(env, "res.partner", [["id", "=", partnerId]], ["phone"], 1);
+  return !!p && String(p.phone || "").replace(/\D/g, "").endsWith(digits.slice(-9));
+};
+
 async function placeOrder(env, ctx, body) {
   const o = cleanOrder(body);
+  const dup = await searchRead(env, "sale.order", [["client_order_ref", "=", o.ref]], ["id", "name", "state", "partner_id"], 1);
   // same app order sent twice (bad signal, double tap): return the first one
-  const dup = await searchRead(env, "sale.order", [["client_order_ref", "=", o.ref]], ["id", "name"], 1);
-  if (dup.length) return { ok: true, ref: dup[0].name, again: true };
+  if (dup.length && !o.edit) return { ok: true, ref: dup[0].name, again: true };
+  if (dup.length && (!["draft", "sent"].includes(dup[0].state) || !(await samePhone(env, dup[0].partner_id, o.digits))))
+    throw new Error("Order ini tak boleh ditukar lagi, sila WhatsApp staf");
 
   const products = await menu(env, ctx);
   const lines = [], missing = [];
@@ -176,13 +188,18 @@ async function placeOrder(env, ctx, body) {
   if (missing.length) lines.push([0, 0, { display_type: "line_note", name: `Tiada dalam Odoo (semak nama produk): ${missing.join(", ")}` }]);
 
   const note = [
+    ...(o.pre ? ["PRA-ORDER: dihantar masa kedai tutup, proses bila kedai buka"] : []),
+    ...(o.bulk ? [`ORDER PUKAL / EVENT: ${o.event}. Sahkan harga dan masa dengan pelanggan.`] : []),
+    ...(o.edit && dup.length ? ["DITUKAR oleh pelanggan dalam app"] : []),
     `Order dari app Amber: ${o.ref}`,
     `Cawangan: ${BRANCHES[o.branch]}`,
     o.delivery ? `Hantar ke: ${o.where}` : "Ambil sendiri di kaunter",
+    ...(o.delivery ? ["Caj hantar: RM1 atau RM2 ikut jarak kolej"] : []),
     `Masa: ${o.time || "Secepat mungkin"}`,
     `Bayaran: ${o.pay}`,
     `Jumlah: ${o.total} cawan`,
     ...o.promos,
+    ...(o.extra ? [`Nota pelanggan: ${o.extra}`] : []),
   ].join("\n");
 
   let teams = {};
@@ -197,10 +214,25 @@ async function placeOrder(env, ctx, body) {
     ...(teams[o.branch] ? { team_id: Number(teams[o.branch]) } : {}),
     ...(tag ? { tag_ids: [[4, tag]] } : {}),
   };
+  if (dup.length) { // edit: replace every line, keep the same quotation number
+    await odoo(env, "sale.order", "write", { ids: [dup[0].id], args: { vals: { note, order_line: [[5, 0, 0], ...lines] } } });
+    return { ok: true, ref: dup[0].name, edited: true, missing: missing.length };
+  }
   const id = await create(env, "sale.order", vals);
   if (env.CONFIRM_ORDERS === "1") await odoo(env, "sale.order", "action_confirm", { ids: [id] }).catch(() => {});
   const [so] = await searchRead(env, "sale.order", [["id", "=", id]], ["name", "amount_total"], 1);
   return { ok: true, ref: so.name, total: so.amount_total, missing: missing.length };
+}
+
+async function cancelOrder(env, body) {
+  const ref = str(body && body.id, 30), digits = str(body && body.phone, 30).replace(/\D/g, "");
+  if (!ref || digits.length < 9) throw new Error("Order tak dijumpai");
+  const [so] = await searchRead(env, "sale.order", [["client_order_ref", "=", ref]], ["id", "name", "state", "partner_id"], 1);
+  if (!so || !(await samePhone(env, so.partner_id, digits))) throw new Error("Order tak dijumpai");
+  if (so.state === "cancel") return { ok: true, ref: so.name };
+  if (!["draft", "sent"].includes(so.state)) throw new Error("Order ini tak boleh dibatalkan lagi, sila WhatsApp staf");
+  await odoo(env, "sale.order", "action_cancel", { ids: [so.id] });
+  return { ok: true, ref: so.name, cancelled: true };
 }
 
 // ---------- tiny abuse guard: max 10 orders a minute from one address ----------
@@ -239,17 +271,17 @@ export default {
         const items = await menu(env, ctx);
         return json(items.map(({ name, base, price, soldOut }) => ({ name, base, price, soldOut })));
       }
-      if (req.method === "POST" && path === "/order") {
+      if (req.method === "POST" && (path === "/order" || path === "/cancel")) {
         const origin = req.headers.get("Origin") || "";
         if (origin && h["Access-Control-Allow-Origin"] !== origin) return json({ ok: false, error: "Not allowed" }, 403);
         if (tooMany(req.headers.get("CF-Connecting-IP") || "x")) return json({ ok: false, error: "Terlalu banyak order, cuba sebentar lagi" }, 429);
         const body = await req.json().catch(() => null);
-        return json(await placeOrder(env, ctx, body));
+        return json(path === "/order" ? await placeOrder(env, ctx, body) : await cancelOrder(env, body));
       }
       return json({ ok: false, error: "Not found" }, 404);
     } catch (e) {
       const msg = String(e && e.message || e);
-      const userErr = /^(Order|Tiada|Nombor)/.test(msg);
+      const userErr = /^(Order|Tiada|Nombor)/.test(msg) && !/^Odoo/.test(msg);
       console.log("error", msg);
       return json({ ok: false, error: userErr ? msg : "Sistem order sibuk, cuba lagi" }, userErr ? 400 : 502);
     }
