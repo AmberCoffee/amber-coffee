@@ -421,7 +421,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
         <button class="promo p1" type="button" id="promo1">
           <span class="free">PERCUMA</span>
           <h3>Beli 3, percuma 1</h3>
-          <p>Setiap 4 cawan dalam satu order, 1 kami belanja.</p>
+          <p>Setiap 4 cawan dalam satu order, air paling murah kami belanja.</p>
           <span class="cta"><span>Pilih air</span></span>
           <span class="cups"><img src="img/mocha.webp" alt=""><img src="img/honey-matcha-latte.webp" alt=""><img src="img/chocolate.webp" alt=""><img src="img/signature-amber-latte.webp" alt=""></span>
         </button>
@@ -543,6 +543,15 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     <div id="dIce"><p class="lbl">Ais</p><div class="seg fill" id="ice"></div></div>
     <div class="qrow"><b>Berapa cawan?</b><div class="qty"><button type="button" id="dMinus" aria-label="Kurang">−</button><output id="dQty">1</output><button type="button" id="dPlus" aria-label="Tambah">+</button></div></div>
     <button class="big" type="button" id="dAdd">Masuk bakul</button>
+  </div></div>
+
+  <div class="veil" id="fv"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="fpT" style="text-align:center">
+    <div class="grab"></div>
+    <div style="width:110px;margin:6px auto 4px" id="fpFox"></div>
+    <h2 id="fpT" style="font-size:24px"></h2>
+    <p id="fpD" style="font-size:16px;margin-top:8px"></p>
+    <p class="d" id="fpS" style="font-size:13.5px;margin:8px 0 16px"></p>
+    <button class="big" type="button" id="fpOk">Okay, best!</button>
   </div></div>
 
   <div class="veil" id="bv"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bTitle">
@@ -857,9 +866,31 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     d.animate([{ transform: `translate(${x0}px,${y0}px) rotate(-45deg) scale(1)` }, { transform: `translate(${(x0 + x1) / 2}px,${Math.min(y0, y1) - 80}px) rotate(-45deg) scale(1.2)`, offset: .45 }, { transform: `translate(${x1}px,${y1}px) rotate(-45deg) scale(.5)` }],
       { duration: 650, easing: "cubic-bezier(.4,0,.6,1)" }).onfinish = () => d.remove();
   };
+  // ---- buy 3 free 1: the free cup is always the cheapest drink in the order ----
+  // Prices per drink name in RM. Empty until the owner confirms them; then the app names the free drink itself.
+  const PRICE = {};
+  const priceOf = (i) => { const v = PRICE[MENU[i][1]]; return typeof v === "number" ? v : null; };
+  const freeOfCart = (c) => { // -> { n, items: [[label, qty]], known }
+    const cups = Object.entries(c).flatMap(([k, q]) => { const [i, f, sw, ic] = parse(k); return Array(q).fill([i, label(i, f, sw, ic), priceOf(i)]); });
+    const n = freeOf(cups.length); if (!n) return { n: 0, items: [], known: true };
+    const names = [...new Set(cups.map(x => x[1]))];
+    let pick = null;
+    if (cups.every(x => x[2] !== null)) pick = [...cups].sort((a, b) => a[2] - b[2]).slice(0, n);
+    else if (names.length === 1) pick = cups.slice(0, n);
+    if (!pick) return { n, items: [], known: false, names };
+    const agg = {}; pick.forEach(x => { agg[x[1]] = (agg[x[1]] || 0) + 1; });
+    return { n, items: Object.entries(agg), known: true };
+  };
+  const freeTxt = (fr) => fr.known ? fr.items.map(([l, q]) => `${q}x ${l}`).join(", ") : `${fr.n} air paling murah dalam order`;
+  const freePop = (fr) => {
+    $("fpT").textContent = fr.n > 1 ? `Tahniah! ${fr.n} air percuma` : "Tahniah! 1 air percuma";
+    $("fpD").innerHTML = fr.known ? `Air percuma anda: <b>${esc(freeTxt(fr))}</b>` : `Air percuma ialah <b>air paling murah</b> dalam order anda.`;
+    $("fpS").textContent = "Untuk promo beli 3 percuma 1, kami beri percuma air yang paling murah dalam order. Ditolak di kaunter.";
+    openSheet($("fv"));
+  };
   const changed = (before) => { // celebrate when a free cup is unlocked
     const now = freeOf(count());
-    if (now > freeOf(before)) { setTimeout(() => { confetti(); sfx.yay(); toast(`Yay! ${now} cawan percuma dah dibuka`); }, 450); return true; }
+    if (now > freeOf(before)) { setTimeout(() => { confetti(); sfx.yay(); freePop(freeOfCart(S.cart)); }, 450); return true; }
     return false;
   };
   const addItem = (i, f, q, from, silent, sw = "", ic = "") => {
@@ -942,12 +973,12 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
       return `<div class="it"><img src="img/${MENU[i][0]}.webp" alt=""><div>${esc(MENU[i][1])}<div class="opts">${f ? sel("Perisa", FLAVS.map(x => [x, x]), f) : ""}${sel("Manis", SWEET.map(([v, t]) => [v, v ? v : "Manis biasa"]), sw)}${iced(i) ? sel("Ais", ICE.map(([v, t]) => [v, v ? v : "Ais biasa"]), ic) : ""}</div></div><div class="qty"><button type="button" data-k="${k}" data-d="-1" aria-label="Kurang">−</button><output>${q}</output><button type="button" data-k="${k}" data-d="1" aria-label="Tambah">+</button></div></div>`; }).join("");
   };
   const whereOf = (o) => o.mode ? `Hantar ke: ${o.college}, ${o.addr.trim() || "(blok/bilik belum diisi)"}, UiTM ${BR[o.branch][0]}` : `Ambil sendiri di: Amber Coffee UiTM ${BR[o.branch][0]}`;
-  const promoLines = (n, cute, code) => [freeOf(n) ? `Promo Beli 3 Percuma 1: ${freeOf(n)} cawan percuma` : "", cute ? "Promo Muka Comel: tuntut diskaun 10%" : "", code ? `Kod game Musang Kejar: ${code} (diskaun 10%)` : ""].filter(Boolean);
+  const promoLines = (c, cute, code) => { const n = sumOf(c); return [freeOf(n) ? `Promo Beli 3 Percuma 1: ${freeOf(n)} air percuma (${freeTxt(freeOfCart(c))})` : "", cute ? "Promo Muka Comel: tuntut diskaun 10%" : "", code ? `Kod game Musang Kejar: ${code} (diskaun 10%)` : ""].filter(Boolean) };
   // one promo per order: a free stamp cup wins (it is worth more), the 10% code stays saved for another order
   const codeOn = () => !!(S.useCode && S.reward && !S.reward.used && !freeOf(count()));
   const msg = () => {
     const lines = Object.entries(S.cart).map(([k, q]) => { const [i, f, sw, ic] = parse(k); return `- ${q}x ${label(i, f, sw, ic)}`; });
-    const pr = promoLines(count(), S.cute, codeOn() ? S.reward.code : "");
+    const pr = promoLines(S.cart, S.cute, codeOn() ? S.reward.code : "");
     const head = S.edit ? `TUKAR ORDER ${S.edit} (ganti order sebelum ni):` : `Saya nak order (${S.pid || "baru"}):`;
     return (openNow() ? "" : `PRA-ORDER: dihantar masa kedai tutup. Sila proses bila kedai buka (${nextOpen()}).\n\n`) + `Hi Amber Coffee! ${head}\n${lines.join("\n")}\n\nJumlah: ${count()} cawan` + (pr.length ? `\n${pr.join("\n")}` : "") +
       `\n${whereOf(S)}` + (S.mode ? `\nCaj hantar: ${FEE}` : "") + `\nMasa: ${timeTxt()}\nBayaran: ${S.pay === "QR" ? "QR (saya akan hantar bukti bayaran)" : "Tunai"}` +
@@ -955,12 +986,13 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   };
   const PAW = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="12" cy="16" rx="5.2" ry="4.4"/><ellipse cx="5.6" cy="10.2" rx="2.1" ry="2.7"/><ellipse cx="9.4" cy="6.2" rx="2.1" ry="2.8"/><ellipse cx="14.6" cy="6.2" rx="2.1" ry="2.8"/><ellipse cx="18.4" cy="10.2" rx="2.1" ry="2.7"/></svg>`;
   const CUPI = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity:1"><path d="M5 8h14l-1.6 12H6.6Z"/><path d="M4 8h16"/><path d="M9 4l1 4M13 3v5"/></svg>`;
-  let dealN = -1;
+  let dealN = -1, dealK = "";
   const drawDeal = (n) => {
-    if (n === dealN) return; const up = n > dealN && dealN >= 0; dealN = n;
-    const free = freeOf(n), r = n % 4;
-    $("dealT").textContent = free ? `Tahniah! ${free} cawan percuma` : "Kad cop musang: beli 3, percuma 1";
-    $("dealS").textContent = r === 3 ? "Tambah 1 cawan lagi, yang tu kami belanja!" : free && !r ? "Cawan percuma akan ditolak di kaunter." : `Tambah ${3 - r} cawan lagi untuk buka cawan percuma.`;
+    const key = JSON.stringify(S.cart); if (n === dealN && key === dealK) return; dealK = key;
+    const up = n > dealN && dealN >= 0; dealN = n;
+    const free = freeOf(n), r = n % 4, fr = freeOfCart(S.cart);
+    $("dealT").textContent = free ? `Tahniah! ${free} air percuma` : "Kad cop musang: beli 3, percuma 1";
+    $("dealS").textContent = (free ? `Percuma: ${freeTxt(fr)}. ` : "") + (r === 3 ? "Tambah 1 cawan lagi, air paling murah kami belanja!" : free && !r ? "Ditolak di kaunter." : `Tambah ${3 - r} cawan lagi untuk ${free ? "cop seterusnya" : "buka air percuma (yang paling murah)"}.`);
     const filled = r === 0 && free ? 3 : r;
     $("dealBar").innerHTML = [0, 1, 2].map(j => `<i class="${j < filled ? "f" : ""}${up && j === filled - 1 && r ? " new" : ""}">${PAW}<em>Cop ${j + 1}</em></i>`).join("") + `<i class="free${r === 0 && free ? " g" + (up ? " new" : "") : ""}">${r === 0 && free ? CUPI : "FREE"}<em>Percuma</em></i>`;
   };
@@ -1094,7 +1126,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   let rcId = "";
   const rcText = (o) => {
     const n = sumOf(o.cart);
-    return [`Amber Coffee · Resit ${o.id}`, when(o.ts), "", ...Object.keys(o.cart).map(k => { const [i, f, sw, ic] = parse(k); return `${o.cart[k]}x ${label(i, f, sw, ic)}`; }), "", `Jumlah: ${n} cawan`, ...promoLines(n, o.cute, o.code), whereOf(o), `Masa: ${o.time}`, `Bayaran: ${o.pay}`, ...(o.name ? [`Nama: ${o.name}`] : [])].join("\n");
+    return [`Amber Coffee · Resit ${o.id}`, when(o.ts), "", ...Object.keys(o.cart).map(k => { const [i, f, sw, ic] = parse(k); return `${o.cart[k]}x ${label(i, f, sw, ic)}`; }), "", `Jumlah: ${n} cawan`, ...promoLines(o.cart, o.cute, o.code), whereOf(o), `Masa: ${o.time}`, `Bayaran: ${o.pay}`, ...(o.name ? [`Nama: ${o.name}`] : [])].join("\n");
   };
   const openReceipt = (id, sent) => {
     const o = findO(id); if (!o) return; rcId = id;
@@ -1108,7 +1140,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
       <div><b>4</b><span>${o.mode ? "Air dihantar ke bilik anda." : `Ambil air di kaunter UiTM ${BR[o.branch][0]}, tunjuk resit ni.`} Lepas tu tekan "Dah dapat air" dalam tab Order.</span></div></div>
       <p style="font-size:12.5px;margin-top:8px">Nak tukar atau batal? Boleh sebelum bayar, dalam tab Order.</p>
       <a class="big wa" href="https://wa.me/${c[1]}?text=${encodeURIComponent(hi)}" target="_blank" rel="noopener">WhatsApp ${esc(c[0])}</a></div>` : "";
-    const n = sumOf(o.cart), pr = promoLines(n, o.cute, o.code);
+    const n = sumOf(o.cart), pr = promoLines(o.cart, o.cute, o.code);
     $("rcBody").innerHTML = `<div class="rc"><img class="logo" src="img/logo-h-o.png" alt="Amber Coffee"><div class="c"><div class="no">${esc(o.id)}</div><div style="color:var(--soft)">${when(o.ts)}</div><span style="display:inline-block;margin-top:8px">${stChip(o)}</span>${o.pre ? `<div style="margin-top:6px;font-weight:800;color:var(--org2)">PRA-ORDER</div>` : ""}</div><hr>
       ${Object.keys(o.cart).map(k => { const [i, f, sw, ic] = parse(k); return `<div class="ln"><span>${esc(label(i, f, sw, ic))}</span><span>x${o.cart[k]}</span></div>`; }).join("")}
       <hr><div class="ln"><span>Jumlah</span><span>${n} cawan</span></div>${pr.map(p => { const [a, b] = p.split(": "); return `<div class="ln pr"><span>${esc(a)}</span><span>${esc(b)}</span></div>`; }).join("")}
@@ -1165,7 +1197,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     ["Macam mana saya tahu order dah diterima?", () => "Staf akan balas mesej WhatsApp anda. Semua order anda ada dalam tab Order, lengkap dengan resit. Bila dah dapat air, tekan \"Dah dapat air\"."],
     ["Nak batal atau tukar order?", () => "Boleh, sebelum bayar. Buka tab Order dan tekan Tukar (ubah air dan hantar semula) atau Batal (app sediakan mesej batal dalam WhatsApp). Kalau dah bayar, WhatsApp staf yang sama secepat mungkin."],
     ["Boleh order masa kedai tutup?", () => `Boleh. Order yang dihantar masa kedai tutup ditanda PRA-ORDER dan masuk terus dalam WhatsApp kami. Kami proses sebaik sahaja kedai buka pukul ${fmt(OPEN)}. Anda boleh pilih masa ambil atau hantar selepas kedai buka.`],
-    ["Promo beli 3 percuma 1 macam mana?", () => "Setiap 4 cawan dalam satu order, 1 percuma. Kad cop musang dalam bakul kira sendiri, dan cawan percuma ditolak di kaunter."],
+    ["Promo beli 3 percuma 1 macam mana?", () => "Setiap 4 cawan dalam satu order, 1 percuma. Air yang percuma ialah air paling murah dalam order anda. Kad cop musang dalam bakul kira sendiri, dan app tunjuk air mana yang percuma. Ditolak di kaunter."],
     ["Kod diskaun 10% macam mana nak guna?", () => "Menang game Musang Kejar untuk dapat kod. Kod masuk sendiri dalam mesej order bila suis kod dihidupkan dalam bakul. Diskaun 10% ditolak daripada harga air sahaja, tidak termasuk caj hantar. Satu kod untuk satu telefon, sekali guna."],
     ["Boleh guna kod 10% dengan cawan percuma?", () => "Tidak. Satu order hanya boleh guna satu promosi. Kalau order anda dah dapat cawan percuma (4 cawan ke atas), kod 10% tak digunakan dan disimpan untuk order lain."],
     ["Air mana yang ada madu?", () => "Signature Amber Latte dan Honey Matcha Latte. Kalau anda ada alahan atau perlu elak susu atau kafein, tanya staf kami sebelum order."],
@@ -1225,7 +1257,8 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
 
   $("snd").addEventListener("click", () => { S.mute = !S.mute; save(); drawSnd(); if (!S.mute) sfx.up(); else try { speechSynthesis.cancel(); } catch {} toast(S.mute ? "Bunyi dimatikan" : "Bunyi dihidupkan"); });
   const MASCOT = `<svg class="mascot" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="58" fill="#fcf8f2"/><g class="mt"><path d="M80 98c24 2 34-16 28-32-3-8-12-8-13 0-2 12-9 20-21 20Z" fill="#d64614"/><path d="M108 66c-3-8-12-8-13 0 5 2 9 3 13 0Z" fill="#fff"/></g><ellipse cx="60" cy="98" rx="25" ry="17" fill="#d64614"/><ellipse cx="60" cy="102" rx="13" ry="11" fill="#fff"/><path d="M33 52 38 16 58 38Z" fill="#d64614"/><path d="M87 52 82 16 62 38Z" fill="#d64614"/><path d="M39 40 41 25 50 36Z" fill="#1b120d"/><path d="M81 40 79 25 70 36Z" fill="#1b120d"/><path d="M28 54c0-17 15-26 32-26s32 9 32 26c0 17-15 30-32 30S28 71 28 54Z" fill="#d64614"/><path d="M28 56c9 1 15 7 19 13 4 7 8 11 13 11s9-4 13-11c4-6 10-12 19-13 0 15-15 28-32 28S28 71 28 56Z" fill="#fff"/><g class="me"><ellipse cx="46" cy="53" rx="4.5" ry="5.5" fill="#1b120d"/><ellipse cx="74" cy="53" rx="4.5" ry="5.5" fill="#1b120d"/><circle cx="47.5" cy="51" r="1.6" fill="#fff"/><circle cx="75.5" cy="51" r="1.6" fill="#fff"/></g><ellipse cx="38" cy="64" rx="5" ry="3" fill="#f39a7a" opacity=".8"/><ellipse cx="82" cy="64" rx="5" ry="3" fill="#f39a7a" opacity=".8"/><ellipse cx="60" cy="66" rx="4.5" ry="3.2" fill="#1b120d"/><path d="M55 71q5 4 10 0" fill="none" stroke="#1b120d" stroke-width="2" stroke-linecap="round"/></svg>`;
-  $("dealFox").innerHTML = MASCOT;
+  $("dealFox").innerHTML = MASCOT; $("fpFox").innerHTML = MASCOT;
+  $("fpOk").addEventListener("click", () => closeSheet($("fv")));
   // ---- game: Musang Kejar (endless runner: the fox chases a runaway Amber cup; tap to jump over chillies, grab beans to close the gap) ----
   const START_GAP = 120, LIVES = 3;
   const G = { on: false, gap: START_GAP, lives: LIVES, el: 0, last: 0, y: 0, vy: 0, jumps: 0, obs: [], beans: [], fx: [], next: 0, nextB: 0, inv: 0, shake: 0, scroll: 0, sp: 0 };
