@@ -255,11 +255,59 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
 .conf{position:fixed;z-index:80;pointer-events:none;top:0;left:0}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translate(-50%,-90px);z-index:90;background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;font-weight:700;font-size:14px;transition:transform .35s var(--spring);white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 .toast.show{transform:translate(-50%,0)}
+/* splash: fox pops in, honey fills a cup, drinks float up, then the screen lifts away with a honey-drip edge */
+.splash{position:fixed;inset:0;z-index:200;background:var(--org);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:visible;cursor:pointer;transition:transform .8s cubic-bezier(.7,0,.25,1)}
+.splash.out{transform:translateY(calc(-100% - 80px))}
+.splash.gone{display:none}
+.splash .drip{position:absolute;left:0;right:0;top:100%;width:100%;height:70px;fill:var(--org)}
+.splash .fox{width:118px;animation:spPop .9s cubic-bezier(.3,1.5,.5,1) both,spBob 2.4s ease-in-out 1s infinite}
+@keyframes spPop{0%{opacity:0;transform:scale(.3) rotate(-25deg)}100%{opacity:1;transform:none}}
+@keyframes spBob{50%{transform:translateY(-6px) rotate(3deg)}}
+.splash .cup{width:92px;height:104px;margin-top:22px;animation:spIn .5s ease .35s both}
+.splash .liq{animation:spFill 1.5s cubic-bezier(.4,0,.2,1) .55s both}
+@keyframes spFill{from{transform:translateY(70px)}to{transform:translateY(0)}}
+.splash .wave{animation:spWave 1.2s linear infinite}
+@keyframes spWave{to{transform:translateX(-40px)}}
+.splash .drop{animation:spDrop .9s ease-in .4s infinite;opacity:0}
+.splash .drop.b{animation-delay:.85s}
+@keyframes spDrop{0%{transform:translateY(-30px);opacity:0}20%{opacity:1}80%{opacity:1}100%{transform:translateY(34px);opacity:0}}
+.splash .word{height:46px;margin-top:20px;animation:spUp .6s cubic-bezier(.3,1.4,.5,1) .7s both}
+.splash p{margin-top:8px;font:700 14px Manrope,sans-serif;opacity:.9;animation:spIn .5s ease 1s both}
+.splash p i{display:inline-block;animation:spDot 1s infinite;font-style:normal}
+.splash p i:nth-child(2){animation-delay:.15s}.splash p i:nth-child(3){animation-delay:.3s}
+@keyframes spDot{50%{transform:translateY(-4px);opacity:.4}}
+@keyframes spIn{from{opacity:0}}
+@keyframes spUp{from{opacity:0;transform:translateY(16px) scale(.9)}}
+.splash .fl{position:absolute;width:74px;filter:drop-shadow(0 10px 14px rgba(0,0,0,.25));animation:spFloat 2.6s cubic-bezier(.2,.8,.3,1) both}
+@keyframes spFloat{0%{opacity:0;transform:translateY(120px) rotate(var(--r))}30%{opacity:1}100%{opacity:1;transform:translateY(0) rotate(calc(var(--r) * -.5))}}
+.splash .ck{position:absolute;left:0;right:0;bottom:0;height:22px;background:conic-gradient(var(--org) 25%,var(--paper) 0 50%,var(--org) 0 75%,var(--paper) 0) 0 0/22px 22px;animation:spSlide 1.6s linear infinite;opacity:.9}
+@keyframes spSlide{to{background-position:44px 0}}
+.splash small{position:absolute;bottom:40px;font:600 12px Manrope,sans-serif;opacity:.6}
+@media(prefers-reduced-motion:reduce){.splash{display:none}}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div class="splash" id="splash" aria-hidden="true">
+  <img class="fl" src="img/mocha.webp" alt="" style="left:6%;top:18%;--r:-14deg;animation-delay:.2s">
+  <img class="fl" src="img/honey-matcha-latte.webp" alt="" style="right:5%;top:24%;--r:12deg;animation-delay:.35s">
+  <img class="fl" src="img/chocolate.webp" alt="" style="left:9%;bottom:16%;--r:10deg;animation-delay:.5s">
+  <img class="fl" src="img/signature-amber-latte.webp" alt="" style="right:8%;bottom:13%;--r:-10deg;animation-delay:.65s">
+  <img class="fox" src="img/logo-mark-w.png" alt="">
+  <svg class="cup" viewBox="0 0 92 104" aria-hidden="true">
+    <defs><clipPath id="cupIn"><path d="M14 20h64l-7 76a6 6 0 0 1-6 6H27a6 6 0 0 1-6-6Z"/></clipPath></defs>
+    <circle class="drop" cx="46" cy="6" r="4" fill="#f2a516"/><circle class="drop b" cx="46" cy="6" r="3" fill="#f2a516"/>
+    <g clip-path="url(#cupIn)"><g class="liq"><g class="wave"><path d="M-40 42q10-8 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0V110H-40Z" fill="#f2a516"/></g><rect x="0" y="62" width="92" height="50" fill="#e8920c" opacity=".55"/></g></g>
+    <path d="M14 20h64l-7 76a6 6 0 0 1-6 6H27a6 6 0 0 1-6-6Z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="9" y="12" width="74" height="9" rx="4.5" fill="#fff"/>
+  </svg>
+  <img class="word" src="img/logo-h-w.png" alt="Amber Coffee">
+  <p>Madu sedang dituang<i>.</i><i>.</i><i>.</i></p>
+  <small>Tekan untuk masuk</small>
+  <div class="ck"></div>
+  <svg class="drip" viewBox="0 0 400 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H400V8C380 10 372 30 364 30S352 10 330 9 300 12 292 44 276 52 270 30 250 8 226 10 206 18 198 36 186 40 178 20 160 8 130 10 112 14 104 58 90 60 82 22 66 8 40 10 26 16 20 34 10 36 4 14 0 10Z"/></svg>
+</div>
 <div class="app">
   <header class="top">
     <img class="logo" src="img/logo-h-o.png" alt="Amber Coffee" width="91" height="34">
@@ -933,6 +981,13 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch {} }
 
   $("snd").addEventListener("click", () => { S.mute = !S.mute; save(); drawSnd(); if (!S.mute) sfx.up(); else try { speechSynthesis.cancel(); } catch {} toast(S.mute ? "Bunyi dimatikan" : "Bunyi dihidupkan"); });
+  // ---- splash: plays once per visit, tap to skip ----
+  const sp = $("splash");
+  let spSeen = false; try { spSeen = sessionStorage.getItem("amberSplash") === "1"; sessionStorage.setItem("amberSplash", "1"); } catch {}
+  const spClose = () => { if (sp.classList.contains("out")) return; sp.classList.add("out"); setTimeout(() => sp.classList.add("gone"), 850); };
+  if (spSeen || still) sp.classList.add("gone");
+  else { setTimeout(spClose, 2600); sp.addEventListener("click", spClose); }
+
   // ---- start ----
   drawSnd();
   addr.value = S.addr; nameEl.value = S.name; phoneEl.value = S.phone;
