@@ -286,6 +286,20 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
 .lite .top,.lite .tabs,.lite .gpanel{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .lite .top{background:var(--paper)}.lite .tabs{background:#fff}
 .lite .splash .fl{filter:none}
+.code.off{opacity:.6;border-style:dotted}
+.code small{display:block;font-size:12px;margin-top:3px}
+.pre{margin-top:10px;background:#fff4e5;border-radius:14px;padding:10px 12px;font-size:13.5px;color:var(--choc);font-weight:600}
+.pre[hidden]{display:none}
+.editbar{margin:12px 18px 0;background:#fff4e5;border:1.5px dashed var(--org);border-radius:var(--r);padding:12px 14px;font-size:14px;display:flex;align-items:center;gap:10px}
+.editbar span{flex:1}
+.editbar button{font-weight:800;color:var(--org2);text-decoration:underline;min-height:40px}
+.st.wait{background:#fff1cc;color:#8a5a00}.st.make{background:#e1f1fb;color:#1f6a93}.st.x{background:#eee;color:#777}
+.ord .acts .pill.d{color:#b3261e}
+.bl{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.bl img{width:40px;height:48px;object-fit:contain;flex:none}
+.bl span{flex:1;font-weight:700;font-size:14px}
+.bl input{width:72px;min-height:42px;border-radius:12px;border:1.5px solid var(--line);background:#fff;text-align:center;font:800 16px Figtree,sans-serif}
+.brow{display:flex;gap:8px}.brow .f{flex:1}
 .rc .thx{font:800 15px Figtree,sans-serif;text-align:center;margin-top:12px}
 .fly{position:fixed;z-index:60;left:0;top:0;width:18px;height:18px;border-radius:50% 50% 50% 0;background:#d64614;pointer-events:none;box-shadow:inset -3px -3px 0 rgba(0,0,0,.12)}
 .conf{position:fixed;z-index:80;pointer-events:none;top:0;left:0}
@@ -398,6 +412,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
         <div class="seg" id="branch"></div>
       </div>
       <div class="mini" id="again" hidden><img src="img/logo-mark-o.png" alt=""><div><b>Order sama macam tadi?</b><span id="againTxt"></span></div><button class="go" id="againBtn" type="button">Order lagi</button></div>
+      <div class="mini"><img src="img/logo-mark-o.png" alt=""><div><b>Order untuk event?</b>Order pukal 10 cawan ke atas</div><button class="go" type="button" data-bulk="1">Buka</button></div>
       <div class="mini" id="installCard" hidden><img src="icons/icon-192.png" alt="" style="border-radius:12px"><div><b>Letak Amber kat skrin telefon</b>Buka laju macam app biasa</div><button class="go" id="installBtn" type="button">Pasang</button><button class="x" id="installX" type="button" aria-label="Tutup">×</button></div>
 
       <div class="sec"><h2>Promosi</h2><small>Tertakluk kepada pengesahan staf</small></div>
@@ -438,9 +453,10 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
         <button class="big" type="button" data-go="menu" style="max-width:240px;margin:0 auto">Tengok menu</button>
       </div>
       <div id="full">
+        <div class="editbar" id="editBar" hidden><span id="editTxt"></span><button type="button" id="editX">Batal tukar</button></div>
         <div class="items" id="items"></div>
         <div class="deal"><div class="dh"><span id="dealFox"></span><div><b id="dealT"></b><p id="dealS"></p></div></div><div class="bar" id="dealBar"></div></div>
-        <div class="code" id="codeT" role="switch" aria-checked="false" tabindex="0" hidden><div><b id="codeV"></b>Kod diskaun 10% dari game Musang Kejar. Sekali guna.</div><span class="sw"></span></div>
+        <div class="code" id="codeT" role="switch" aria-checked="false" tabindex="0" hidden><div><b id="codeV"></b><span id="codeS"></span></div><span class="sw"></span></div>
         <button class="gamecard" type="button" id="gameCard" hidden><span><b>Nak diskaun 10%?</b>Kejar cawan Amber dengan musang.</span><em>Main</em></button>
         <div class="step">
           <h3><i>1</i>Nak ambil atau kami hantar?</h3>
@@ -454,6 +470,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
         <div class="step">
           <h3><i>2</i>Bila?</h3>
           <label class="f" style="margin-top:0"><span id="timeLbl">Masa nak ambil</span><select id="time"></select></label>
+          <p class="pre" id="preNote" hidden></p>
         </div>
         <div class="step">
           <h3><i>3</i>Bayar guna</h3>
@@ -475,7 +492,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
             Hantar order ke WhatsApp</a>
           <p class="warn" id="warn"></p>
           <button class="big ghost" type="button" id="copyBtn">Salin mesej order</button>
-          <p class="sub" style="text-align:center;margin:0;font-size:13px">WhatsApp akan terbuka dengan mesej order. Tekan butang hantar dalam WhatsApp, dan kami akan balas untuk sahkan. Resit disimpan dalam tab Order.</p>
+          <p class="sub" style="text-align:center;margin:0;font-size:13px">WhatsApp akan terbuka dengan mesej order. Tekan butang hantar dalam WhatsApp, dan kami akan balas untuk sahkan. Bayar dulu, baru air dibuat. Resit disimpan dalam tab Order.</p>
         </div>
       </div>
     </section>
@@ -499,6 +516,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
       <div class="card faq" id="faq"><h3>Soalan lazim</h3><div id="faqList"></div></div>
       <div class="card"><h3>Waktu buka</h3><div id="hours"></div><p class="sub" style="margin:8px 0 0;font-size:13px">Sama untuk ketiga-tiga cawangan.</p></div>
       <div class="card"><h3>Cawangan</h3><div id="branches"></div></div>
+      <div class="card"><h3>Order pukal / event</h3><p class="sub" style="margin:0 0 12px">Untuk program, kelas atau event: 10 cawan ke atas. Order sangat besar (60+ cawan) terus kepada owner.</p><button class="big" type="button" data-bulk="1">Buat order pukal</button></div>
       <div class="card"><h3>WhatsApp kami</h3><div id="contacts" class="links"></div></div>
       <div class="card"><h3>Ikut kami</h3><div class="links"><a class="pill" href="https://instagram.com/ambercoffee_" target="_blank" rel="noopener">Instagram @ambercoffee_</a><a class="pill" href="https://www.tiktok.com/@ambercoffee__" target="_blank" rel="noopener">TikTok @ambercoffee__</a></div></div>
       <div class="card"><h3>Pasang app ni</h3><p class="sub" style="margin:0 0 12px">Letak Amber di skrin utama telefon. Percuma, tak perlu Play Store atau App Store.</p><button class="big" type="button" id="installBtn2">Cara pasang</button></div>
@@ -524,6 +542,20 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     <div id="dIce"><p class="lbl">Ais</p><div class="seg fill" id="ice"></div></div>
     <div class="qrow"><b>Berapa cawan?</b><div class="qty"><button type="button" id="dMinus" aria-label="Kurang">−</button><output id="dQty">1</output><button type="button" id="dPlus" aria-label="Tambah">+</button></div></div>
     <button class="big" type="button" id="dAdd">Masuk bakul</button>
+  </div></div>
+
+  <div class="veil" id="bv"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bTitle">
+    <div class="grab"></div>
+    <h2 id="bTitle" style="font-size:24px;margin-top:6px">Order pukal / event</h2>
+    <p class="d" id="bIntro"></p>
+    <p class="lbl">Pilih air dan kuantiti</p>
+    <div id="bList"></div>
+    <div class="brow"><label class="f"><span>Tarikh</span><input type="date" id="bDate"></label><label class="f"><span>Masa</span><input type="time" id="bTime" value="17:00"></label></div>
+    <label class="f"><span>Hantar ke (kosongkan kalau ambil sendiri)</span><input id="bWhere" placeholder="Contoh: Dewan Kolej Delima" autocomplete="off"></label>
+    <label class="f"><span>Nota (event, kurang manis, dll.)</span><input id="bNote" placeholder="Contoh: Program kelab, 40 orang" autocomplete="off"></label>
+    <div class="brow"><label class="f"><span>Nama</span><input id="bName" autocomplete="given-name"></label><label class="f"><span>No. telefon</span><input id="bPhone" type="tel" inputmode="tel" autocomplete="tel"></label></div>
+    <p class="pre" id="bInfo"></p>
+    <div style="display:grid;gap:10px;margin-top:14px"><a class="big" id="bSend" href="#" aria-disabled="true">Hantar ke WhatsApp</a><button class="big ghost" type="button" id="bClose">Tutup</button></div>
   </div></div>
 
   <div class="veil" id="rv"><div class="sheet" role="dialog" aria-modal="true" aria-label="Resit">
@@ -608,9 +640,14 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   // Payment QR: put the real QR image here (e.g. "img/qr.png") when it is ready. Empty = sample pattern marked CONTOH.
   const QR_IMAGE = "";
   const OPEN = 16 * 60 + 30;
+  const PREP = "5 hingga 10 minit", FEE = "RM1 atau RM2 ikut jarak kolej";
+  const BULK_MIN = 10, BULK_BIG = 60, OWNER = 0; // bulk orders: from 10 cups; 60+ cups go straight to the owner (Akmal)
   const isWE = (d) => d === 0 || d === 6;
   const closeOf = (d) => isWE(d) ? 23 * 60 + 30 : 23 * 60;
   const fmt = (m) => { const h = Math.floor(m / 60), mm = m % 60; return `${h % 12 || 12}:${String(mm).padStart(2, "0")} ${h < 12 ? "pagi" : h < 19 ? "ptg" : "mlm"}`; };
+  const nowM = () => { const n = new Date(); return [n.getDay(), n.getHours() * 60 + n.getMinutes()]; };
+  const openNow = () => { const [d, m] = nowM(); return m >= OPEN && m < closeOf(d); };
+  const nextOpen = () => { const [, m] = nowM(); return `${m >= OPEN ? "esok " : ""}${fmt(OPEN)}`; };
   const DAYS = ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu"];
   const MONS = ["Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ogo", "Sep", "Okt", "Nov", "Dis"];
   const when = (ts) => { const d = new Date(ts); return `${DAYS[d.getDay()]}, ${d.getDate()} ${MONS[d.getMonth()]} · ${fmt(d.getHours() * 60 + d.getMinutes())}`; };
@@ -624,17 +661,17 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   // so the next person who opens the app never finds someone else's drinks. Name/room stay on this phone for speed.
   const CKEY = "amberCart1", CART_TTL = 30 * 60 * 1000;
   S.cart = {}; S.pid = ""; S.cute = false; S.useCode = false;
-  try { const c = JSON.parse(sessionStorage.getItem(CKEY) || "null"); if (c && Date.now() - c.at < CART_TTL) { S.cart = c.cart || {}; S.pid = c.pid || ""; S.cute = false; S.useCode = !!c.useCode; } } catch {}
+  try { const c = JSON.parse(sessionStorage.getItem(CKEY) || "null"); if (c && Date.now() - c.at < CART_TTL) { S.cart = c.cart || {}; S.pid = c.pid || ""; S.edit = c.edit || ""; S.cute = false; S.useCode = !!c.useCode; } } catch {}
   const save = () => {
-    try { const { cart, pid, cute, useCode, ...keep } = S; localStorage.setItem(KEY, JSON.stringify(keep)); } catch {}
-    try { sessionStorage.setItem(CKEY, JSON.stringify({ cart: S.cart, pid: S.pid, cute: S.cute, useCode: S.useCode, at: Date.now() })); } catch {}
+    try { const { cart, pid, cute, useCode, edit, ...keep } = S; localStorage.setItem(KEY, JSON.stringify(keep)); } catch {}
+    try { sessionStorage.setItem(CKEY, JSON.stringify({ cart: S.cart, pid: S.pid, cute: S.cute, useCode: S.useCode, edit: S.edit, at: Date.now() })); } catch {}
   };
   save();
   // app left open for a long time (e.g. a phone at the counter): empty the cart when it comes back after 30 minutes
   let lastSeen = Date.now();
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") { lastSeen = Date.now(); return; }
-    if (Date.now() - lastSeen > CART_TTL && Object.keys(S.cart).length) { S.cart = {}; S.pid = ""; S.cute = false; save(); drawGrid(); refresh(); toast("Bakul dikosongkan untuk order baru"); }
+    if (Date.now() - lastSeen > CART_TTL && Object.keys(S.cart).length) { S.cart = {}; S.pid = ""; S.edit = ""; S.cute = false; save(); drawGrid(); refresh(); toast("Bakul dikosongkan untuk order baru"); }
   });
   // cart key: "i", "i|flavour" or "i|flavour|sweet|ice" (empty part = default)
   const keyOf = (i, f, sw, ic) => (sw || ic) ? `${i}|${f || ""}|${sw || ""}|${ic || ""}` : f ? `${i}|${f}` : `${i}`;
@@ -889,11 +926,13 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   };
   const fillTimes = () => {
     const keep = time.value, now = new Date(), d = now.getDay(), m = now.getHours() * 60 + now.getMinutes(), last = closeOf(d), slots = [];
-    const start = m < OPEN ? OPEN : Math.ceil((m + 20) / 30) * 30;
-    for (let x = start; x <= last; x += 30) slots.push(fmt(x));
-    time.innerHTML = [`<option value="">Secepat mungkin</option>`, ...slots.map(t => `<option>${t}</option>`)].join("");
+    const open = openNow(), pre = !open && m >= OPEN ? "Esok " : "";
+    if (open) for (let x = Math.ceil((m + 20) / 30) * 30; x <= last; x += 30) slots.push(fmt(x));
+    else for (let x = OPEN, l = closeOf(pre ? (d + 1) % 7 : d); x <= l; x += 30) slots.push(pre + fmt(x));
+    time.innerHTML = [`<option value="">${open ? "Secepat mungkin" : `Bila kedai buka (${pre}${fmt(OPEN)})`}</option>`, ...slots.map(t => `<option>${t}</option>`)].join("");
     if ([...time.options].some(o => o.value === keep)) time.value = keep;
   };
+  const timeTxt = () => time.value || (time.options[0] ? time.options[0].text : "Secepat mungkin");
   const setSeg = (el, attr, val) => [...el.children].forEach(b => b.setAttribute("aria-pressed", b.dataset[attr] === String(val)));
   const drawItems = () => {
     items.innerHTML = Object.entries(S.cart).map(([k, q]) => { const [i, f, sw, ic] = parse(k); const sel = (name, list, val) => `<select class="fs" data-fk="${k}" data-o="${name}" aria-label="${name}">${list.map(([v, t]) => `<option value="${v}"${v === val ? " selected" : ""}>${t}</option>`).join("")}</select>`;
@@ -901,12 +940,14 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   };
   const whereOf = (o) => o.mode ? `Hantar ke: ${o.college}, ${o.addr.trim() || "(blok/bilik belum diisi)"}, UiTM ${BR[o.branch][0]}` : `Ambil sendiri di: Amber Coffee UiTM ${BR[o.branch][0]}`;
   const promoLines = (n, cute, code) => [freeOf(n) ? `Promo Beli 3 Percuma 1: ${freeOf(n)} cawan percuma` : "", cute ? "Promo Muka Comel: tuntut diskaun 10%" : "", code ? `Kod game Musang Kejar: ${code} (diskaun 10%)` : ""].filter(Boolean);
-  const codeOn = () => !!(S.useCode && S.reward && !S.reward.used);
+  // one promo per order: a free stamp cup wins (it is worth more), the 10% code stays saved for another order
+  const codeOn = () => !!(S.useCode && S.reward && !S.reward.used && !freeOf(count()));
   const msg = () => {
     const lines = Object.entries(S.cart).map(([k, q]) => { const [i, f, sw, ic] = parse(k); return `- ${q}x ${label(i, f, sw, ic)}`; });
     const pr = promoLines(count(), S.cute, codeOn() ? S.reward.code : "");
-    return `Hi Amber Coffee! Saya nak order (${S.pid || "baru"}):\n${lines.join("\n")}\n\nJumlah: ${count()} cawan` + (pr.length ? `\n${pr.join("\n")}` : "") +
-      `\n${whereOf(S)}\nMasa: ${time.value || "Secepat mungkin"}\nBayaran: ${S.pay === "QR" ? "QR (saya akan hantar bukti bayaran)" : "Tunai"}` +
+    const head = S.edit ? `TUKAR ORDER ${S.edit} (ganti order sebelum ni):` : `Saya nak order (${S.pid || "baru"}):`;
+    return (openNow() ? "" : `PRA-ORDER: dihantar masa kedai tutup. Sila proses bila kedai buka (${nextOpen()}).\n\n`) + `Hi Amber Coffee! ${head}\n${lines.join("\n")}\n\nJumlah: ${count()} cawan` + (pr.length ? `\n${pr.join("\n")}` : "") +
+      `\n${whereOf(S)}` + (S.mode ? `\nCaj hantar: ${FEE}` : "") + `\nMasa: ${timeTxt()}\nBayaran: ${S.pay === "QR" ? "QR (saya akan hantar bukti bayaran)" : "Tunai"}` +
       (S.name.trim() ? `\nNama: ${S.name.trim()}` : "") + (S.phone.trim() ? `\nNo. telefon: ${S.phone.trim()}` : "") + `\n\n(Order dari app Amber)`;
   };
   const PAW = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="12" cy="16" rx="5.2" ry="4.4"/><ellipse cx="5.6" cy="10.2" rx="2.1" ry="2.7"/><ellipse cx="9.4" cy="6.2" rx="2.1" ry="2.8"/><ellipse cx="14.6" cy="6.2" rx="2.1" ry="2.8"/><ellipse cx="18.4" cy="10.2" rx="2.1" ry="2.7"/></svg>`;
@@ -931,12 +972,17 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     drawItems(); drawDeal(n);
     const hasCode = !!(S.reward && !S.reward.used);
     $("codeT").hidden = !hasCode; $("gameCard").hidden = hasCode;
-    if (hasCode) { $("codeV").textContent = S.reward.code; $("codeT").setAttribute("aria-checked", codeOn()); }
+    if (hasCode) {
+      const fr = !!freeOf(n); $("codeV").textContent = S.reward.code; $("codeT").setAttribute("aria-checked", codeOn()); $("codeT").classList.toggle("off", fr);
+      $("codeS").innerHTML = fr ? "Order ni dah dapat cawan percuma. Satu order satu promo, jadi kod 10% disimpan untuk order lain." : "Diskaun 10% untuk harga air, tak termasuk caj hantar.<small>Sekali guna. Tak boleh gabung dengan cawan percuma (beli 3 percuma 1).</small>";
+    }
+    $("editBar").hidden = !S.edit; if (S.edit) $("editTxt").textContent = `Anda sedang tukar order ${S.edit}. Hantar semula untuk ganti order lama.`;
+    $("preNote").hidden = openNow(); if (!openNow()) $("preNote").textContent = `Kedai tutup sekarang. Order ni jadi pra-order: hantar sekarang, kami proses bila kedai buka (${nextOpen()}).`;
     drawContacts(); setSeg($("mode"), "m", S.mode); setSeg($("pay"), "p", S.pay); setSeg($("contact"), "c", S.contact);
     $("deliv").hidden = !S.mode;
     $("qrbox").hidden = S.pay !== "QR";
     $("timeLbl").textContent = S.mode ? "Masa nak kami hantar" : "Masa nak ambil";
-    $("where").textContent = S.mode ? "Kami hantar terus ke bilik anda." : `Ambil di kaunter Amber Coffee, UiTM ${BR[S.branch][0]}.`;
+    $("where").textContent = S.mode ? `Kami hantar terus ke bilik anda. Caj hantar ${FEE}.` : `Ambil di kaunter Amber Coffee, UiTM ${BR[S.branch][0]}.`;
     const missing = !n ? "Pilih sekurang-kurangnya satu air." : S.mode && !S.addr.trim() ? "Isi blok dan nombor bilik dulu ya." : !S.name.trim() ? "Isi nama anda dulu ya." : S.phone.replace(/\D/g, "").length < 9 ? "Isi nombor telefon anda dulu ya." : "";
     $("warn").textContent = missing;
     const btn = $("sendBtn");
@@ -979,9 +1025,9 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   time.addEventListener("change", refresh);
   $("sendBtn").addEventListener("click", (e) => {
     if (e.currentTarget.getAttribute("aria-disabled") === "true") { e.preventDefault(); toast($("warn").textContent); return; }
-    const o = { id: S.pid || newId(), ts: Date.now(), cart: { ...S.cart }, branch: S.branch, mode: S.mode, college: S.college, addr: S.addr, time: time.value || "Secepat mungkin", pay: S.pay, name: S.name.trim(), phone: S.phone.trim(), contact: S.contact, cute: S.cute, code: codeOn() ? S.reward.code : "", done: false };
+    const o = { id: S.pid || newId(), ts: Date.now(), cart: { ...S.cart }, branch: S.branch, mode: S.mode, college: S.college, addr: S.addr, time: timeTxt(), pay: S.pay, name: S.name.trim(), phone: S.phone.trim(), contact: S.contact, cute: S.cute, code: codeOn() ? S.reward.code : "", pre: !openNow(), paid: false, done: false };
     if (o.code) S.reward.used = true;
-    S.history = [o, ...S.history].slice(0, 30);
+    S.history = [o, ...S.history.filter(h => h.id !== o.id)].slice(0, 30); S.edit = "";
     S.last = { ...S.cart }; S.cart = {}; S.pid = ""; S.cute = false; S.useCode = false; save();
     confetti(); sfx.yay();
     setTimeout(() => { drawGrid(); refresh(); openReceipt(o.id, true); }, 500);
@@ -991,30 +1037,50 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     if (ok) { toast("Mesej order disalin. Tampal dalam WhatsApp."); $("copyBtn").textContent = "Disalin!"; setTimeout(() => { $("copyBtn").textContent = "Salin mesej order"; }, 1800); }
     else { $("peek").open = true; $("msg").scrollIntoView({ block: "center" }); toast("Tekan lama pada mesej di atas untuk salin"); }
   });
-  const reorder = (cart) => { S.cart = { ...cart }; S.pid = newId(); save(); drawGrid(); refresh(true); go("bakul"); };
+  const reorder = (cart) => { S.cart = { ...cart }; S.pid = newId(); S.edit = ""; save(); drawGrid(); refresh(true); go("bakul"); };
   $("againBtn").addEventListener("click", () => reorder(S.last));
+  $("editX").addEventListener("click", () => { S.cart = {}; S.pid = ""; S.edit = ""; save(); drawGrid(); refresh(); go("order"); toast("Order asal tak berubah"); });
 
   // ---- order history + receipt ----
   const findO = (id) => S.history.find(o => o.id === id);
+  const stOf = (o) => o.cancel ? ["x", "Dibatalkan"] : o.done ? ["done", "Selesai"] : o.paid ? ["make", "Sedang dibuat"] : ["wait", "Menunggu bayaran"];
+  const stChip = (o) => { const [c, t] = stOf(o); return `<span class="st ${c}">${t}</span>`; };
+  const waTo = (ci, text) => `https://wa.me/${CONTACTS[ci][1]}?text=${encodeURIComponent(text)}`;
+  let cxArm = "", cxT = 0;
+  const cancelOrder = (id, b) => { // two taps, then a WhatsApp message to the same staff member
+    const o = findO(id); if (!o || o.paid || o.done) return;
+    if (cxArm !== id || Date.now() - cxT > 3000) { cxArm = id; cxT = Date.now(); b.textContent = "Tekan lagi untuk batal"; setTimeout(() => { if (b.isConnected) b.textContent = "Batal"; }, 3000); return; }
+    cxArm = ""; o.cancel = true; save(); drawHistory(); sfx.down();
+    window.open(waTo(o.contact, `BATAL ORDER ${o.id}\nHi ${CONTACTS[o.contact][0]}, saya nak batalkan order ${o.id}. Maaf ya, terima kasih.${o.name ? `\nNama: ${o.name}` : ""}`), "_blank", "noopener");
+    toast("Order dibatalkan. Hantar mesej dalam WhatsApp supaya staf tahu.");
+  };
+  const editOrder = (id) => { // load the old order into the cart; sending again replaces it
+    const o = findO(id); if (!o || o.paid || o.done) return;
+    S.cart = { ...o.cart }; S.pid = o.id; S.edit = o.id; S.branch = o.branch; S.mode = o.mode; S.pay = o.pay; S.contact = o.contact; S.contactBranch = o.branch; save();
+    drawBranch && drawBranch(); fillColleges(); drawGrid(); refresh(true); go("bakul"); toast("Tukar air dalam bakul, kemudian hantar semula");
+  };
   const drawHistory = () => {
     const H = S.history;
     $("hEmpty").hidden = !!H.length; $("hClear").hidden = !H.length;
     $("hList").innerHTML = H.map(o => {
       const ks = Object.keys(o.cart);
-      return `<div class="ord"><div class="hd"><b>${esc(o.id)}</b><span class="st${o.done ? " done" : ""}">${o.done ? "Selesai" : "Dihantar"}</span></div>
+      return `<div class="ord"><div class="hd"><b>${esc(o.id)}</b>${stChip(o)}</div>
       <p class="meta">${when(o.ts)} · UiTM ${BR[o.branch][0]} · ${o.mode ? "Hantar" : "Ambil sendiri"}</p>
       <div class="pics">${ks.slice(0, 5).map(k => `<img src="img/${MENU[parse(k)[0]][0]}.webp" alt="">`).join("")}</div>
       <p class="sum">${ks.map(k => { const [i, f, sw, ic] = parse(k); return `${o.cart[k]}x ${esc(label(i, f, sw, ic))}`; }).join(", ")}</p>
-      <div class="track"><i class="on"></i><span class="${o.done ? "on" : ""}"></span><i class="${o.done ? "on" : ""}"></i></div>
-      <div class="tl"><span>Order dihantar</span><span>Air diterima</span></div>
-      <div class="acts"><button class="pill o" type="button" data-rc="${esc(o.id)}">Resit</button><button class="pill" type="button" data-re="${esc(o.id)}">Order lagi</button>${o.done ? "" : `<button class="pill" type="button" data-dn="${esc(o.id)}">Dah dapat air</button>`}</div></div>`;
+      ${o.cancel ? "" : `<div class="track"><i class="on"></i><span class="${o.paid || o.done ? "on" : ""}"></span><i class="${o.paid || o.done ? "on" : ""}"></i><span class="${o.done ? "on" : ""}"></span><i class="${o.done ? "on" : ""}"></i></div>
+      <div class="tl"><span>Dihantar</span><span>Dah bayar</span><span>Dapat air</span></div>`}
+      <div class="acts"><button class="pill o" type="button" data-rc="${esc(o.id)}">Resit</button><button class="pill" type="button" data-re="${esc(o.id)}">Order lagi</button>${o.done || o.cancel ? "" : `${o.paid ? "" : `<button class="pill" type="button" data-pd="${esc(o.id)}">Dah bayar</button>`}<button class="pill" type="button" data-dn="${esc(o.id)}">Dah dapat air</button>${o.paid ? "" : `<button class="pill" type="button" data-ed="${esc(o.id)}">Tukar</button><button class="pill d" type="button" data-cx="${esc(o.id)}">Batal</button>`}`}</div>${!o.done && !o.cancel && o.paid ? `<p class="meta" style="margin-top:8px">Dah bayar. Nak tukar atau batal? WhatsApp ${esc(CONTACTS[o.contact][0])}.</p>` : ""}</div>`;
     }).join("");
   };
   $("hList").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.rc) openReceipt(b.dataset.rc);
     if (b.dataset.re) { const o = findO(b.dataset.re); if (o) reorder(o.cart); }
-    if (b.dataset.dn) { const o = findO(b.dataset.dn); if (o) { o.done = true; save(); drawHistory(); confetti(); toast("Selamat menikmati!"); buzz(); } }
+    if (b.dataset.dn) { const o = findO(b.dataset.dn); if (o) { o.done = true; o.paid = true; save(); drawHistory(); confetti(); toast("Selamat menikmati!"); buzz(); } }
+    if (b.dataset.pd) { const o = findO(b.dataset.pd); if (o) { o.paid = true; save(); drawHistory(); toast(`Terima kasih! Air siap dalam ${PREP} lepas staf terima bayaran.`); } }
+    if (b.dataset.ed) editOrder(b.dataset.ed);
+    if (b.dataset.cx) cancelOrder(b.dataset.cx, b);
   });
   let clearArm = 0;
   $("hClear").addEventListener("click", (e) => {
@@ -1031,40 +1097,76 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     const c = CONTACTS[o.contact], hi = `Hi ${c[0]}, saya dah hantar order ${o.id} dari app Amber. Boleh sahkan?`;
     $("rcSent").innerHTML = sent ? `<div class="sent"><div class="ok"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></div>
       <h2>Order dihantar!</h2><div class="no">${esc(o.id)}</div><p>Ke WhatsApp ${esc(c[0])} (${c[2]}), UiTM ${BR[o.branch][0]}</p>
-      <div class="next"><div><b>1</b><span>Pastikan anda tekan <strong>hantar</strong> dalam WhatsApp.</span></div><div><b>2</b><span>${esc(c[0])} akan balas untuk sahkan order dan masa siap.</span></div>
-      <div><b>3</b><span>${o.pay === "QR" ? "Imbas QR di bawah, bayar, dan hantar screenshot dalam WhatsApp." : "Sediakan tunai masa ambil atau terima air."}</span></div>
+      ${o.pre ? `<p class="pre" style="margin-top:10px">Ini pra-order. Kedai tutup sekarang, jadi kami proses order anda bila kedai buka (${nextOpen()}).</p>` : ""}
+      <div class="next"><div><b>1</b><span>Pastikan anda tekan <strong>hantar</strong> dalam WhatsApp. ${esc(c[0])} akan balas untuk sahkan${o.mode ? " dan beritahu caj hantar (RM1 atau RM2)" : ""}.</span></div>
+      <div><b>2</b><span><strong>Bayar dulu.</strong> ${o.pay === "QR" ? "Imbas QR di bawah, bayar, dan hantar screenshot dalam WhatsApp." : o.mode ? "Bayar tunai ikut arahan staf dalam WhatsApp." : "Bayar tunai di kaunter."} Sebelum bayar, order dikira pending.</span></div>
+      <div><b>3</b><span>Lepas bayaran diterima, air siap dalam ${PREP} (lebih lama masa sibuk atau hujan).</span></div>
       <div><b>4</b><span>${o.mode ? "Air dihantar ke bilik anda." : `Ambil air di kaunter UiTM ${BR[o.branch][0]}, tunjuk resit ni.`} Lepas tu tekan "Dah dapat air" dalam tab Order.</span></div></div>
+      <p style="font-size:12.5px;margin-top:8px">Nak tukar atau batal? Boleh sebelum bayar, dalam tab Order.</p>
       <a class="big wa" href="https://wa.me/${c[1]}?text=${encodeURIComponent(hi)}" target="_blank" rel="noopener">WhatsApp ${esc(c[0])}</a></div>` : "";
     const n = sumOf(o.cart), pr = promoLines(n, o.cute, o.code);
-    $("rcBody").innerHTML = `<div class="rc"><img class="logo" src="img/logo-h-o.png" alt="Amber Coffee"><div class="c"><div class="no">${esc(o.id)}</div><div style="color:var(--soft)">${when(o.ts)}</div><span class="st${o.done ? " done" : ""}" style="display:inline-block;margin-top:8px">${o.done ? "Selesai" : "Dihantar ke WhatsApp"}</span></div><hr>
+    $("rcBody").innerHTML = `<div class="rc"><img class="logo" src="img/logo-h-o.png" alt="Amber Coffee"><div class="c"><div class="no">${esc(o.id)}</div><div style="color:var(--soft)">${when(o.ts)}</div><span style="display:inline-block;margin-top:8px">${stChip(o)}</span>${o.pre ? `<div style="margin-top:6px;font-weight:800;color:var(--org2)">PRA-ORDER</div>` : ""}</div><hr>
       ${Object.keys(o.cart).map(k => { const [i, f, sw, ic] = parse(k); return `<div class="ln"><span>${esc(label(i, f, sw, ic))}</span><span>x${o.cart[k]}</span></div>`; }).join("")}
       <hr><div class="ln"><span>Jumlah</span><span>${n} cawan</span></div>${pr.map(p => { const [a, b] = p.split(": "); return `<div class="ln pr"><span>${esc(a)}</span><span>${esc(b)}</span></div>`; }).join("")}
       <hr><div class="ln"><span>Cawangan</span><span>UiTM ${BR[o.branch][0]}</span></div><div class="ln"><span>${o.mode ? "Hantar ke" : "Cara"}</span><span>${o.mode ? esc(`${o.college}, ${o.addr}`) : "Ambil sendiri"}</span></div>
-      <div class="ln"><span>Masa</span><span>${esc(o.time)}</span></div><div class="ln"><span>Bayaran</span><span>${o.pay}</span></div>${o.name ? `<div class="ln"><span>Nama</span><span>${esc(o.name)}</span></div>` : ""}
+      <div class="ln"><span>Masa</span><span>${esc(o.time)}</span></div>${o.mode ? `<div class="ln"><span>Caj hantar</span><span>RM1 / RM2</span></div>` : ""}<div class="ln"><span>Bayaran</span><span>${o.pay}</span></div>${o.name ? `<div class="ln"><span>Nama</span><span>${esc(o.name)}</span></div>` : ""}
       <div class="ln"><span>Dihantar kepada</span><span>${CONTACTS[o.contact][0]}</span></div>
       ${o.pay === "QR" && !o.done ? `<hr>${qrCard()}` : ""}
-      <p class="thx">Terima kasih! Tunjuk resit ni masa ambil air.</p><p class="c" style="font-size:12.5px;color:var(--soft);margin-top:4px">Harga dan diskaun dikira di kaunter.</p></div>`;
+      <p class="thx">Terima kasih! Tunjuk resit ni masa ambil air.</p><p class="c" style="font-size:12.5px;color:var(--soft);margin-top:4px">Bayar dulu, baru air dibuat. Harga, caj hantar dan diskaun disahkan oleh staf.</p></div>`;
     openSheet($("rv"));
   };
   $("rcClose").addEventListener("click", () => closeSheet($("rv")));
   $("rcAgain").addEventListener("click", () => { const o = findO(rcId); closeSheet($("rv")); if (o) reorder(o.cart); });
   $("rcCopy").addEventListener("click", async () => { const o = findO(rcId); if (!o) return; toast(await copyText(rcText(o)) ? "Resit disalin" : "Tak dapat salin. Ambil screenshot resit ni ya."); });
 
+  // ---- bulk / event order: drinks and quantities, sent to the branch contact; very big orders go to the owner ----
+  const BROWS = MENU.flatMap((m, i) => m[5] ? FLAVS.map(f => [i, f]) : [[i, ""]]);
+  const bq = {};
+  $("bList").innerHTML = BROWS.map(([i, f], r) => `<div class="bl"><img src="img/${MENU[i][0]}.webp" alt="" loading="lazy"><span>${esc(label(i, f))}</span><input type="number" inputmode="numeric" min="0" max="500" placeholder="0" data-r="${r}" aria-label="Kuantiti ${esc(label(i, f))}"></div>`).join("");
+  const bTot = () => Object.values(bq).reduce((a, b) => a + b, 0);
+  const bDateTxt = () => { const v = $("bDate").value; if (!v) return ""; const d = new Date(v + "T00:00"); const [h, mm] = ($("bTime").value || "17:00").split(":").map(Number); return `${DAYS[d.getDay()]}, ${d.getDate()} ${MONS[d.getMonth()]} ${d.getFullYear()} · ${fmt(h * 60 + mm)}`; };
+  const bMsg = (big) => {
+    const lines = BROWS.map(([i, f], r) => bq[r] ? `- ${bq[r]}x ${label(i, f)}` : "").filter(Boolean);
+    return `Hi Amber Coffee! Saya nak ORDER PUKAL / EVENT${big ? " (order besar, untuk owner)" : ""}:\n${lines.join("\n")}\n\nJumlah: ${bTot()} cawan\nTarikh: ${bDateTxt()}\nCawangan: UiTM ${BR[S.branch][0]}\n` +
+      ($("bWhere").value.trim() ? `Hantar ke: ${$("bWhere").value.trim()}` : "Ambil sendiri") + ($("bNote").value.trim() ? `\nNota: ${$("bNote").value.trim()}` : "") +
+      `\nNama: ${$("bName").value.trim()}\nNo. telefon: ${$("bPhone").value.trim()}\n\nMohon sahkan harga dan masa. (Order pukal dari app Amber)`;
+  };
+  const bDraw = () => {
+    fixContact(); const n = bTot(), big = n >= BULK_BIG, ci = big ? OWNER : S.contact;
+    const miss = n < BULK_MIN ? `Pilih sekurang-kurangnya ${BULK_MIN} cawan (sekarang ${n}).` : !$("bDate").value ? "Pilih tarikh event." : !$("bName").value.trim() ? "Isi nama anda." : $("bPhone").value.replace(/\D/g, "").length < 9 ? "Isi nombor telefon anda." : "";
+    $("bInfo").textContent = `${n} cawan. ` + (big ? `Order besar: terus kepada owner, ${CONTACTS[OWNER][0]} (${CONTACTS[OWNER][2]}).` : `Dihantar kepada ${CONTACTS[ci][0]} (${CONTACTS[ci][2]}), UiTM ${BR[S.branch][0]}.`) + (miss ? ` ${miss}` : " Harga dan masa disahkan dalam WhatsApp.");
+    const b = $("bSend"); b.setAttribute("aria-disabled", miss ? "true" : "false"); b.textContent = big ? `WhatsApp owner (${CONTACTS[OWNER][0]})` : "Hantar ke WhatsApp";
+    if (miss) { b.href = "#"; b.removeAttribute("target"); } else { b.href = waTo(ci, bMsg(big)); b.target = "_blank"; b.rel = "noopener"; }
+  };
+  const openBulk = () => {
+    $("bIntro").textContent = `Untuk program, kelas atau event, ${BULK_MIN} cawan ke atas. Cawangan: UiTM ${BR[S.branch][0]} (tukar cawangan di menu). Order ${BULK_BIG} cawan ke atas terus kepada owner.`;
+    const t = new Date(Date.now() + 86400000); if (!$("bDate").value) $("bDate").value = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+    $("bDate").min = new Date().toISOString().slice(0, 10);
+    if (!$("bName").value) $("bName").value = S.name; if (!$("bPhone").value) $("bPhone").value = S.phone;
+    bDraw(); openSheet($("bv"));
+  };
+  $("bList").addEventListener("input", (e) => { const x = e.target.closest("input[data-r]"); if (!x) return; bq[x.dataset.r] = Math.max(0, Math.min(500, Math.floor(+x.value || 0))); bDraw(); });
+  ["bDate", "bTime", "bWhere", "bNote", "bName", "bPhone"].forEach(id => $(id).addEventListener("input", bDraw));
+  $("bSend").addEventListener("click", (e) => { if (e.currentTarget.getAttribute("aria-disabled") === "true") { e.preventDefault(); toast($("bInfo").textContent.split(". ").slice(-1)[0] || "Lengkapkan maklumat dulu"); return; } confetti(); sfx.yay(); toast("WhatsApp dibuka. Tekan hantar dalam WhatsApp."); });
+  $("bClose").addEventListener("click", () => closeSheet($("bv")));
+  document.addEventListener("click", (e) => { if (e.target.closest("[data-bulk]")) openBulk(); });
+
   // ---- FAQ: only confirmed facts; ask staff for the rest until the owner confirms ----
   const FAQ = [
     ["Bila kedai buka?", () => `Setiap hari ${fmt(OPEN)} hingga ${fmt(closeOf(1))}. Sabtu dan Ahad hingga ${fmt(closeOf(6))}. Sama untuk ketiga-tiga cawangan: Shah Alam (Kolej Delima 3), Tapah dan Puncak Alam.`],
     ["Macam mana nak order?", () => "Pilih air dan tekan +, buka bakul, isi cara ambil atau hantar, nama dan nombor telefon, kemudian tekan Hantar order. App buka WhatsApp dengan mesej order yang dah siap. Tekan hantar dalam WhatsApp, dan staf akan balas."],
-    ["Bayar macam mana?", () => "QR (DuitNow) atau tunai. Kalau pilih QR, imbas QR dalam app, bayar, dan hantar screenshot bayaran dalam WhatsApp."],
-    ["Berapa harga, dan ada caj hantar?", () => "Harga dan caj (kalau ada) disahkan oleh staf dalam WhatsApp sebelum air disiapkan. Promo dan diskaun dikira di kaunter."],
-    ["Berapa lama nak siap?", () => "Staf akan maklumkan anggaran masa bila balas order anda dalam WhatsApp. Anda juga boleh pilih masa ambil atau hantar dalam bakul."],
+    ["Bayar dulu atau masa ambil?", () => "Bayar dulu. Air mula dibuat selepas bayaran diterima. Sebelum bayar, order dikira belum selesai (pending). Bayaran melalui QR atau tunai sahaja. Kalau pilih QR, imbas QR dalam app, bayar, dan hantar screenshot dalam WhatsApp."],
+    ["Boleh hantar ke kolej saya? Ada caj?", () => "Boleh. Kami hantar ke kolej kediaman di UiTM Shah Alam, Tapah dan Puncak Alam. Caj hantar RM1 atau RM2, ikut jarak kolej anda dari cawangan."],
+    ["Berapa lama air siap?", () => `Biasanya ${PREP} selepas bayaran diterima. Masa ini boleh jadi lebih lama pada waktu puncak, ketika hujan, atau bila banyak order serentak. Anda juga boleh pilih masa ambil atau hantar dalam bakul.`],
     ["Macam mana saya tahu order dah diterima?", () => "Staf akan balas mesej WhatsApp anda. Semua order anda ada dalam tab Order, lengkap dengan resit. Bila dah dapat air, tekan \"Dah dapat air\"."],
-    ["Nak batal atau tukar order?", () => "Mesej terus staf yang sama dalam WhatsApp secepat mungkin, sebelum air mula dibuat."],
-    ["Boleh order masa kedai tutup?", () => `Boleh hantar mesej bila-bila masa, tapi air hanya disiapkan masa kedai buka (dari ${fmt(OPEN)}). Staf akan balas bila kedai buka.`],
+    ["Nak batal atau tukar order?", () => "Boleh, sebelum bayar. Buka tab Order dan tekan Tukar (ubah air dan hantar semula) atau Batal (app sediakan mesej batal dalam WhatsApp). Kalau dah bayar, WhatsApp staf yang sama secepat mungkin."],
+    ["Boleh order masa kedai tutup?", () => `Boleh. Order yang dihantar masa kedai tutup ditanda PRA-ORDER dan masuk terus dalam WhatsApp kami. Kami proses sebaik sahaja kedai buka pukul ${fmt(OPEN)}. Anda boleh pilih masa ambil atau hantar selepas kedai buka.`],
     ["Promo beli 3 percuma 1 macam mana?", () => "Setiap 4 cawan dalam satu order, 1 percuma. Kad cop musang dalam bakul kira sendiri, dan cawan percuma ditolak di kaunter."],
-    ["Kod diskaun 10% macam mana nak guna?", () => "Menang game Musang Kejar untuk dapat kod. Kod masuk sendiri dalam mesej order bila suis kod dihidupkan dalam bakul. Satu kod untuk satu telefon, sekali guna, dan hanya satu diskaun 10% untuk satu order."],
-    ["Air mana yang ada madu?", () => "Hanya Signature Amber Latte dan Honey Matcha Latte. Untuk soalan alahan lain (susu, kafein dan lain-lain), tanya staf dalam WhatsApp sebelum order."],
+    ["Kod diskaun 10% macam mana nak guna?", () => "Menang game Musang Kejar untuk dapat kod. Kod masuk sendiri dalam mesej order bila suis kod dihidupkan dalam bakul. Diskaun 10% ditolak daripada harga air sahaja, tidak termasuk caj hantar. Satu kod untuk satu telefon, sekali guna."],
+    ["Boleh guna kod 10% dengan cawan percuma?", () => "Tidak. Satu order hanya boleh guna satu promosi. Kalau order anda dah dapat cawan percuma (4 cawan ke atas), kod 10% tak digunakan dan disimpan untuk order lain."],
+    ["Air mana yang ada madu?", () => "Signature Amber Latte dan Honey Matcha Latte. Kalau anda ada alahan atau perlu elak susu atau kafein, tanya staf kami sebelum order."],
     ["Boleh pilih kurang manis atau kurang ais?", () => "Boleh. Tekan gambar air untuk pilih tahap manis dan ais, atau tukar terus dalam bakul. Frappe tiada pilihan ais sebab dikisar."],
-    ["Boleh order banyak untuk event?", () => "Boleh tanya staf dalam WhatsApp untuk order banyak atau event."],
+    ["Boleh order banyak untuk event?", () => `Boleh. Guna Order pukal / event (dalam menu atau tab Info) untuk pilih air dan kuantiti, ${BULK_MIN} cawan ke atas. Untuk jumlah yang sangat besar (${BULK_BIG}+ cawan), order terus kepada owner di WhatsApp: ${CONTACTS[OWNER][0]} ${CONTACTS[OWNER][2]}.`],
     ["Kenapa app tak tunjuk benda baru?", () => "Tutup app sepenuhnya dan buka semula. App akan ambil versi terbaru sendiri bila ada internet."]
   ];
   $("faqList").innerHTML = FAQ.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a())}</p></details>`).join("");
@@ -1284,7 +1386,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   addEventListener("resize", () => { if (!$("game").hidden) { gSize(); if (!G.on) gDraw(); } });
   $("promo3").addEventListener("click", gOpen);
   $("gameCard").addEventListener("click", gOpen);
-  const toggleCode = () => { S.useCode = !codeOn(); save(); refresh(); (S.useCode ? sfx.up : sfx.down)(); };
+  const toggleCode = () => { if (freeOf(count())) { toast("Order ni dah dapat cawan percuma. Kod 10% disimpan untuk order lain."); return; } S.useCode = !codeOn(); save(); refresh(); (S.useCode ? sfx.up : sfx.down)(); };
   $("codeT").addEventListener("click", toggleCode);
   $("codeT").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleCode(); } });
 
