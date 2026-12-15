@@ -317,7 +317,8 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
 .p3 .jar .dr.b{animation-delay:.55s}
 .gamecard{display:flex;align-items:center;gap:12px;margin:12px 18px 0;background:linear-gradient(160deg,#f2a516,#d64614);color:#fff;border-radius:var(--r);padding:14px 16px;text-align:left;width:calc(100% - 36px)}
 .gamecard b{display:block;font:800 16px Figtree,sans-serif}
-.gamecard span{flex:1;font-size:13.5px}
+.gamecard>span{flex:1;font-size:13.5px}
+.gamecard #gameSub{display:block}
 .gamecard em{flex:none;font-style:normal;background:#fff;color:var(--org);font:800 13.5px Figtree,sans-serif;padding:8px 14px;border-radius:99px}
 .code{display:flex;align-items:center;gap:12px;margin:12px 18px 0;background:#fff;border:2px dashed var(--org);border-radius:var(--r);padding:14px 16px;cursor:pointer}
 .code div{flex:1;font-size:13.5px;color:var(--soft)}
@@ -427,7 +428,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
         <button class="promo p3" type="button" id="promo3">
           <span class="ten" style="color:#fff">10%</span>
           <h3 style="font-size:20px;margin-top:4px">Main Musang Kejar</h3>
-          <p>Cawan Amber dah lari! Bantu musang kejar sampai dapat.</p>
+          <p>Cawan Amber dah lari! Bantu musang kejar sampai dapat. Satu peluang sehari.</p>
           <span class="cta"><span>Main sekarang</span></span>
           <svg class="mascot jar" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="58" fill="#fcf8f2"/><g class="mt"><path d="M80 98c24 2 34-16 28-32-3-8-12-8-13 0-2 12-9 20-21 20Z" fill="#d64614"/><path d="M108 66c-3-8-12-8-13 0 5 2 9 3 13 0Z" fill="#fff"/></g><ellipse cx="60" cy="98" rx="25" ry="17" fill="#d64614"/><ellipse cx="60" cy="102" rx="13" ry="11" fill="#fff"/><path d="M33 52 38 16 58 38Z" fill="#d64614"/><path d="M87 52 82 16 62 38Z" fill="#d64614"/><path d="M39 40 41 25 50 36Z" fill="#1b120d"/><path d="M81 40 79 25 70 36Z" fill="#1b120d"/><path d="M28 54c0-17 15-26 32-26s32 9 32 26c0 17-15 30-32 30S28 71 28 54Z" fill="#d64614"/><path d="M28 56c9 1 15 7 19 13 4 7 8 11 13 11s9-4 13-11c4-6 10-12 19-13 0 15-15 28-32 28S28 71 28 56Z" fill="#fff"/><g class="me"><ellipse cx="46" cy="53" rx="4.5" ry="5.5" fill="#1b120d"/><ellipse cx="74" cy="53" rx="4.5" ry="5.5" fill="#1b120d"/><circle cx="47.5" cy="51" r="1.6" fill="#fff"/><circle cx="75.5" cy="51" r="1.6" fill="#fff"/></g><ellipse cx="38" cy="64" rx="5" ry="3" fill="#f39a7a" opacity=".8"/><ellipse cx="82" cy="64" rx="5" ry="3" fill="#f39a7a" opacity=".8"/><ellipse cx="60" cy="66" rx="4.5" ry="3.2" fill="#1b120d"/><path d="M55 71q5 4 10 0" fill="none" stroke="#1b120d" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
@@ -457,7 +458,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
         <div class="items" id="items"></div>
         <div class="deal"><div class="dh"><span id="dealFox"></span><div><b id="dealT"></b><p id="dealS"></p></div></div><div class="bar" id="dealBar"></div></div>
         <div class="code" id="codeT" role="switch" aria-checked="false" tabindex="0" hidden><div><b id="codeV"></b><span id="codeS"></span></div><span class="sw"></span></div>
-        <button class="gamecard" type="button" id="gameCard" hidden><span><b>Nak diskaun 10%?</b>Kejar cawan Amber dengan musang.</span><em>Main</em></button>
+        <button class="gamecard" type="button" id="gameCard" hidden><span><b>Nak diskaun 10%?</b><span id="gameSub">Kejar cawan Amber dengan musang. Satu peluang sehari.</span></span><em>Main</em></button>
         <div class="step">
           <h3><i>1</i>Nak ambil atau kami hantar?</h3>
           <div class="seg fill" id="mode"><button class="chip" type="button" data-m="0">Ambil sendiri</button><button class="chip" type="button" data-m="1">Hantar ke kolej</button></div>
@@ -681,6 +682,8 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const sumOf = (c) => Object.values(c).reduce((a, b) => a + b, 0);
   const count = () => sumOf(S.cart);
   const freeOf = (n) => Math.floor(n / 4);
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+  const gLocked = () => !S.reward && S.gameDay === today();
   const newId = () => "AMB-" + String(Date.now() % 100000).padStart(5, "0");
 
   let tt;
@@ -972,6 +975,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     drawItems(); drawDeal(n);
     const hasCode = !!(S.reward && !S.reward.used);
     $("codeT").hidden = !hasCode; $("gameCard").hidden = hasCode;
+    if (!hasCode) $("gameSub").textContent = gLocked() ? "Peluang hari ni dah habis. Cuba lagi esok!" : "Kejar cawan Amber dengan musang. Satu peluang sehari.";
     if (hasCode) {
       const fr = !!freeOf(n); $("codeV").textContent = S.reward.code; $("codeT").setAttribute("aria-checked", codeOn()); $("codeT").classList.toggle("off", fr);
       $("codeS").innerHTML = fr ? "Order ni dah dapat cawan percuma. Satu order satu promo, jadi kod 10% disimpan untuk order lain." : "Diskaun 10% untuk harga air, tak termasuk caj hantar.<small>Sekali guna. Tak boleh gabung dengan cawan percuma (beli 3 percuma 1).</small>";
@@ -1359,13 +1363,15 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const ico = (k) => k === "d" ? `<svg viewBox="0 0 30 30"><g transform="rotate(28 15 15)"><ellipse cx="15" cy="15" rx="8" ry="11" fill="#68463e"/><path d="M15 6q-4 9 0 18" fill="none" stroke="#3b241d" stroke-width="2"/></g></svg>` : k === "g" ? `<img src="img/signature-amber-latte.webp" alt="" style="width:30px;height:30px;object-fit:contain;flex:none">` : `<svg viewBox="0 0 30 30"><path d="M11 6q12 0 10 14-2 8-9 9 5-8-4-17Z" fill="#e0352b"/><path d="M10 7q-3-4 1-6" fill="none" stroke="#5c8a2e" stroke-width="3" stroke-linecap="round"/></svg>`;
   const gPanel = (html) => { $("gCard").innerHTML = html; $("gPanel").hidden = false; };
   const pct = () => Math.round(Math.min(100, (1 - Math.max(0, G.gap) / START_GAP) * 100));
-  const gIntro = () => gPanel(`<div style="width:110px;margin:-6px auto 6px">${MASCOT}</div><h2>Musang Kejar</h2><p>Cawan Amber dah lari! Tekan skrin untuk lompat (tekan lagi di udara untuk lompat tinggi). Kejar sampai dapat untuk menang diskaun 10%.</p>
+  const gIntro = () => gPanel(`<div style="width:110px;margin:-6px auto 6px">${MASCOT}</div><h2>Musang Kejar</h2><p>Cawan Amber dah lari! Tekan skrin untuk lompat (tekan lagi di udara untuk lompat tinggi). Kejar sampai dapat untuk menang diskaun 10%. Anda ada 3 nyawa, satu peluang sehari.</p>
     <div class="rules"><div>${ico("d")}Biji kopi: makin dekat</div><div>${ico("g")}Air Amber: pecut 5 m</div><div>${ico("b")}Cili: tolak 6 m, hilang 1 nyawa</div></div>
     <button class="big" type="button" data-g="start">Mula kejar</button>${S.bestRun ? `<p class="hs">Paling dekat anda: ${S.bestRun}%</p>` : ""}`);
   const gReset = () => Object.assign(G, { gap: START_GAP, lives: LIVES, el: 0, y: 0, vy: 0, jumps: 0, obs: [], beans: [], fx: [], next: 500, nextB: 200, inv: 0, shake: 0, scroll: 0, sp: 300 });
-  const gOpen = () => { $("game").hidden = false; document.body.style.overflow = "hidden"; gSize(); gReset(); gHud(); gDraw(); gIntro(); };
+  // one try per phone per day until you win (the 3 lives are the chances). Saved on the phone, so closing the app doesn't reset it.
+  const gLockPanel = (lost) => gPanel(`<div style="width:110px;margin:-6px auto 6px">${MASCOT}</div><h2>${lost ? `Alamak, tak dapat!` : "Musang penat hari ni"}</h2>${lost ? `<p>Cawan tinggal ${Math.ceil(G.gap)} m lagi. Anda dah kejar ${pct()}% jalan.</p>` : ""}<p>Peluang hari ni dah habis. Musang nak rehat dulu, <b>cuba lagi esok</b>! Atau ajak kawan main kat telefon dia.</p>${S.bestRun ? `<p class="hs">Paling dekat anda: ${S.bestRun}%</p>` : ""}<button class="big" type="button" data-g="exit">Kembali order</button>`);
+  const gOpen = () => { $("game").hidden = false; document.body.style.overflow = "hidden"; gSize(); gReset(); gHud(); gDraw(); gLocked() ? gLockPanel(false) : gIntro(); };
   const gClose = () => { G.on = false; $("game").hidden = true; document.body.style.overflow = ""; refresh(); };
-  const gStart = () => { $("gPanel").hidden = true; gReset(); G.on = true; G.last = performance.now(); gHud(); requestAnimationFrame(gLoop); };
+  const gStart = () => { if (gLocked()) return gLockPanel(false); if (!S.reward) { S.gameDay = today(); save(); } $("gPanel").hidden = true; gReset(); G.on = true; G.last = performance.now(); gHud(); requestAnimationFrame(gLoop); };
   const newCode = () => { const A = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; let c = ""; for (let k = 0; k < 4; k++) c += A[Math.floor(Math.random() * A.length)]; return "MUSANG-" + c; };
   const gEnd = (won) => {
     G.on = false; const p = pct(), best = p > (S.bestRun || 0); if (best) S.bestRun = p;
@@ -1376,7 +1382,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
       } else { save(); gPanel(`<h2>Dapat lagi!</h2><p>${S.reward.used ? "Kod diskaun dah pernah digunakan di telefon ni." : `Kod anda masih ada: <b>${S.reward.code}</b>`} Hebat, main untuk suka-suka!</p><button class="big" type="button" data-g="start">Main lagi</button><button class="big ghost" type="button" data-g="exit" style="margin-top:10px">Kembali order</button>`); }
     } else {
       sfx.down(); save();
-      gPanel(`<h2>${p >= 70 ? "Sikit lagi!" : "Alamak, pedas!"}</h2><p>Cawan tinggal ${Math.ceil(G.gap)} m lagi. Anda dah kejar ${p}% jalan. Cuba lagi, musang tak putus asa!</p>${best ? `<p class="hs">Rekod baru: ${p}%</p>` : ""}<button class="big" type="button" data-g="start">Kejar lagi</button><button class="big ghost" type="button" data-g="exit" style="margin-top:10px">Kembali order</button>`);
+      if (!S.reward) gLockPanel(true); else gPanel(`<h2>${p >= 70 ? "Sikit lagi!" : "Alamak, pedas!"}</h2><p>Cawan tinggal ${Math.ceil(G.gap)} m lagi. Kod anda masih selamat, main untuk suka-suka.</p><button class="big" type="button" data-g="start">Kejar lagi</button><button class="big ghost" type="button" data-g="exit" style="margin-top:10px">Kembali order</button>`);
     }
   };
   $("gCard").addEventListener("click", (e) => { const b = e.target.closest("[data-g]"); if (!b) return; const a = b.dataset.g; if (a === "start") gStart(); if (a === "exit") gClose(); if (a === "use") { S.useCode = true; save(); gClose(); go(count() ? "bakul" : "menu"); toast(count() ? "Kod diskaun dimasukkan dalam order" : "Kod disimpan. Pilih air dulu ya!"); } });
