@@ -565,7 +565,8 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     <div id="bList"></div>
     <div class="brow"><label class="f"><span>Tarikh</span><input type="date" id="bDate"></label><label class="f"><span>Masa</span><input type="time" id="bTime" value="17:00"></label></div>
     <label class="f"><span>Hantar ke (kosongkan kalau ambil sendiri)</span><input id="bWhere" placeholder="Contoh: Dewan Kolej Delima" autocomplete="off"></label>
-    <label class="f"><span>Nota (event, kurang manis, dll.)</span><input id="bNote" placeholder="Contoh: Program kelab, 40 orang" autocomplete="off"></label>
+    <label class="f"><span>Nama event</span><input id="bEvent" placeholder="Contoh: Program kelab FSMK" autocomplete="off"></label>
+    <label class="f"><span>Nota tambahan (pilihan)</span><input id="bNote" placeholder="Contoh: separuh kurang manis" autocomplete="off"></label>
     <div class="brow"><label class="f"><span>Nama</span><input id="bName" autocomplete="given-name"></label><label class="f"><span>No. telefon</span><input id="bPhone" type="tel" inputmode="tel" autocomplete="tel"></label></div>
     <p class="pre" id="bInfo"></p>
     <div style="display:grid;gap:10px;margin-top:14px"><a class="big" id="bSend" href="#" aria-disabled="true">Hantar ke WhatsApp</a><button class="big ghost" type="button" id="bClose">Tutup</button></div>
@@ -1002,13 +1003,21 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const promoLines = (c, cute, code) => { const n = sumOf(c); return [freeOf(n) ? `Promo Beli 3 Percuma 1: ${freeOf(n)} air percuma (${freeTxt(freeOfCart(c))})` : "", cute ? "Promo Muka Comel: tuntut diskaun 10%" : "", code ? `Kod game Musang Kejar: ${code} (diskaun 10%)` : ""].filter(Boolean) };
   // one promo per order: a free stamp cup wins (it is worth more), the 10% code stays saved for another order
   const codeOn = () => !!(S.useCode && S.reward && !S.reward.used && !freeOf(count()));
+  // ---- WhatsApp messages, laid out like a receipt (WhatsApp shows *bold* and _italic_) ----
+  const HR = "━━━━━━━━━━━━━━━";
+  const rcpt = (...blocks) => blocks.filter(b => b && b.length).map(b => (Array.isArray(b) ? b.filter(Boolean) : [b]).join("\n")).join(`\n${HR}\n`);
+  const itemLines = (c) => Object.entries(c).map(([k, q]) => { const [i, f, sw, ic] = parse(k), o = [sw, ic].filter(Boolean).join(", "); return `• ${q}x ${label(i, f)}` + (o ? `\n   _${o}_` : ""); });
   const msg = () => {
-    const lines = Object.entries(S.cart).map(([k, q]) => { const [i, f, sw, ic] = parse(k); return `- ${q}x ${label(i, f, sw, ic)}`; });
-    const pr = promoLines(S.cart, S.cute, codeOn() ? S.reward.code : "");
-    const head = S.edit ? `TUKAR ORDER ${S.edit} (ganti order sebelum ni):` : `Saya nak order (${S.pid || "baru"}):`;
-    return (openNow() ? "" : `PRA-ORDER: dihantar masa kedai tutup. Sila proses bila kedai buka (${nextOpen()}).\n\n`) + `Hi Amber Coffee! ${head}\n${lines.join("\n")}\n\nJumlah: ${count()} cawan` + (pr.length ? `\n${pr.join("\n")}` : "") +
-      `\n${whereOf(S)}` + (S.mode ? `\nCaj hantar: ${FEE}` : "") + `\nMasa: ${timeTxt()}\nBayaran: ${S.pay === "QR" ? "QR (saya akan hantar bukti bayaran)" : "Tunai"}` +
-      (S.name.trim() ? `\nNama: ${S.name.trim()}` : "") + (S.phone.trim() ? `\nNo. telefon: ${S.phone.trim()}` : "") + `\n\n(Order dari app Amber)`;
+    const n = count(), fr = freeOfCart(S.cart), code = codeOn() ? S.reward.code : "";
+    const tag = S.edit ? `✏️ *TUKAR ORDER* · ganti order ${S.edit}` : !openNow() ? `⏰ *PRA-ORDER* · sila proses bila kedai buka (${nextOpen()})` : "";
+    return rcpt(
+      [`☕ *AMBER COFFEE*`, `_Order ${S.pid || "baru"}_`, tag],
+      [`🧾 *PESANAN*`, ...itemLines(S.cart), "", `*Jumlah: ${n} cawan*`, fr.n ? `🎁 Percuma: ${freeTxt(fr)} _(beli 3 percuma 1)_` : "", code ? `🏷️ Kod 10%: ${code} _(harga air sahaja)_` : ""],
+      [`📍 *${S.mode ? "HANTAR" : "AMBIL SENDIRI"}*`, `Cawangan: UiTM ${BR[S.branch][0]}`, S.mode ? `Hantar ke: ${S.college}, ${S.addr.trim() || "(blok/bilik belum diisi)"}` : "", S.mode ? `Caj hantar: ${FEE}` : "", `Masa: ${timeTxt()}`],
+      [`💳 *BAYARAN*`, S.pay === "QR" ? "QR (saya akan hantar bukti bayaran)" : "Tunai"],
+      [`👤 *PELANGGAN*`, `Nama: ${S.name.trim()}`, `Telefon: ${S.phone.trim()}`],
+      [`_Dihantar dari app Amber Coffee_`]
+    );
   };
   const PAW = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="12" cy="16" rx="5.2" ry="4.4"/><ellipse cx="5.6" cy="10.2" rx="2.1" ry="2.7"/><ellipse cx="9.4" cy="6.2" rx="2.1" ry="2.8"/><ellipse cx="14.6" cy="6.2" rx="2.1" ry="2.8"/><ellipse cx="18.4" cy="10.2" rx="2.1" ry="2.7"/></svg>`;
   const CUPI = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity:1"><path d="M5 8h14l-1.6 12H6.6Z"/><path d="M4 8h16"/><path d="M9 4l1 4M13 3v5"/></svg>`;
@@ -1142,7 +1151,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     if (cxArm !== id || Date.now() - cxT > 3000) { cxArm = id; cxT = Date.now(); b.textContent = "Tekan lagi untuk batal"; setTimeout(() => { if (b.isConnected) b.textContent = "Batal"; }, 3000); return; }
     cxArm = ""; o.cancel = true; save(); drawHistory(); sfx.down();
     if (ODOO_API && o.odoo) fetch(`${ODOO_API}/cancel`, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: o.id, phone: o.phone }) }).catch(() => {});
-    window.open(waTo(o.contact, `BATAL ORDER ${o.id}\nHi ${CONTACTS[o.contact][0]}, saya nak batalkan order ${o.id}. Maaf ya, terima kasih.${o.name ? `\nNama: ${o.name}` : ""}`), "_blank", "noopener");
+    window.open(waTo(o.contact, rcpt([`☕ *AMBER COFFEE*`, `❌ *BATAL ORDER*`], [`No. order: *${o.id}*`, `Dihantar: ${when(o.ts)}`, `Cawangan: UiTM ${BR[o.branch][0]}`], [`👤 *PELANGGAN*`, o.name ? `Nama: ${o.name}` : "", o.phone ? `Telefon: ${o.phone}` : ""], [`Hi ${CONTACTS[o.contact][0]}, saya nak batalkan order ni. Maaf ya, terima kasih.`])), "_blank", "noopener");
     toast("Order dibatalkan. Hantar mesej dalam WhatsApp supaya staf tahu.");
   };
   const editOrder = (id) => { // load the old order into the cart; sending again replaces it
@@ -1181,7 +1190,11 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   let rcId = "";
   const rcText = (o) => {
     const n = sumOf(o.cart);
-    return [`Amber Coffee · Resit ${o.id}`, when(o.ts), "", ...Object.keys(o.cart).map(k => { const [i, f, sw, ic] = parse(k); return `${o.cart[k]}x ${label(i, f, sw, ic)}`; }), "", `Jumlah: ${n} cawan`, ...promoLines(o.cart, o.cute, o.code), whereOf(o), `Masa: ${o.time}`, `Bayaran: ${o.pay}`, ...(o.name ? [`Nama: ${o.name}`] : [])].join("\n");
+    const fr = freeOfCart(o.cart);
+    return rcpt([`☕ *AMBER COFFEE*`, `_Resit ${o.id} · ${when(o.ts)}_`, o.pre ? "⏰ *PRA-ORDER*" : ""],
+      [`🧾 *PESANAN*`, ...itemLines(o.cart), "", `*Jumlah: ${n} cawan*`, fr.n ? `🎁 Percuma: ${freeTxt(fr)}` : "", o.code ? `🏷️ Kod 10%: ${o.code}` : ""],
+      [`📍 *${o.mode ? "HANTAR" : "AMBIL SENDIRI"}*`, `Cawangan: UiTM ${BR[o.branch][0]}`, o.mode ? `Hantar ke: ${o.college}, ${o.addr}` : "", `Masa: ${o.time}`],
+      [`💳 *BAYARAN*`, o.pay], [`👤 *PELANGGAN*`, o.name ? `Nama: ${o.name}` : "", o.phone ? `Telefon: ${o.phone}` : ""]);
   };
   const openReceipt = (id, sent) => {
     const o = findO(id); if (!o) return; rcId = id;
@@ -1217,14 +1230,20 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const bTot = () => Object.values(bq).reduce((a, b) => a + b, 0);
   const bDateTxt = () => { const v = $("bDate").value; if (!v) return ""; const d = new Date(v + "T00:00"); const [h, mm] = ($("bTime").value || "17:00").split(":").map(Number); return `${DAYS[d.getDay()]}, ${d.getDate()} ${MONS[d.getMonth()]} ${d.getFullYear()} · ${fmt(h * 60 + mm)}`; };
   const bMsg = (big) => {
-    const lines = BROWS.map(([i, f], r) => bq[r] ? `- ${bq[r]}x ${label(i, f)}` : "").filter(Boolean);
-    return `Hi Amber Coffee! Saya nak ORDER PUKAL / EVENT${big ? " (order besar, untuk owner)" : ""}:\n${lines.join("\n")}\n\nJumlah: ${bTot()} cawan\nTarikh: ${bDateTxt()}\nCawangan: UiTM ${BR[S.branch][0]}\n` +
-      ($("bWhere").value.trim() ? `Hantar ke: ${$("bWhere").value.trim()}` : "Ambil sendiri") + ($("bNote").value.trim() ? `\nNota: ${$("bNote").value.trim()}` : "") +
-      `\nNama: ${$("bName").value.trim()}\nNo. telefon: ${$("bPhone").value.trim()}\n\nMohon sahkan harga dan masa. (Order pukal dari app Amber)`;
+    const lines = BROWS.map(([i, f], r) => bq[r] ? `• ${bq[r]}x ${label(i, f)}` : "").filter(Boolean), v = (id) => $(id).value.trim();
+    const d = $("bDate").value ? new Date($("bDate").value + "T00:00") : null, [h, mm] = ($("bTime").value || "17:00").split(":").map(Number);
+    return rcpt(
+      [`☕ *AMBER COFFEE*`, `_Order pukal / event${big ? " · order besar, untuk owner" : ""}_`],
+      [`🎉 *EVENT*`, `Event: ${v("bEvent") || "-"}`, d ? `Tarikh: ${DAYS[d.getDay()]}, ${d.getDate()} ${MONS[d.getMonth()]} ${d.getFullYear()}` : "", `Masa: ${fmt(h * 60 + mm)}`],
+      [`🧾 *PESANAN*`, ...lines, "", `*Jumlah: ${bTot()} cawan*`, v("bNote") ? `Nota: _${v("bNote")}_` : ""],
+      [`📍 *${v("bWhere") ? "HANTAR" : "AMBIL SENDIRI"}*`, `Cawangan: UiTM ${BR[S.branch][0]}`, v("bWhere") ? `Hantar ke: ${v("bWhere")}` : ""],
+      [`👤 *PELANGGAN*`, `Nama: ${v("bName")}`, `Telefon: ${v("bPhone")}`],
+      [`Mohon sahkan harga dan masa. Terima kasih!`, `_Dihantar dari app Amber Coffee_`]
+    );
   };
   const bDraw = () => {
     fixContact(); const n = bTot(), big = n >= BULK_BIG, ci = big ? OWNER : S.contact;
-    const miss = n < BULK_MIN ? `Pilih sekurang-kurangnya ${BULK_MIN} cawan (sekarang ${n}).` : !$("bDate").value ? "Pilih tarikh event." : !$("bName").value.trim() ? "Isi nama anda." : $("bPhone").value.replace(/\D/g, "").length < 9 ? "Isi nombor telefon anda." : "";
+    const miss = n < BULK_MIN ? `Pilih sekurang-kurangnya ${BULK_MIN} cawan (sekarang ${n}).` : !$("bEvent").value.trim() ? "Isi nama event." : !$("bDate").value ? "Pilih tarikh event." : !$("bName").value.trim() ? "Isi nama anda." : $("bPhone").value.replace(/\D/g, "").length < 9 ? "Isi nombor telefon anda." : "";
     $("bInfo").textContent = `${n} cawan. ` + (big ? `Order besar: terus kepada owner, ${CONTACTS[OWNER][0]} (${CONTACTS[OWNER][2]}).` : `Dihantar kepada ${CONTACTS[ci][0]} (${CONTACTS[ci][2]}), UiTM ${BR[S.branch][0]}.`) + (miss ? ` ${miss}` : " Harga dan masa disahkan dalam WhatsApp.");
     const b = $("bSend"); b.setAttribute("aria-disabled", miss ? "true" : "false"); b.textContent = big ? `WhatsApp owner (${CONTACTS[OWNER][0]})` : "Hantar ke WhatsApp";
     if (miss) { b.href = "#"; b.removeAttribute("target"); } else { b.href = waTo(ci, bMsg(big)); b.target = "_blank"; b.rel = "noopener"; }
@@ -1237,10 +1256,10 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     bDraw(); openSheet($("bv"));
   };
   $("bList").addEventListener("input", (e) => { const x = e.target.closest("input[data-r]"); if (!x) return; bq[x.dataset.r] = Math.max(0, Math.min(500, Math.floor(+x.value || 0))); bDraw(); });
-  ["bDate", "bTime", "bWhere", "bNote", "bName", "bPhone"].forEach(id => $(id).addEventListener("input", bDraw));
+  ["bDate", "bTime", "bWhere", "bEvent", "bNote", "bName", "bPhone"].forEach(id => $(id).addEventListener("input", bDraw));
   $("bSend").addEventListener("click", (e) => { if (e.currentTarget.getAttribute("aria-disabled") === "true") { e.preventDefault(); toast($("bInfo").textContent.split(". ").slice(-1)[0] || "Lengkapkan maklumat dulu"); return; }
     if (ODOO_API) { // bulk orders are also recorded in Odoo (as a quotation); price and time are still confirmed in WhatsApp
-      const body = { id: newId().replace("AMB", "PKL"), bulk: true, event: bDateTxt(), note: $("bNote").value.trim(), branch: S.branch, mode: $("bWhere").value.trim() ? 1 : 0, where: $("bWhere").value.trim(), time: bDateTxt(), pay: "", name: $("bName").value.trim(), phone: $("bPhone").value.trim(),
+      const body = { id: newId().replace("AMB", "PKL"), bulk: true, event: `${$("bEvent").value.trim()} · ${bDateTxt()}`, note: $("bNote").value.trim(), branch: S.branch, mode: $("bWhere").value.trim() ? 1 : 0, where: $("bWhere").value.trim(), time: bDateTxt(), pay: "", name: $("bName").value.trim(), phone: $("bPhone").value.trim(),
         items: BROWS.map(([i, f], r) => bq[r] ? { name: MENU[i][1], flavour: f, qty: bq[r] } : null).filter(Boolean) };
       fetch(`${ODOO_API}/order`, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => {});
     }
