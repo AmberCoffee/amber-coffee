@@ -499,6 +499,8 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
           <a class="big" id="sendBtn" href="#bakul" aria-disabled="true">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.3 0 .5l-.3.5-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3Z"/></svg>
             <span id="sendTxt2">Hantar order ke WhatsApp</span></a>
+          <p class="sub" id="shareHint" hidden style="text-align:center;margin:0;font-size:13px"></p>
+          <a class="pill" id="sendTxt" hidden href="#bakul" target="_blank" rel="noopener" style="justify-self:center">Tak jumpa nombor staf? Hantar mesej terus ke chat staf</a>
           <p class="warn" id="warn"></p>
           <button class="big ghost" type="button" id="copyBtn">Salin mesej order</button>
           <p class="sub" style="text-align:center;margin:0;font-size:13px">WhatsApp akan terbuka dengan mesej order. Tekan butang hantar dalam WhatsApp, dan kami akan balas untuk sahkan. Bayar dulu, baru air dibuat. Resit disimpan dalam tab Order.</p>
@@ -892,7 +894,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     const agg = {}; pick.forEach(x => { agg[x[1]] = (agg[x[1]] || 0) + 1; });
     return { n, items: Object.entries(agg), known: true };
   };
-  const freeTxt = (fr) => fr.known ? fr.items.map(([l, q]) => `${q}x ${l}`).join(", ") : `${fr.n} air paling murah dalam order`;
+  const freeTxt = (fr) => fr.known ? fr.items.map(([l, q]) => `${q}x ${l}`).join(", ") : `${fr.n} air`;
   const freePop = (fr) => {
     $("fpT").textContent = fr.n > 1 ? `Tahniah! ${fr.n} air percuma` : "Tahniah! 1 air percuma";
     $("fpD").innerHTML = fr.known ? `Air percuma anda: <b>${esc(freeTxt(fr))}</b>` : `Air percuma ialah <b>air paling murah</b> dalam order anda.`;
@@ -1053,7 +1055,9 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     $("warn").textContent = missing;
     const btn = $("sendBtn");
     btn.setAttribute("aria-disabled", missing ? "true" : "false");
-    $("sendTxt2") && ($("sendTxt2").textContent = S.pay === "Online" ? "Bayar online, kemudian hantar order" : "Hantar order ke WhatsApp");
+    const sh = S.pay === "QR" && !missing && canShareProof(), cc = CONTACTS[S.contact];
+    $("sendTxt2").textContent = S.pay === "Online" ? "Bayar online, kemudian hantar order" : sh ? "Hantar order + screenshot ke WhatsApp" : "Hantar order ke WhatsApp";
+    $("shareHint").hidden = $("sendTxt").hidden = !sh; if (sh) $("shareHint").textContent = `Pilih WhatsApp, kemudian pilih ${cc[0]} (${cc[2]}). Simpan nombor ni dalam telefon supaya senang cari.`;
     btn.href = missing || S.pay === "Online" ? "#bakul" : `https://wa.me/${CONTACTS[S.contact][1]}?text=${encodeURIComponent(msg())}`;
     if (missing || S.pay === "Online") btn.removeAttribute("target"); else { btn.target = "_blank"; btn.rel = "noopener"; }
     $("msg").textContent = msg();
@@ -1136,17 +1140,37 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
       confetti(); sfx.yay(); drawGrid(); refresh(); openReceipt(o.id, true);
     } catch { toast("Tak dapat semak bayaran sekarang. Buka semula app sekejap lagi."); }
   };
-  $("sendBtn").addEventListener("click", (e) => {
+  // QR order with a screenshot: on phones that can, send the screenshot and the order text together in one share
+  const proofShareFile = () => proofFile ? new File([proofFile], `bayaran-${S.pid || "amber"}.${(proofFile.type.split("/")[1] || "jpg")}`, { type: proofFile.type || "image/jpeg" }) : null;
+  const canShareProof = () => { try { const f = proofShareFile(); return !!(f && navigator.canShare && navigator.canShare({ files: [f], text: "x" })); } catch { return false; } };
+  $("sendBtn").addEventListener("click", async (e) => {
     if (e.currentTarget.getAttribute("aria-disabled") === "true") { e.preventDefault(); toast($("warn").textContent); return; }
     if (S.pay === "Online") { e.preventDefault(); payOnline(); return; }
+    if (S.pay === "QR" && canShareProof()) {
+      e.preventDefault();
+      const c = CONTACTS[S.contact], text = msg();
+      copyText(text); // a copy of the text, in case the app drops it
+      try { await navigator.share({ files: [proofShareFile()], text }); sharedNow = true; }
+      catch (err) { if (err && err.name === "AbortError") { toast(`Tak jadi hantar. Pilih WhatsApp, kemudian ${c[0]} (${c[2]}).`); return; } location.href = `https://wa.me/${c[1]}?text=${encodeURIComponent(text)}`; }
+      sentOrder(); return;
+    }
+    sentOrder();
+  });
+  $("sendTxt").addEventListener("click", (e) => { // fallback: text straight into the staff chat, screenshot after
+    if ($("sendBtn").getAttribute("aria-disabled") === "true") { e.preventDefault(); toast($("warn").textContent); return; }
+    e.currentTarget.href = `https://wa.me/${CONTACTS[S.contact][1]}?text=${encodeURIComponent(msg())}`; sentOrder();
+  });
+  let sharedNow = false;
+  const sentOrder = () => {
     const o = { id: S.pid || newId(), ts: Date.now(), cart: { ...S.cart }, branch: S.branch, mode: S.mode, college: S.college, addr: S.addr, time: timeTxt(), pay: S.pay, name: S.name.trim(), phone: S.phone.trim(), contact: S.contact, cute: S.cute, code: codeOn() ? S.reward.code : "", pre: !openNow(), paid: S.pay === "QR" && !!proofThumb, proof: S.pay === "QR" ? proofThumb : "", amount: (totalOf(S.cart, codeOn()) || {}).total ?? null, done: false };
-    lastProof = S.pay === "QR" ? proofFile : null; proofFile = null; proofThumb = ""; $("proofIn").value = ""; drawProof();
+    o.shared = sharedNow;
+    lastProof = S.pay === "QR" && !sharedNow ? proofFile : null; sharedNow = false; proofFile = null; proofThumb = ""; $("proofIn").value = ""; drawProof();
     if (o.code) S.reward.used = true;
     S.history = [o, ...S.history.filter(h => h.id !== o.id)].slice(0, 30); S.edit = "";
     S.last = { ...S.cart }; S.cart = {}; S.pid = ""; S.cute = false; S.useCode = false; save();
     confetti(); sfx.yay();
     setTimeout(() => { drawGrid(); refresh(); openReceipt(o.id, true); }, 500);
-  });
+  };
   $("copyBtn").addEventListener("click", async () => {
     const ok = await copyText(msg());
     if (ok) { toast("Mesej order disalin. Tampal dalam WhatsApp."); $("copyBtn").textContent = "Disalin!"; setTimeout(() => { $("copyBtn").textContent = "Salin mesej order"; }, 1800); }
@@ -1218,7 +1242,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
       <h2>${onl ? "Bayaran berjaya!" : "Order dihantar!"}</h2><div class="no">${esc(o.id)}</div><p>Ke WhatsApp ${esc(c[0])} (${c[2]}), UiTM ${BR[o.branch][0]}</p>
       ${o.pre ? `<p class="pre" style="margin-top:10px">Ini pra-order. Kedai tutup sekarang, jadi kami proses order anda bila kedai buka (${nextOpen()}).</p>` : ""}
       <div class="next"><div><b>1</b><span>${onl ? `Tekan <strong>Hantar order ke WhatsApp</strong> di bawah, kemudian tekan hantar dalam WhatsApp.` : `Pastikan anda tekan <strong>hantar</strong> dalam WhatsApp.`} ${esc(c[0])} akan balas untuk sahkan${o.mode ? " dan beritahu caj hantar (RM1 atau RM2)" : ""}.</span></div>
-      <div><b>2</b><span>${onl ? `Bayaran ${typeof o.amount === "number" ? rm(o.amount) : ""} dah diterima${o.payRef ? ` (rujukan ${esc(o.payRef)})` : ""}. Tak perlu hantar screenshot.` : o.pay === "QR" ? `<strong>Lampirkan screenshot bayaran</strong> dalam chat WhatsApp yang sama, supaya staf boleh semak.${navigator.canShare ? " Tekan butang di bawah untuk kongsi terus." : ""}` : `<strong>Bayar dulu.</strong> ${o.mode ? "Bayar tunai ikut arahan staf dalam WhatsApp." : "Bayar tunai di kaunter."} Sebelum bayar, order dikira pending.`}</span></div>
+      <div><b>2</b><span>${onl ? `Bayaran ${typeof o.amount === "number" ? rm(o.amount) : ""} dah diterima${o.payRef ? ` (rujukan ${esc(o.payRef)})` : ""}. Tak perlu hantar screenshot.` : o.pay === "QR" && o.shared ? "Screenshot bayaran dah dihantar bersama order. Staf akan semak." : o.pay === "QR" ? `<strong>Lampirkan screenshot bayaran</strong> dalam chat WhatsApp yang sama, supaya staf boleh semak.${navigator.canShare ? " Tekan butang di bawah untuk kongsi terus." : ""}` : `<strong>Bayar dulu.</strong> ${o.mode ? "Bayar tunai ikut arahan staf dalam WhatsApp." : "Bayar tunai di kaunter."} Sebelum bayar, order dikira pending.`}</span></div>
       <div><b>3</b><span>Lepas bayaran diterima, air siap dalam ${PREP} (lebih lama masa sibuk atau hujan).</span></div>
       <div><b>4</b><span>${o.mode ? "Air dihantar ke bilik anda." : `Ambil air di kaunter UiTM ${BR[o.branch][0]}, tunjuk resit ni.`} Lepas tu tekan "Dah dapat air" dalam tab Order.</span></div></div>
       <p style="font-size:12.5px;margin-top:8px">${o.paid ? `Nak tukar atau batal? WhatsApp ${esc(c[0])} terus.` : "Nak tukar atau batal? Boleh sebelum bayar, dalam tab Order."}</p>
