@@ -375,22 +375,15 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
           <span class="cta"><span>Pilih air</span></span>
           <span class="cups"><img src="img/mocha.webp" alt=""><img src="img/honey-matcha-latte.webp" alt=""><img src="img/chocolate.webp" alt=""><img src="img/signature-amber-latte.webp" alt=""></span>
         </button>
-        <button class="promo p2" type="button" id="promo2">
-          <span class="ten">10%</span>
-          <h3 style="font-size:20px;margin-top:4px">Buat muka comel, dapat diskaun</h3>
-          <p>Tunjuk muka paling comel masa ambil air.</p>
-          <span class="cta"><span>Tuntut</span></span>
-          <svg class="face" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="62" r="50" fill="#fcf8f2" stroke="#68463e" stroke-width="4"/><ellipse class="eye" cx="42" cy="56" rx="6" ry="8" fill="#1b120d"/><ellipse class="eye" cx="78" cy="56" rx="6" ry="8" fill="#1b120d"/><circle cx="44" cy="53" r="2" fill="#fff"/><circle cx="80" cy="53" r="2" fill="#fff"/><ellipse cx="30" cy="74" rx="9" ry="6" fill="#d64614" opacity=".45"/><ellipse cx="90" cy="74" rx="9" ry="6" fill="#d64614" opacity=".45"/><path d="M50 74q5 6 10 0q5 6 10 0" fill="none" stroke="#1b120d" stroke-width="3.5" stroke-linecap="round"/></svg>
-        </button>
         <button class="promo p3" type="button" id="promo3">
           <span class="ten" style="color:#fff">10%</span>
           <h3 style="font-size:20px;margin-top:4px">Main Tangkap Madu</h3>
-          <p>Tangkap 20 titis madu dalam 30 saat, menang kod diskaun.</p>
+          <p>Tangkap 25 titis madu dalam 30 saat. Susah, tapi boleh!</p>
           <span class="cta"><span>Main sekarang</span></span>
           <svg class="jar" viewBox="0 0 100 100" aria-hidden="true"><path class="dr" d="M50 6c6 9 9 14 9 18a9 9 0 0 1-18 0c0-4 3-9 9-18Z" fill="#fff"/><path class="dr b" d="M30 14c4 6 6 9 6 12a6 6 0 0 1-12 0c0-3 2-6 6-12Z" fill="#fde3a7"/><path d="M22 52h56l-6 40a6 6 0 0 1-6 5H34a6 6 0 0 1-6-5Z" fill="#fff"/><path d="M27 66h46l-4 26a4 4 0 0 1-4 3H35a4 4 0 0 1-4-3Z" fill="#f2a516"/><rect x="18" y="45" width="64" height="9" rx="4.5" fill="#fff"/></svg>
         </button>
       </div>
-      <div class="dots" id="pdots"><i class="on"></i><i></i><i></i></div>
+      <div class="dots" id="pdots"><i class="on"></i><i></i></div>
 
       <div class="sec"><h2>Paling laku</h2><small>Pilihan ramai</small></div>
       <div class="rail" id="best"></div>
@@ -415,11 +408,6 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
         <div class="deal"><b id="dealT"></b><p id="dealS"></p><div class="bar" id="dealBar"></div></div>
         <div class="code" id="codeT" role="switch" aria-checked="false" tabindex="0" hidden><div><b id="codeV"></b>Kod diskaun 10% dari game Tangkap Madu. Sekali guna.</div><span class="sw"></span></div>
         <button class="gamecard" type="button" id="gameCard" hidden><span><b>Nak diskaun 10%?</b>Main Tangkap Madu, 30 saat je.</span><em>Main</em></button>
-        <div class="cute" id="cute" role="switch" aria-checked="false" tabindex="0">
-          <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="#fcf8f2"/><path d="M34 56q8-8 16 0M70 56q8-8 16 0" fill="none" stroke="#1b120d" stroke-width="5" stroke-linecap="round"/><ellipse cx="30" cy="74" rx="10" ry="7" fill="#d64614" opacity=".45"/><ellipse cx="90" cy="74" rx="10" ry="7" fill="#d64614" opacity=".45"/><path d="M48 74q12 14 24 0" fill="none" stroke="#1b120d" stroke-width="4" stroke-linecap="round"/></svg>
-          <div><b>Diskaun muka comel 10%</b>Tunjuk muka comel kepada staf atau rider masa ambil air.</div>
-          <span class="sw"></span>
-        </div>
         <div class="step">
           <h3><i>1</i>Nak ambil atau kami hantar?</h3>
           <div class="seg fill" id="mode"><button class="chip" type="button" data-m="0">Ambil sendiri</button><button class="chip" type="button" data-m="1">Hantar ke kolej</button></div>
@@ -589,7 +577,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   // so the next person who opens the app never finds someone else's drinks. Name/room stay on this phone for speed.
   const CKEY = "amberCart1", CART_TTL = 30 * 60 * 1000;
   S.cart = {}; S.pid = ""; S.cute = false; S.useCode = false;
-  try { const c = JSON.parse(sessionStorage.getItem(CKEY) || "null"); if (c && Date.now() - c.at < CART_TTL) { S.cart = c.cart || {}; S.pid = c.pid || ""; S.cute = !!c.cute; S.useCode = !!c.useCode; } } catch {}
+  try { const c = JSON.parse(sessionStorage.getItem(CKEY) || "null"); if (c && Date.now() - c.at < CART_TTL) { S.cart = c.cart || {}; S.pid = c.pid || ""; S.cute = false; S.useCode = !!c.useCode; } } catch {}
   const save = () => {
     try { const { cart, pid, cute, useCode, ...keep } = S; localStorage.setItem(KEY, JSON.stringify(keep)); } catch {}
     try { sessionStorage.setItem(CKEY, JSON.stringify({ cart: S.cart, pid: S.pid, cute: S.cute, useCode: S.useCode, at: Date.now() })); } catch {}
@@ -738,7 +726,6 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const promos = $("promos");
   promos.addEventListener("scroll", () => { const i = Math.round(promos.scrollLeft / (promos.firstElementChild.offsetWidth + 12)); [...$("pdots").children].forEach((d, j) => d.classList.toggle("on", j === i)); }, { passive: true });
   $("promo1").addEventListener("click", () => $("menuTop").scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" }));
-  $("promo2").addEventListener("click", () => { S.cute = true; save(); refresh(); buzz(); toast("Diskaun muka comel ditambah. Senyum lebar tau!"); });
 
   // ---- best sellers ----
   $("best").innerHTML = BEST.map((i, r) => `<button class="best" type="button" data-i="${i}"><span class="rk">#${r + 1}</span><div class="ph"><img src="img/${MENU[i][0]}.webp" alt="" loading="lazy"></div><b>${esc(MENU[i][1])}</b></button>`).join("");
@@ -883,7 +870,6 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     $("empty").hidden = !!n; $("full").hidden = !n;
     $("cartSub").textContent = n ? `${n} cawan · UiTM ${BR[S.branch][0]}` : "";
     drawItems(); drawDeal(n);
-    $("cute").setAttribute("aria-checked", S.cute);
     const hasCode = !!(S.reward && !S.reward.used);
     $("codeT").hidden = !hasCode; $("gameCard").hidden = hasCode;
     if (hasCode) { $("codeV").textContent = S.reward.code; $("codeT").setAttribute("aria-checked", codeOn()); }
@@ -919,9 +905,6 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   $("notme").addEventListener("click", () => {
     S.name = S.phone = S.addr = ""; nameEl.value = phoneEl.value = addr.value = ""; S.last = null; save(); refresh(); nameEl.focus(); toast("Maklumat dikosongkan");
   });
-  const toggleCute = () => { S.cute = !S.cute; if (S.cute && codeOn()) { S.useCode = false; toast("Satu diskaun 10% sahaja setiap order"); } save(); refresh(); buzz(); (S.cute ? sfx.up : sfx.down)(); if (S.cute) toast("Okay! Jangan lupa senyum comel tau"); };
-  $("cute").addEventListener("click", toggleCute);
-  $("cute").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleCute(); } });
   $("mode").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; S.mode = +b.dataset.m; save(); refresh(); });
   $("pay").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; S.pay = b.dataset.p; save(); refresh(); });
   $("contact").innerHTML = CONTACTS.map(([n, , s], i) => `<button class="chip" type="button" data-c="${i}">${n} · ${s}</button>`).join("");
@@ -1038,10 +1021,10 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   $("snd").addEventListener("click", () => { S.mute = !S.mute; save(); drawSnd(); if (!S.mute) sfx.up(); else try { speechSynthesis.cancel(); } catch {} toast(S.mute ? "Bunyi dimatikan" : "Bunyi dihidupkan"); });
   // ---- game: Tangkap Madu (catch honey drops with the cup, avoid bees) ----
   const G = { on: false, score: 0, t: 30, items: [], fx: [], cx: 0, tx: 0, last: 0, spawn: 0, el: 0, shake: 0 };
-  const gc = $("gc"), gx = gc.getContext("2d"), TARGET = 20, DUR = 30;
+  const gc = $("gc"), gx = gc.getContext("2d"), TARGET = 25, DUR = 30;
   let GW = 0, GH = 0;
   const gSize = () => { const r = gc.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); GW = r.width; GH = r.height; gc.width = GW * d; gc.height = GH * d; gx.setTransform(d, 0, 0, d, 0, 0); };
-  const cupY = () => GH - 150, CW = 86;
+  const cupY = () => GH - 150, CW = 76;
   const dropPath = (x, y, r) => { gx.beginPath(); gx.moveTo(x, y - r * 1.6); gx.bezierCurveTo(x + r * .2, y - r, x + r, y - r * .3, x + r, y + r * .2); gx.arc(x, y + r * .2, r, 0, Math.PI); gx.bezierCurveTo(x - r, y - r * .3, x - r * .2, y - r, x, y - r * 1.6); gx.closePath(); };
   const drawBee = (x, y, a) => {
     gx.save(); gx.translate(x, y); gx.rotate(Math.sin(a * 8) * .15);
@@ -1078,11 +1061,11 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const gLoop = (now) => {
     if (!G.on) return;
     const dt = Math.min(.05, (now - G.last) / 1000 || 0); G.last = now; G.el += dt; G.t -= dt; G.shake = Math.max(0, G.shake - dt * 3);
-    const speed = 190 + G.el * 9;
+    const speed = 215 + G.el * 11;
     G.spawn -= dt;
     if (G.spawn <= 0) {
-      G.spawn = Math.max(.32, .62 - G.el * .012);
-      const r = Math.random(), k = r < .08 ? "g" : r < .08 + Math.min(.32, .14 + G.el * .006) ? "b" : "d";
+      G.spawn = Math.max(.3, .58 - G.el * .012);
+      const r = Math.random(), k = r < .06 ? "g" : r < .06 + Math.min(.38, .18 + G.el * .008) ? "b" : "d";
       G.items.push({ k, x: 24 + Math.random() * (GW - 48), y: 70, v: speed * (k === "b" ? 1.1 : k === "g" ? 1.25 : 1) * (.85 + Math.random() * .3) });
     }
     G.cx += (G.tx - G.cx) * Math.min(1, dt * 16);
@@ -1091,7 +1074,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
       it.y += it.v * dt;
       if (!it.hit && it.y > cy && it.y < cy + 26 && Math.abs(it.x - G.cx) < CW / 2 + 4) {
         it.hit = true;
-        if (it.k === "b") { G.score = Math.max(0, G.score - 2); G.shake = 1; sfx.down(); buzz(); G.fx.push({ t: "-2 aduh!", x: G.cx, y: cy - 10, l: 1, c: "#1b120d", s: 22 }); }
+        if (it.k === "b") { G.score = Math.max(0, G.score - 3); G.shake = 1; sfx.down(); buzz(); G.fx.push({ t: "-3 aduh!", x: G.cx, y: cy - 10, l: 1, c: "#1b120d", s: 22 }); }
         else { const p = it.k === "g" ? 3 : 1; G.score += p; (p > 1 ? sfx.yay : sfx.up)(); G.fx.push({ t: p > 1 ? "+3 emas!" : "+1", x: G.cx, y: cy - 10, l: 1, c: "#fff", s: p > 1 ? 26 : 22 }); }
         gHud();
       }
@@ -1106,7 +1089,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const ico = (k) => k === "d" ? `<svg viewBox="0 0 30 30"><path d="M15 3c5 7 8 11 8 15a8 8 0 0 1-16 0c0-4 3-8 8-15Z" fill="#f2a516"/></svg>` : k === "g" ? `<svg viewBox="0 0 30 30"><path d="M15 3c5 7 8 11 8 15a8 8 0 0 1-16 0c0-4 3-8 8-15Z" fill="#ffd23f" stroke="#d64614" stroke-width="2"/></svg>` : `<svg viewBox="0 0 30 30"><ellipse cx="15" cy="17" rx="10" ry="8" fill="#ffd23f"/><rect x="11" y="9" width="3" height="16" fill="#1b120d"/><rect x="17" y="9" width="3" height="16" fill="#1b120d"/><ellipse cx="11" cy="8" rx="5" ry="4" fill="#cfe9f5"/><ellipse cx="19" cy="8" rx="5" ry="4" fill="#cfe9f5"/></svg>`;
   const gPanel = (html) => { $("gCard").innerHTML = html; $("gPanel").hidden = false; };
   const gIntro = () => gPanel(`<h2>Tangkap Madu</h2><p>Gerakkan cawan dengan jari. Tangkap ${TARGET} titis dalam ${DUR} saat untuk menang diskaun 10%!</p>
-    <div class="rules"><div>${ico("d")}Titis madu: +1</div><div>${ico("g")}Titis emas: +3</div><div>${ico("b")}Lebah: -2, elak!</div></div>
+    <div class="rules"><div>${ico("d")}Titis madu: +1</div><div>${ico("g")}Titis emas: +3</div><div>${ico("b")}Lebah: -3, elak!</div></div>
     <button class="big" type="button" data-g="start">Mula main</button>${S.best ? `<p class="hs">Skor terbaik anda: ${S.best}</p>` : ""}`);
   const gOpen = () => { $("game").hidden = false; document.body.style.overflow = "hidden"; gSize(); G.cx = G.tx = GW / 2; G.items = []; G.fx = []; G.score = 0; G.t = DUR; G.el = 0; gHud(); gDraw(); gIntro(); };
   const gClose = () => { G.on = false; $("game").hidden = true; document.body.style.overflow = ""; refresh(); };
@@ -1132,7 +1115,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   addEventListener("resize", () => { if (!$("game").hidden) { gSize(); if (!G.on) gDraw(); } });
   $("promo3").addEventListener("click", gOpen);
   $("gameCard").addEventListener("click", gOpen);
-  const toggleCode = () => { S.useCode = !codeOn(); if (S.useCode && S.cute) { S.cute = false; toast("Satu diskaun 10% sahaja setiap order"); } save(); refresh(); (S.useCode ? sfx.up : sfx.down)(); };
+  const toggleCode = () => { S.useCode = !codeOn(); save(); refresh(); (S.useCode ? sfx.up : sfx.down)(); };
   $("codeT").addEventListener("click", toggleCode);
   $("codeT").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleCode(); } });
 
