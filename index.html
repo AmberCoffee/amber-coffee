@@ -393,7 +393,7 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
     <div class="links">
       <a href="#menu">Menu</a><a href="#cawangan">Cawangan</a><a href="#waktu">Waktu buka</a><a href="https://www.instagram.com/ambercoffee_/" target="_blank" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@ambercoffee__" target="_blank" rel="noopener">TikTok</a>
     </div>
-    <div class="links">WhatsApp: <a href="https://wa.me/60108786996" target="_blank" rel="noopener">Akmal 010-878 6996</a><a href="https://wa.me/60196686140" target="_blank" rel="noopener">Amaan 019-668 6140</a><a href="https://wa.me/601110770435" target="_blank" rel="noopener">Amirul 011-1077 0435</a></div>
+    <div class="links">WhatsApp: <a href="https://wa.me/60108786996" target="_blank" rel="noopener">Akmal 010-878 6996</a><a href="https://wa.me/60196686140" target="_blank" rel="noopener">Amaan 019-668 6140</a><a href="https://wa.me/601110770435" target="_blank" rel="noopener">Amirul 011-1077 0435</a><a href="https://wa.me/60182585268" target="_blank" rel="noopener">Syazwan 018-258 5268 (Tapah)</a></div>
     <small>© <span id="yr"></span> Amber Coffee · UiTM Shah Alam · UiTM Tapah · UiTM Puncak Alam</small>
   </div>
 </footer>
@@ -492,7 +492,8 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   });
 
   // WhatsApp order builder. CONTACTS: name, number with country code (digits only), number as shown.
-  const CONTACTS = [["Akmal", "60108786996", "010-878 6996"], ["Amaan", "60196686140", "019-668 6140"], ["Amirul", "601110770435", "011-1077 0435"]];
+  // last item: branches the contact serves (index in BR; empty = all branches)
+  const CONTACTS = [["Akmal", "60108786996", "010-878 6996", []], ["Amaan", "60196686140", "019-668 6140", []], ["Amirul", "601110770435", "011-1077 0435", []], ["Syazwan", "60182585268", "018-258 5268", [1]]];
   let contact = 0, mode = 0, pay = "QR";
   // residential colleges per campus, same order as BR (Shah Alam list from hep.uitm.edu.my)
   const COLLEGES = [
@@ -512,7 +513,11 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   const olist = $("olist"), obranch = $("obranch"), oname = $("oname"), osend = $("osend");
   olist.innerHTML = MENU.map(([f, n], i) => `<div class="orow"><img src="img/${f}.webp" alt="" loading="lazy"><span>${n}</span><div class="qty"><button type="button" data-i="${i}" data-d="-1" aria-label="Kurang ${n}">−</button><output id="q${i}">0</output><button type="button" data-i="${i}" data-d="1" aria-label="Tambah ${n}">+</button></div></div>`).join("");
   const ocontact = $("ocontact");
-  ocontact.innerHTML = CONTACTS.map(([n, , show], i) => `<button type="button" class="pick" aria-pressed="${i === 0}" data-c="${i}">${n} · ${show}</button>`).join("");
+  const drawContacts = () => {
+    const ok = CONTACTS.map((c, i) => [c, i]).filter(([c]) => !c[3].length || c[3].includes(branch)).sort((a, z) => z[0][3].length - a[0][3].length);
+    if (!ok.some(([, i]) => i === contact) || ok[0][0][3].length) contact = ok[0][1];
+    ocontact.innerHTML = ok.map(([[n, , show, br], i]) => `<button type="button" class="pick" aria-pressed="${i === contact}" data-c="${i}">${n} · ${show}${br.length ? ` (UiTM ${BR[br[0]][0]})` : ""}</button>`).join("");
+  };
   ocontact.addEventListener("click", (e) => {
     const b = e.target.closest(".pick"); if (!b) return;
     contact = +b.dataset.c; [...ocontact.children].forEach(x => x.setAttribute("aria-pressed", x === b)); refresh();
@@ -541,7 +546,7 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   });
   obranch.addEventListener("click", (e) => {
     const b = e.target.closest(".pick"); if (!b) return;
-    branch = +b.dataset.b; [...obranch.children].forEach(x => x.setAttribute("aria-pressed", x === b)); fillColleges(); syncAddr(); refresh();
+    branch = +b.dataset.b; [...obranch.children].forEach(x => x.setAttribute("aria-pressed", x === b)); fillColleges(); syncAddr(); drawContacts(); refresh();
   });
   $("omode").addEventListener("click", (e) => {
     const b = e.target.closest(".pick"); if (!b) return;
@@ -550,7 +555,7 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   });
   ocollege.addEventListener("change", () => { syncAddr(); refresh(); });
   oaddr.addEventListener("input", refresh);
-  fillColleges(); syncAddr();
+  fillColleges(); syncAddr(); drawContacts();
   const otime = $("otime");
   const fillTimes = () => {
     const keep = otime.value, d = new Date().getDay(), last = (d === 0 || d === 6) ? 23 * 60 + 30 : 23 * 60, slots = [];

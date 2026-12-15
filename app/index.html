@@ -557,7 +557,10 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     ["Kolej Alpha", "Kolej Beta", "Kolej Gamma"],
     ["Kolej Angsana", "Kolej Baiduri", "Kolej Casuarina", "Kolej Dahlia", "Kolej Rafflesia", "Kolej Zamrud"]
   ];
-  const CONTACTS = [["Akmal", "60108786996", "010-878 6996"], ["Amaan", "60196686140", "019-668 6140"], ["Amirul", "601110770435", "011-1077 0435"]];
+  // WhatsApp contacts: name, number with country code, number as shown, branches they serve (index in BR; empty = all)
+  const CONTACTS = [["Akmal", "60108786996", "010-878 6996", []], ["Amaan", "60196686140", "019-668 6140", []], ["Amirul", "601110770435", "011-1077 0435", []], ["Syazwan", "60182585268", "018-258 5268", [1]]];
+  const contactsFor = (b) => CONTACTS.map((c, i) => [c, i]).filter(([c]) => !c[3].length || c[3].includes(b)).sort((a, z) => z[0][3].length - a[0][3].length);
+  const fixContact = () => { const ok = contactsFor(S.branch).map(([, i]) => i); const own = ok.find(i => CONTACTS[i][3].length); if (!ok.includes(S.contact) || (own !== undefined && S.branch !== S.contactBranch)) S.contact = own !== undefined ? own : ok[0]; S.contactBranch = S.branch; };
   // Payment QR: put the real QR image here (e.g. "img/qr.png") when it is ready. Empty = sample pattern marked CONTOH.
   const QR_IMAGE = "";
   const OPEN = 16 * 60 + 30;
@@ -570,7 +573,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
 
   // ---- saved state (this phone only) ----
   const KEY = "amberApp1";
-  let S = { branch: 0, mode: 0, college: "", addr: "", pay: "QR", name: "", phone: "", contact: 0, cart: {}, last: null, noInstall: false, cute: false, history: [], pid: "", mute: false, reward: null, best: 0 };
+  let S = { branch: 0, mode: 0, college: "", addr: "", pay: "QR", name: "", phone: "", contact: 0, contactBranch: -1, cart: {}, last: null, noInstall: false, cute: false, history: [], pid: "", mute: false, reward: null, best: 0 };
   try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch {}
   if (!Array.isArray(S.history)) S.history = [];
   // The cart belongs to one visit only: it lives in sessionStorage and is dropped after 30 minutes idle,
@@ -873,7 +876,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     const hasCode = !!(S.reward && !S.reward.used);
     $("codeT").hidden = !hasCode; $("gameCard").hidden = hasCode;
     if (hasCode) { $("codeV").textContent = S.reward.code; $("codeT").setAttribute("aria-checked", codeOn()); }
-    setSeg($("mode"), "m", S.mode); setSeg($("pay"), "p", S.pay); setSeg($("contact"), "c", S.contact);
+    drawContacts(); setSeg($("mode"), "m", S.mode); setSeg($("pay"), "p", S.pay); setSeg($("contact"), "c", S.contact);
     $("deliv").hidden = !S.mode;
     $("qrbox").hidden = S.pay !== "QR";
     $("timeLbl").textContent = S.mode ? "Masa nak kami hantar" : "Masa nak ambil";
@@ -907,7 +910,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   });
   $("mode").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; S.mode = +b.dataset.m; save(); refresh(); });
   $("pay").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; S.pay = b.dataset.p; save(); refresh(); });
-  $("contact").innerHTML = CONTACTS.map(([n, , s], i) => `<button class="chip" type="button" data-c="${i}">${n} · ${s}</button>`).join("");
+  const drawContacts = () => { fixContact(); $("contact").innerHTML = contactsFor(S.branch).map(([[n, , s, br], i]) => `<button class="chip" type="button" data-c="${i}">${n} · ${s}${br.length ? ` (UiTM ${BR[br[0]][0]})` : ""}</button>`).join(""); };
   $("contact").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; S.contact = +b.dataset.c; save(); refresh(); });
   college.addEventListener("change", () => { S.college = college.value; save(); refresh(); });
   addr.addEventListener("input", () => { S.addr = addr.value; save(); refresh(); });
@@ -993,7 +996,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   };
   const pin = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>`;
   $("branches").innerHTML = BR.map(([n, w, q]) => `<div class="br"><span class="pin">${pin}</span><div><b>UiTM ${n}</b><p>${w}</p><div class="links"><a class="pill o" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}" target="_blank" rel="noopener">Google Maps</a><a class="pill" href="https://waze.com/ul?q=${encodeURIComponent(q)}&navigate=yes" target="_blank" rel="noopener">Waze</a></div></div></div>`).join("");
-  $("contacts").innerHTML = CONTACTS.map(([n, num, s]) => `<a class="pill" href="https://wa.me/${num}" target="_blank" rel="noopener">${n} · ${s}</a>`).join("");
+  $("contacts").innerHTML = CONTACTS.map(([n, num, s, br]) => `<a class="pill" href="https://wa.me/${num}" target="_blank" rel="noopener">${n} · ${s}${br.length ? ` · UiTM ${BR[br[0]][0]}` : ""}</a>`).join("");
   $("yr").textContent = new Date().getFullYear();
 
   // ---- install to home screen ----
