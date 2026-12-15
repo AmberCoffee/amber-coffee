@@ -1016,7 +1016,17 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   });
   if (!standalone && !S.noInstall && ios) $("installCard").hidden = false;
   if (standalone) $("installBtn2").closest(".card").hidden = true;
-  if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch {} }
+  // updates: always ask for the newest page, check again whenever the app comes back to the screen,
+  // and reload once by itself when a new version has been installed
+  if ("serviceWorker" in navigator) {
+    try {
+      const had = !!navigator.serviceWorker.controller; let reloaded = false;
+      navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg => {
+        document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
+      }).catch(() => {});
+      navigator.serviceWorker.addEventListener("controllerchange", () => { if (had && !reloaded && !count()) { reloaded = true; location.reload(); } });
+    } catch {}
+  }
 
   $("snd").addEventListener("click", () => { S.mute = !S.mute; save(); drawSnd(); if (!S.mute) sfx.up(); else try { speechSynthesis.cancel(); } catch {} toast(S.mute ? "Bunyi dimatikan" : "Bunyi dihidupkan"); });
   // ---- game: Tangkap Madu (catch honey drops with the cup, avoid bees) ----
