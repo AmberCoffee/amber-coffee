@@ -1,0 +1,14 @@
+name = "amber-odoo"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+ODOO_URL = "https://GANTI.odoo.com"
+ODOO_DB = "GANTI"
+ODOO_LOGIN = ""
+ALLOWED_ORIGINS = "https://ambercoffee.github.io"
+BRANCH_TAGS = '{"0":"Shah Alam","1":"Tapah","2":"Puncak Alam"}'
+
+# The API key is NOT here. Add it as a secret:
+#   npx wrangler secret put ODOO_API_KEY
+# or in the Cloudflare dashboard: Settings > Variables and Secrets > Add > type "Secret".
