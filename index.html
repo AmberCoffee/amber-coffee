@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Amber Coffee</title>
-<meta name="claude:search" content="Website for Amber Coffee, a honey-based drinks café with three branches at UiTM campuses. Visitors browse real drink photos by coffee, matcha and chocolate, build a pickup order that opens in WhatsApp, pick a drink to watch honey pour into an animated cup, see live opening status and find each branch on Google Maps or Waze. Burnt orange and warm milk brand colours with a fox logo, floating drinks, dripping honey and a checkerboard pattern, like a modern café brand landing page.">
+<meta name="claude:search" content="Brand profile website for Amber Coffee, a honey-based drinks café brand with three branches at UiTM campuses. Visitors read the brand story and business model, browse drink photos, watch honey pour into an animated cup, see opening hours and branches, and open the ordering app by link or QR code. Burnt orange and warm milk colours with a fox logo, like a company profile or brand portfolio page.">
 <link rel="icon" href="img/logo-mark-o.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800;900&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -102,31 +102,48 @@ a:focus-visible,button:focus-visible,.gallery:focus-visible{outline:3px solid va
 .drink .tag{align-self:flex-start;font:700 12.5px Figtree,sans-serif;background:var(--org);color:#fff;border-radius:999px;padding:3px 10px;margin-bottom:8px}
 .drink[hidden]{display:none}
 .kopi{--bgc:#efe4d6}.matcha{--bgc:#eef0cf}.coklat{--bgc:#eadfdb}
-.order{background:var(--org);color:#fff;overflow:hidden}
-.order h2 span{color:var(--milk)}
-.order .lead{color:#fff;opacity:.92}
+.values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.values div{background:var(--milk);border-radius:20px;padding:16px}
+.values b{display:block;font:800 18px Figtree,sans-serif;color:var(--org)}
+.values span{font-size:14px;color:var(--soft)}
+.konsep{background:#fff}
+.khead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 64px;align-items:end;margin-bottom:40px}
+.khead h2{margin:0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-block:2px solid var(--ink)}
+.stats div{padding:22px 18px 20px;border-left:1px solid var(--line)}
+.stats div:first-child{border-left:0;padding-left:0}
+.stats b{display:block;font:900 clamp(52px,7vw,96px)/1 Figtree,sans-serif;letter-spacing:-.04em;color:var(--org);font-variant-numeric:tabular-nums}
+.stats span{font-weight:600;font-size:15px}
+.route{margin:48px 0 40px;position:relative}
+.route .line{position:absolute;left:12.5%;right:12.5%;top:21px;height:4px;background:repeating-linear-gradient(90deg,var(--org) 0 14px,transparent 14px 24px)}
+.token{z-index:3;position:absolute;top:50%;left:0;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:var(--paper);display:grid;place-items:center;box-shadow:0 0 0 4px var(--paper);animation:travel 7s cubic-bezier(.6,0,.4,1) infinite}
+.token img{width:40px}
+@keyframes travel{0%,8%{left:0}25%,33%{left:33.33%}50%,58%{left:66.66%}75%,92%{left:100%}100%{left:0}}
+.route ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;counter-reset:st;text-align:center}
+.route li{counter-increment:st;display:grid;gap:4px;justify-items:center;padding-top:66px;position:relative}
+.route li::before{content:counter(st);position:absolute;top:0;left:50%;margin-left:-23px;width:46px;height:46px;border-radius:50%;background:var(--org);color:#fff;font:800 18px/46px Figtree,sans-serif;z-index:0}
+.route li b{font:800 19px Figtree,sans-serif}
+.route li span{font-size:14.5px;color:var(--soft)}
+.pillars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.pillars article{background:var(--paper);border-radius:24px;padding:24px 22px}
+.pillars h3{font-size:21px;margin-bottom:8px}
+.pillars p{font-size:15px;color:var(--soft);margin:0}
+.appband{background:var(--org);color:#fff;overflow:hidden}
+.appband h2 span{color:var(--milk)}
+.appband .lead{color:#fff;opacity:.92}
 .omark{position:absolute;left:-120px;bottom:-120px;width:420px;opacity:.08;pointer-events:none}
-.order .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(32px,5vw,80px);align-items:start}
-.steps{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:14px}
-.steps li{display:flex;align-items:center;gap:14px;font-weight:600;font-size:17px}
-.steps b{flex:none;width:40px;height:40px;border-radius:50%;background:#fff;color:var(--org);display:grid;place-items:center;font:800 18px Figtree,sans-serif}
-.ocard{background:var(--paper);color:var(--ink);border-radius:32px;padding:clamp(22px,3vw,34px)}
-.ocard h3{font-size:26px;margin-bottom:10px}
-.olist{max-height:340px;overflow-y:auto;margin:0 -6px 6px;padding:0 6px}
-.orow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
-.orow img{width:44px;height:56px;object-fit:contain}
-.orow span{font-weight:600;font-size:15px;line-height:1.3}
-.qty{display:flex;align-items:center;gap:6px}
-.qty button{width:36px;height:36px;border-radius:50%;border:2px solid var(--ink);background:transparent;font:700 18px Figtree,sans-serif;cursor:pointer;color:var(--ink)}
-.qty button:hover{background:var(--ink);color:#fff}
-.qty output{min-width:22px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
-.olabel{display:block;font-weight:700;font-size:14.5px;margin:16px 0 8px}
-.ocard input{width:100%;font:16px Manrope,sans-serif;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:#fff;color:var(--ink)}
-.ocard input:focus,.ocard select:focus{outline:none;border-color:var(--org)}
-.ocard select{width:100%;font:16px Manrope,sans-serif;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:#fff;color:var(--ink);min-height:48px}
-.osum{margin:16px 0 14px;font-weight:700;color:var(--org)}
-.pill[aria-disabled=true]{opacity:.45;pointer-events:none}
-@media(max-width:900px){.order .wrap{grid-template-columns:minmax(0,1fr)}}
+.appband .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:clamp(32px,5vw,80px);align-items:center}
+.feats{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:12px}
+.feats li{display:flex;gap:12px;align-items:flex-start;font-weight:600;font-size:17px}
+.feats li::before{content:"";flex:none;width:22px;height:22px;margin-top:2px;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23d64614' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+.qrcard{background:var(--paper);color:var(--ink);border-radius:32px;padding:28px;display:grid;justify-items:center;text-align:center;gap:6px;max-width:360px;justify-self:center;width:100%;rotate:3deg;transition:rotate .4s}
+.qrcard:hover{rotate:0deg}
+.qrcard img{width:100%;max-width:260px;height:auto;margin-bottom:10px;image-rendering:pixelated}
+.qrcard b{font:800 20px Figtree,sans-serif}
+.qrcard span{font-size:14.5px;color:var(--soft)}
+@media(max-width:900px){.khead,.appband .wrap{grid-template-columns:minmax(0,1fr)}.stats,.pillars{grid-template-columns:repeat(2,minmax(0,1fr))}.stats div:nth-child(3){border-left:0;padding-left:0}.stats div:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+@media(max-width:600px){.values{grid-template-columns:minmax(0,1fr)}.route .line{left:23px;right:auto;top:0;bottom:0;width:4px;height:auto;background:repeating-linear-gradient(180deg,var(--org) 0 14px,transparent 14px 24px)}.token{left:50%!important;animation:travelV 7s cubic-bezier(.6,0,.4,1) infinite}.route ol{grid-template-columns:minmax(0,1fr);text-align:left;gap:22px}.route li{padding:0 0 0 66px;justify-items:start;min-height:46px;align-content:center}.route li::before{left:0;margin-left:0}.pillars{grid-template-columns:minmax(0,1fr)}}
+@keyframes travelV{0%,8%{top:23px}25%,33%{top:33%}50%,58%{top:66%}75%,92%{top:calc(100% - 23px)}100%{top:23px}}
 .gallery{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px max(5vw,16px) 18px;scroll-padding-inline:max(5vw,16px);scrollbar-width:thin;scrollbar-color:var(--org) transparent}
 .slot{flex:none;width:min(78vw,340px);aspect-ratio:4/5;scroll-snap-align:start;border-radius:26px;border:2px dashed var(--org);display:grid;place-items:center;text-align:center;color:var(--soft);font-size:14.5px;background:var(--paper)}
 .slot:nth-child(3n+2){background:var(--milk)}
@@ -190,7 +207,7 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
 .hero .mark{rotate:var(--rot,0deg)}
 .drink .ph{transition:transform .25s ease-out;transform-style:preserve-3d}
 @supports (animation-timeline:view()){
-  .drink,.br,.slot,.points div,.steps li{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 55%}
+  .drink,.br,.slot,.pillars article,.values div,.stats div,.route li{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 55%}
   .band h2{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 40%}
   @keyframes rise{from{opacity:.001;transform:translateY(46px) scale(.97)}to{opacity:1;transform:none}}
   .count{animation:pop linear both;animation-timeline:view();animation-range:entry 10% cover 40%}
@@ -207,10 +224,10 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   <div class="wrap">
     <a class="brand" href="#top" aria-label="Amber Coffee"><img class="w" src="img/logo-h-w.png" alt="Amber Coffee"><img class="o" src="img/logo-h-o.png" alt=""></a>
     <div class="links">
-      <a href="#madu">Madu</a>
+      <a href="#kisah">Kisah</a>
+      <a href="#konsep">Konsep</a>
       <a href="#menu">Menu</a>
-      <a href="#order">Order</a>
-      <a href="#suasana">Suasana</a>
+      <a href="#app">App</a>
       <a href="#cawangan">Cawangan</a>
       <a href="#waktu">Waktu</a>
     </div>
@@ -223,10 +240,10 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
     <div class="text">
       <div class="status"><span class="dot" id="dot"></span><span id="statusText">Menyemak waktu buka…</span></div>
       <h1 class="words"><span><i>Manis</i></span> <span><i>madu</i></span> <span><i>dalam</i></span> <span><i>setiap</i></span> <span><i>cawan.</i></span></h1>
-      <p class="lead">Kopi, matcha dan coklat Amber, semuanya dibancuh dengan madu. Kini di tiga kampus UiTM.</p>
+      <p class="lead">Amber Coffee ialah jenama minuman bermadu untuk pelajar universiti. Kopi, matcha, coklat dan refresher, dibancuh dengan madu dan dihidangkan di tiga kampus UiTM.</p>
       <div class="btns">
-        <a class="pill white" href="#order">Order sekarang</a>
-        <a class="pill" href="#menu">Lihat menu</a>
+        <a class="pill white" href="#kisah">Kenali Amber</a>
+        <a class="pill" href="app/">Order di app</a>
       </div>
     </div>
     <div class="fan" id="fan">
@@ -237,19 +254,18 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   </div>
 </header>
 
-<section class="band honey" id="madu">
+<section class="band honey" id="kisah">
   <svg class="drip" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><g id="drips" fill="#d64614"></g></svg>
   <div class="wrap">
     <div>
-      <h2>Madu dalam <span>setiap</span> resipi.</h2>
-      <p class="lead">Amber lahir daripada idea kehangatan, keselesaan dan kemanisan, diilhamkan oleh si musang amber dan madu. Sebab itu setiap minuman kami, daripada kopi hinggalah refresher, ada madu di dalamnya.</p>
-      <p class="lead">Pilih minuman dan lihat madu dituang ke dalam gelas.</p>
-      <div class="points">
-        <div><b>Kopi</b><span>Signature Amber Latte, latte berperisa, mocha</span></div>
-        <div><b>Matcha</b><span>Honey Matcha Latte dan Matcha Frappe</span></div>
-        <div><b>Coklat</b><span>Chocolate, Black Forest dan frappe</span></div>
-        <div><b>Refresher</b><span>Segar, sejuk dan bermadu</span></div>
+      <h2>Kisah di sebalik <span>si musang amber.</span></h2>
+      <p class="lead">Amber Coffee dibina atas tiga perkara: kehangatan, keselesaan dan kemanisan. Namanya diilhamkan oleh si musang amber dan madu, dan dari situlah datangnya identiti kami: setiap minuman, daripada kopi hinggalah refresher, ada madu di dalamnya.</p>
+      <div class="values">
+        <div><b>Kehangatan</b><span>Sambutan mesra di setiap kaunter</span></div>
+        <div><b>Keselesaan</b><span>Tempat singgah selepas kelas</span></div>
+        <div><b>Kemanisan</b><span>Madu, bukan sekadar gula</span></div>
       </div>
+      <p class="lead" style="margin-top:22px">Pilih minuman dan lihat madu dituang ke dalam gelas.</p>
     </div>
     <div class="stage">
       <svg id="cup" viewBox="0 0 320 400" role="img" aria-label="Gelas yang diisi madu dan minuman pilihan">
@@ -277,6 +293,36 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
 
 <div class="marquee" aria-hidden="true"><div class="track" id="track"></div></div>
 
+<section class="band konsep" id="konsep">
+  <div class="wrap">
+    <div class="khead">
+      <h2>Model perniagaan <span>Amber.</span></h2>
+      <p class="lead">Kafe kecil di dalam kampus, dibuka waktu petang hingga lewat malam, dengan order melalui app dan penghantaran terus ke kolej kediaman.</p>
+    </div>
+    <div class="stats">
+      <div><b data-n="3">3</b><span>cawangan di kampus UiTM</span></div>
+      <div><b data-n="10">10</b><span>minuman bermadu dalam menu</span></div>
+      <div><b data-n="19">19</b><span>kolej kediaman yang kami hantar</span></div>
+      <div><b data-n="7">7</b><span>malam seminggu, buka 4:30 ptg</span></div>
+    </div>
+    <div class="route" aria-label="Cara order Amber">
+      <div class="line"><i class="token"><img src="img/logo-mark-o.png" alt=""></i></div>
+      <ol>
+        <li><b>Order di app</b><span>Pilih air, kampus dan masa</span></li>
+        <li><b>Dibancuh dengan madu</b><span>Disediakan segar di cawangan</span></li>
+        <li><b>Ambil atau dihantar</b><span>Ambil sendiri, atau terus ke kolej</span></li>
+        <li><b>Bayar mudah</b><span>QR atau tunai sahaja</span></li>
+      </ol>
+    </div>
+    <div class="pillars">
+      <article><h3>Di dalam kampus</h3><p>Cawangan di UiTM Shah Alam, Tapah dan Puncak Alam, dekat dengan tempat pelajar tinggal dan belajar.</p></article>
+      <article><h3>Waktu pelajar</h3><p>Buka 4:30 petang hingga 11 malam, dan 11:30 malam pada hujung minggu, waktu pelajar paling perlukan minuman.</p></article>
+      <article><h3>Madu sebagai identiti</h3><p>Satu bahan yang sama dalam setiap resipi, jadi setiap cawan terasa seperti Amber.</p></article>
+      <article><h3>Digital dari awal</h3><p>Order, delivery ke kolej, promosi dan permainan Tangkap Madu, semuanya dalam app Amber.</p></article>
+    </div>
+  </div>
+</section>
+
 <section class="band menuband" id="menu">
   <div class="wrap">
     <div class="menuhead">
@@ -290,46 +336,26 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   </div>
 </section>
 
-<section class="band order" id="order">
+<section class="band appband" id="app">
   <img class="omark" src="img/logo-mark-w.png" alt="" aria-hidden="true">
   <div class="wrap">
     <div>
-      <h2>Order terus, <span>tak payah tunggu.</span></h2>
-      <p class="lead">Pilih air dan hantar order melalui WhatsApp. Ambil sendiri di kedai, atau kami hantar terus ke kolej anda.</p>
-      <ol class="steps">
-        <li><b>1</b>Pilih air dan kuantiti</li>
-        <li><b>2</b>Pilih kampus, dan ambil sendiri atau delivery ke kolej</li>
-        <li><b>3</b>Tekan hantar, WhatsApp akan buka dengan order anda</li>
-        <li><b>4</b>Bayar dengan QR atau tunai sahaja</li>
-      </ol>
+      <h2>Order lebih mudah dengan <span>app Amber.</span></h2>
+      <p class="lead">Semua order kini melalui app. Pilih air, pilih kampus, dan terima di kaunter atau terus di kolej anda.</p>
+      <ul class="feats">
+        <li>Ambil sendiri atau delivery ke 19 kolej kediaman</li>
+        <li>Pilih masa, dan bayar dengan QR atau tunai</li>
+        <li>Main Tangkap Madu dan menang diskaun 10%</li>
+        <li>Pasang di skrin utama telefon, macam app biasa</li>
+      </ul>
+      <div class="btns" style="margin-top:26px">
+        <a class="pill white" href="app/">Buka app Amber</a>
+      </div>
     </div>
-    <div class="ocard">
-      <h3>Order anda</h3>
-      <div class="olist" id="olist"></div>
-      <p class="olabel">Kampus</p>
-      <div class="picks" id="obranch" style="justify-content:flex-start"></div>
-      <p class="olabel">Cara terima</p>
-      <div class="picks" id="omode" style="justify-content:flex-start"><button type="button" class="pick" aria-pressed="true" data-m="0">Ambil sendiri</button><button type="button" class="pick" aria-pressed="false" data-m="1">Delivery ke kolej</button></div>
-      <div id="odeliv" hidden>
-        <label class="olabel" for="ocollege">Kolej</label>
-        <select id="ocollege"></select>
-        <label class="olabel" for="oaddr" id="oaddrLabel">Blok dan nombor bilik</label>
-        <input id="oaddr" type="text" placeholder="Contoh: Blok B, bilik 2-14">
-      </div>
-      <label class="olabel" for="otime" id="otimeLabel">Masa nak ambil (tidak wajib)</label>
-      <select id="otime"></select>
-      <p class="olabel">Bayaran (QR atau tunai sahaja)</p>
-      <div class="picks" id="opay" style="justify-content:flex-start"><button type="button" class="pick" aria-pressed="true" data-p="QR">QR</button><button type="button" class="pick" aria-pressed="false" data-p="Tunai">Tunai</button></div>
-      <p class="olabel">Hantar order kepada</p>
-      <div class="picks" id="ocontact" style="justify-content:flex-start"></div>
-      <label class="olabel" for="oname">Nama anda</label>
-      <input id="oname" type="text" autocomplete="name" placeholder="Contoh: Aina">
-      <div class="osum"><span id="ocount">Belum pilih air</span></div>
-      <div class="btns">
-        <a class="pill org" id="osend" href="#order" aria-disabled="true">Hantar di WhatsApp</a>
-        <button type="button" class="pill" id="ocopy">Salin order</button>
-      </div>
-      <p class="note" id="onote" style="margin:12px 0 0"></p>
+    <div class="qrcard">
+      <img src="img/app-qr.png" alt="Kod QR untuk buka app Amber" width="480" height="480">
+      <b>Imbas untuk buka app</b>
+      <span>Halakan kamera telefon pada kod ini</span>
     </div>
   </div>
 </section>
@@ -391,7 +417,7 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   <div class="wrap">
     <a href="#top" aria-label="Amber Coffee"><img class="logo" src="img/logo-h-o.png" alt="Amber Coffee"></a>
     <div class="links">
-      <a href="#menu">Menu</a><a href="#cawangan">Cawangan</a><a href="#waktu">Waktu buka</a><a href="https://www.instagram.com/ambercoffee_/" target="_blank" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@ambercoffee__" target="_blank" rel="noopener">TikTok</a>
+      <a href="#kisah">Kisah</a><a href="#menu">Menu</a><a href="app/">App</a><a href="#cawangan">Cawangan</a><a href="#waktu">Waktu buka</a><a href="https://www.instagram.com/ambercoffee_/" target="_blank" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@ambercoffee__" target="_blank" rel="noopener">TikTok</a>
     </div>
     <div class="links">WhatsApp: <a href="https://wa.me/60108786996" target="_blank" rel="noopener">Akmal 010-878 6996</a><a href="https://wa.me/60196686140" target="_blank" rel="noopener">Amaan 019-668 6140</a><a href="https://wa.me/601110770435" target="_blank" rel="noopener">Amirul 011-1077 0435</a><a href="https://wa.me/60182585268" target="_blank" rel="noopener">Syazwan 018-258 5268 (Tapah)</a></div>
     <small>© <span id="yr"></span> Amber Coffee · UiTM Shah Alam · UiTM Tapah · UiTM Puncak Alam</small>
@@ -491,92 +517,6 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
     [...grid.children].forEach(card => { card.hidden = c !== "Semua" && card.dataset.t !== c; });
   });
 
-  // WhatsApp order builder. CONTACTS: name, number with country code (digits only), number as shown.
-  // last item: branches the contact serves (index in BR; empty = all branches)
-  const CONTACTS = [["Akmal", "60108786996", "010-878 6996", []], ["Amaan", "60196686140", "019-668 6140", []], ["Amirul", "601110770435", "011-1077 0435", []], ["Syazwan", "60182585268", "018-258 5268", [1]]];
-  let contact = 0, mode = 0, pay = "QR";
-  // residential colleges per campus, same order as BR (Shah Alam list from hep.uitm.edu.my)
-  const COLLEGES = [
-    ["Kolej Anggerik", "Kolej Cemara", "Kolej Delima", "Kolej Kristal", "Kolej Mawar", "Kolej Melati", "Kolej Meranti", "Kolej Perindu", "Kolej Seroja", "Kolej Teratai"],
-    ["Kolej Alpha", "Kolej Beta", "Kolej Gamma"],
-    ["Kolej Angsana", "Kolej Baiduri", "Kolej Casuarina", "Kolej Dahlia", "Kolej Rafflesia", "Kolej Zamrud"]
-  ];
-  const ocollege = $("ocollege"), oaddr = $("oaddr");
-  const fillColleges = () => { ocollege.innerHTML = COLLEGES[branch].map(c => `<option>${c}</option>`).join(""); };
-  const syncAddr = () => {
-    const other = ocollege.value === "Lain-lain";
-    $("oaddrLabel").textContent = other ? "Nama kolej, blok dan nombor bilik" : "Blok dan nombor bilik";
-    oaddr.placeholder = other ? "Contoh: Kolej Mawar, Blok A, bilik 3-07" : "Contoh: Blok B, bilik 2-14";
-  };
-  const qty = {};
-  let branch = 0;
-  const olist = $("olist"), obranch = $("obranch"), oname = $("oname"), osend = $("osend");
-  olist.innerHTML = MENU.map(([f, n], i) => `<div class="orow"><img src="img/${f}.webp" alt="" loading="lazy"><span>${n}</span><div class="qty"><button type="button" data-i="${i}" data-d="-1" aria-label="Kurang ${n}">−</button><output id="q${i}">0</output><button type="button" data-i="${i}" data-d="1" aria-label="Tambah ${n}">+</button></div></div>`).join("");
-  const ocontact = $("ocontact");
-  const drawContacts = () => {
-    const ok = CONTACTS.map((c, i) => [c, i]).filter(([c]) => !c[3].length || c[3].includes(branch)).sort((a, z) => z[0][3].length - a[0][3].length);
-    if (!ok.some(([, i]) => i === contact) || ok[0][0][3].length) contact = ok[0][1];
-    ocontact.innerHTML = ok.map(([[n, , show, br], i]) => `<button type="button" class="pick" aria-pressed="${i === contact}" data-c="${i}">${n} · ${show}${br.length ? ` (UiTM ${BR[br[0]][0]})` : ""}</button>`).join("");
-  };
-  ocontact.addEventListener("click", (e) => {
-    const b = e.target.closest(".pick"); if (!b) return;
-    contact = +b.dataset.c; [...ocontact.children].forEach(x => x.setAttribute("aria-pressed", x === b)); refresh();
-  });
-  obranch.innerHTML = BR.map(([n], i) => `<button type="button" class="pick" aria-pressed="${i === 0}" data-b="${i}">${n}</button>`).join("");
-  const orderText = () => {
-    const lines = MENU.map(([, n], i) => qty[i] ? `- ${qty[i]}x ${n}` : "").filter(Boolean);
-    const addr = oaddr.value.trim(), col = ocollege.value;
-    const where = mode ? `Delivery ke: ${col === "Lain-lain" ? "" : col + ", "}${addr || "(blok/bilik belum diisi)"}, UiTM ${BR[branch][0]}` : `Ambil sendiri di: UiTM ${BR[branch][0]}`;
-    const when = otime.value ? `\nMasa: ${otime.value}` : "";
-    return `Hi Amber Coffee! Saya nak order:\n${lines.join("\n")}\n\n${where}${when}\nBayaran: ${pay}${oname.value.trim() ? `\nNama: ${oname.value.trim()}` : ""}`;
-  };
-  const refresh = () => {
-    const n = Object.values(qty).reduce((a, b) => a + b, 0);
-    $("ocount").textContent = n ? `${n} air dipilih` : "Belum pilih air";
-    const ready = n > 0;
-    osend.setAttribute("aria-disabled", ready ? "false" : "true");
-    osend.href = ready ? `https://wa.me/${CONTACTS[contact][1]}?text=${encodeURIComponent(orderText())}` : "#order";
-    if (ready) { osend.target = "_blank"; osend.rel = "noopener"; } else osend.removeAttribute("target");
-    $("onote").textContent = n ? "" : "Pilih sekurang-kurangnya satu air untuk hantar order.";
-  };
-  olist.addEventListener("click", (e) => {
-    const b = e.target.closest("button"); if (!b) return;
-    const i = +b.dataset.i; qty[i] = Math.max(0, Math.min(20, (qty[i] || 0) + +b.dataset.d));
-    $("q" + i).textContent = qty[i]; refresh();
-  });
-  obranch.addEventListener("click", (e) => {
-    const b = e.target.closest(".pick"); if (!b) return;
-    branch = +b.dataset.b; [...obranch.children].forEach(x => x.setAttribute("aria-pressed", x === b)); fillColleges(); syncAddr(); drawContacts(); refresh();
-  });
-  $("omode").addEventListener("click", (e) => {
-    const b = e.target.closest(".pick"); if (!b) return;
-    mode = +b.dataset.m; [...$("omode").children].forEach(x => x.setAttribute("aria-pressed", x === b));
-    $("odeliv").hidden = !mode; $("otimeLabel").textContent = mode ? "Masa nak kami hantar (tidak wajib)" : "Masa nak ambil (tidak wajib)"; refresh();
-  });
-  ocollege.addEventListener("change", () => { syncAddr(); refresh(); });
-  oaddr.addEventListener("input", refresh);
-  fillColleges(); syncAddr(); drawContacts();
-  const otime = $("otime");
-  const fillTimes = () => {
-    const keep = otime.value, d = new Date().getDay(), last = (d === 0 || d === 6) ? 23 * 60 + 30 : 23 * 60, slots = [];
-    for (let m = OPEN; m <= last; m += 30) slots.push(fmt(m));
-    otime.innerHTML = [`<option value="">Secepat mungkin</option>`, ...slots.map(t => `<option>${t}</option>`)].join("");
-    if ([...otime.options].some(o => o.value === keep)) otime.value = keep;
-  };
-  otime.addEventListener("change", refresh);
-  $("opay").addEventListener("click", (e) => {
-    const b = e.target.closest(".pick"); if (!b) return;
-    pay = b.dataset.p; [...$("opay").children].forEach(x => x.setAttribute("aria-pressed", x === b)); refresh();
-  });
-  oname.addEventListener("input", refresh);
-  $("ocopy").addEventListener("click", async () => {
-    const btn = $("ocopy");
-    try { await navigator.clipboard.writeText(orderText()); btn.textContent = "Disalin"; }
-    catch { btn.textContent = "Tak dapat salin"; }
-    setTimeout(() => { btn.textContent = "Salin order"; }, 1800);
-  });
-  refresh();
-
   // gallery slots
   const caps = ["Kaunter", "Ruang duduk", "Pasukan Amber", "Suasana malam", "Cawangan Shah Alam", "Cawangan Puncak Alam"];
   const gal = $("gallery");
@@ -613,8 +553,22 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
     $("cBig").textContent = `${Math.floor(left / 60)}j ${String(left % 60).padStart(2, "0")}m`;
   };
   tick(); setInterval(tick, 30000);
-  fillTimes();
   $("yr").textContent = new Date().getFullYear();
+
+  // stats count up when they come into view
+  const statsEl = document.querySelector(".stats");
+  if (statsEl && !still && "IntersectionObserver" in window) {
+    const statIO = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      statIO.disconnect();
+      statsEl.querySelectorAll("b").forEach(b => {
+        const n = +b.dataset.n, t0 = performance.now();
+        const run = (t) => { const k = Math.min(1, (t - t0) / 1200); b.textContent = Math.round(n * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(run); };
+        requestAnimationFrame(run);
+      });
+    }, { threshold: .4 });
+    statIO.observe(statsEl);
+  }
 
   // ---- motion ----
   // intro plays once per visit
