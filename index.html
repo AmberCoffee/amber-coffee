@@ -437,7 +437,7 @@ nav .links .navorder:hover{text-decoration:none}
 </header>
 
 <section class="band honey" id="kisah">
-  <svg class="drip" viewBox="0 0 1440 120" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><defs><linearGradient id="dripG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c63e10"/><stop offset="1" stop-color="#e2561f"/></linearGradient></defs><g id="drips" fill="url(#dripG)"></g></svg>
+  <svg class="drip" viewBox="0 0 1440 120" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><defs><linearGradient id="dripG" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="110"><stop offset="0" stop-color="#d64614"/><stop offset="1" stop-color="#e65a22"/></linearGradient></defs><g id="drips" fill="url(#dripG)"></g></svg>
   <div class="wrap">
     <div>
       <h2>Kenali Amber, <span>si musang kami.</span></h2>
@@ -782,24 +782,34 @@ nav .links .navorder:hover{text-decoration:none}
   const words = ["Kopi", "Amber", "Matcha", "Amber", "Coklat", "Amber", "Refresher", "Amber"];
   $("track").innerHTML = [...words, ...words, ...words, ...words].map(w => `<span>${w}</span>`).join("");
 
-  // orange drips hanging from the bottom of the hero
+  // orange drips hanging from the bottom of the hero: one smooth liquid shape each (wide neck that blends into the band,
+  // thin middle, round drop at the tip), slowly stretching and pulling back, every other one letting a drop fall
   let seed = 11;
   const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const st = document.createElement("style");
-  // stem grows slowly, a drop swells at the tip, lets go, falls with a stretch and fades
-  st.textContent = "@keyframes ooze{0%,100%{transform:scaleY(.62)}45%{transform:scaleY(1)}60%{transform:scaleY(.94)}}"
-    + "@keyframes bead{0%,30%{transform:scale(.35)}48%{transform:scale(1)}52%{transform:scale(1.06,.94)}55%{transform:scale(.6)}100%{transform:scale(.35)}}"
-    + "@keyframes drop{0%,50%{opacity:0;transform:translateY(0) scale(.4)}52%{opacity:1;transform:translateY(2px) scale(1,1)}70%{opacity:1;transform:translateY(34px) scale(.86,1.22)}84%{opacity:0;transform:translateY(78px) scale(.8,1.3)}100%{opacity:0;transform:translateY(78px)}}";
+  st.textContent = "@keyframes drop{0%,47%{opacity:0;transform:translateY(-6px) scale(.5)}50%{opacity:1;transform:translateY(0) scale(1)}68%{opacity:1;transform:translateY(30px) scale(.9,1.18)}82%{opacity:0;transform:translateY(70px) scale(.85,1.25)}100%{opacity:0;transform:translateY(70px)}}";
   document.head.appendChild(st);
-  const d = ['<path d="M0 0H1440V10C1380 14 1340 6 1290 12S1190 20 1140 10 1040 4 980 14 870 18 810 8 690 4 630 14 510 16 450 6 330 4 270 14 150 18 90 8 30 8 0 12Z"/>'];
+  const f1 = (n) => n.toFixed(1);
+  // drip outline for a given length: shoulders curve out of the band, neck narrows, bulb rounds off at the tip
+  const dripPath = (x, r, L) => {
+    const n = r * .55; // neck half-width
+    return `M${f1(x - r * 2.6)} 0C${f1(x - r * 1.1)} 0 ${f1(x - n)} ${f1(L * .25)} ${f1(x - n)} ${f1(L * .55)}`
+      + `C${f1(x - n)} ${f1(L * .8)} ${f1(x - r)} ${f1(L - r * .5)} ${f1(x - r)} ${f1(L)}`
+      + `C${f1(x - r)} ${f1(L + r * 1.38)} ${f1(x + r)} ${f1(L + r * 1.38)} ${f1(x + r)} ${f1(L)}`
+      + `C${f1(x + r)} ${f1(L - r * .5)} ${f1(x + n)} ${f1(L * .8)} ${f1(x + n)} ${f1(L * .55)}`
+      + `C${f1(x + n)} ${f1(L * .25)} ${f1(x + r * 1.1)} 0 ${f1(x + r * 2.6)} 0Z`;
+  };
   const tear = (r) => `M0 ${-r * 1.7}C${r * .55} ${-r * .8} ${r} ${-r * .15} ${r} ${r * .25}A${r} ${r} 0 1 1 ${-r} ${r * .25}C${-r} ${-r * .15} ${-r * .55} ${-r * .8} 0 ${-r * 1.7}Z`;
+  const moving = !still && !document.documentElement.classList.contains("lite");
+  const ease = 'calcMode="spline" keyTimes="0;.48;1" keySplines=".45 0 .4 1;.5 0 .3 1"';
+  const d = ['<path d="M0 0H1440V10C1380 14 1340 6 1290 12S1190 20 1140 10 1040 4 980 14 870 18 810 8 690 4 630 14 510 16 450 6 330 4 270 14 150 18 90 8 30 8 0 12Z"/>'];
   for (let i = 0; i < 18; i++) {
-    const x = 30 + i * 80 + rnd() * 36, len = 22 + rnd() * 52, w = 16 + rnd() * 12, dl = -(rnd() * 8).toFixed(2), dur = (6.5 + rnd() * 4).toFixed(2), tip = w * .5;
-    const sw = w * .44; // stem half-width: thinner than the bead, flared where it leaves the band
-    const stem = `M${x - w * .9} 0Q${x - sw} 2 ${x - sw} 14L${x - sw} ${len}L${x + sw} ${len}L${x + sw} 14Q${x + sw} 2 ${x + w * .9} 0Z`;
-    const anim = (n, e) => still ? "" : `animation:${n} ${dur}s ${e} ${dl}s infinite;`;
-    d.push(`<g style="transform-box:fill-box;transform-origin:top;${anim("ooze", "cubic-bezier(.45,0,.4,1)")}"><path d="${stem}"/><circle cx="${x}" cy="${len}" r="${tip}" style="transform-box:fill-box;transform-origin:center top;${anim("bead", "ease-in-out")}"/><rect x="${x - sw * .6}" y="6" width="${w * .12}" height="${len * .55}" rx="${w * .08}" fill="#fff" opacity=".22"/></g>`);
-    if (!still && i % 2 === 0) d.push(`<g transform="translate(${x} ${len + tip * 1.4})"><path d="${tear(tip * .78)}" style="transform-box:fill-box;transform-origin:center top;opacity:0;${anim("drop", "cubic-bezier(.5,0,.9,.5)")}"/></g>`);
+    const x = 30 + i * 80 + rnd() * 36, r = 6.5 + rnd() * 5, L1 = 16 + rnd() * 40, L2 = L1 + 12 + rnd() * 16, dl = -(rnd() * 8).toFixed(2), dur = (7 + rnd() * 4).toFixed(2);
+    const anim = (attr, a, b) => moving ? `<animate attributeName="${attr}" values="${a};${b};${a}" ${ease} dur="${dur}s" begin="${dl}s" repeatCount="indefinite"/>` : "";
+    d.push(`<path d="${dripPath(x, r, L1)}">${anim("d", dripPath(x, r, L1), dripPath(x, r, L2))}</path>`);
+    // soft shine on the drop, so it reads as liquid
+    d.push(`<ellipse cx="${f1(x - r * .38)}" cy="${f1(L1 + r * .05)}" rx="${f1(r * .2)}" ry="${f1(r * .34)}" fill="#fff" opacity=".28">${anim("cy", f1(L1 + r * .05), f1(L2 + r * .05))}</ellipse>`);
+    if (moving && i % 2 === 0) d.push(`<g transform="translate(${f1(x)} ${f1(L2 + r * 1.9)})"><path d="${tear(r * .62)}" style="transform-box:fill-box;transform-origin:center top;opacity:0;animation:drop ${dur}s cubic-bezier(.5,0,.9,.5) ${dl}s infinite"/></g>`);
   }
   $("drips").innerHTML = d.join("");
 
