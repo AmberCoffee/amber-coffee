@@ -249,7 +249,7 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   @keyframes pop{from{transform:scale(.88) rotate(-2deg)}to{transform:none}}
 }
 @media(prefers-reduced-motion:reduce){.intro{display:none}}
-.lite #drips g,.lite #drips circle,.lite .fan img,.lite .fox,.lite .token{animation:none!important}
+.lite #drips g,.lite #drips circle,.lite #drips path,.lite .fan img,.lite .fox,.lite .token{animation:none!important}
 .lite .fan img{filter:none}
 .lite .track{animation-duration:60s}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
@@ -295,7 +295,7 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
 </header>
 
 <section class="band honey" id="kisah">
-  <svg class="drip" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><g id="drips" fill="#d64614"></g></svg>
+  <svg class="drip" viewBox="0 0 1440 120" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><defs><linearGradient id="dripG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c63e10"/><stop offset="1" stop-color="#e2561f"/></linearGradient></defs><g id="drips" fill="url(#dripG)"></g></svg>
   <div class="wrap">
     <div>
       <h2>Kenali Amber, <span>si musang kami.</span></h2>
@@ -529,13 +529,20 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   let seed = 11;
   const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const st = document.createElement("style");
-  st.textContent = "@keyframes ooze{0%,100%{transform:scaleY(.7)}50%{transform:scaleY(1.1)}}@keyframes fall{0%,55%{opacity:0;transform:translateY(0)}60%{opacity:1}100%{opacity:0;transform:translateY(70px)}}";
+  // stem grows slowly, a drop swells at the tip, lets go, falls with a stretch and fades
+  st.textContent = "@keyframes ooze{0%,100%{transform:scaleY(.62)}45%{transform:scaleY(1)}60%{transform:scaleY(.94)}}"
+    + "@keyframes bead{0%,30%{transform:scale(.35)}48%{transform:scale(1)}52%{transform:scale(1.06,.94)}55%{transform:scale(.6)}100%{transform:scale(.35)}}"
+    + "@keyframes drop{0%,50%{opacity:0;transform:translateY(0) scale(.4)}52%{opacity:1;transform:translateY(2px) scale(1,1)}70%{opacity:1;transform:translateY(34px) scale(.86,1.22)}84%{opacity:0;transform:translateY(78px) scale(.8,1.3)}100%{opacity:0;transform:translateY(78px)}}";
   document.head.appendChild(st);
   const d = ['<path d="M0 0H1440V10C1380 14 1340 6 1290 12S1190 20 1140 10 1040 4 980 14 870 18 810 8 690 4 630 14 510 16 450 6 330 4 270 14 150 18 90 8 30 8 0 12Z"/>'];
+  const tear = (r) => `M0 ${-r * 1.7}C${r * .55} ${-r * .8} ${r} ${-r * .15} ${r} ${r * .25}A${r} ${r} 0 1 1 ${-r} ${r * .25}C${-r} ${-r * .15} ${-r * .55} ${-r * .8} 0 ${-r * 1.7}Z`;
   for (let i = 0; i < 18; i++) {
-    const x = 30 + i * 80 + rnd() * 36, len = 18 + rnd() * 60, w = 10 + rnd() * 12, dl = (rnd() * 5).toFixed(2), dur = (5 + rnd() * 4).toFixed(2);
-    d.push(`<g style="transform-box:fill-box;transform-origin:top;animation:ooze ${dur}s ease-in-out ${dl}s infinite"><rect x="${x - w / 2}" y="2" width="${w}" height="${len}" rx="${w / 2}"/><circle cx="${x}" cy="${2 + len}" r="${w * .62}"/></g>`);
-    if (i % 3 === 1 && !still) d.push(`<circle cx="${x}" cy="${6 + len}" r="${w * .42}" style="animation:fall ${dur}s ease-in ${dl}s infinite;opacity:0"/>`);
+    const x = 30 + i * 80 + rnd() * 36, len = 22 + rnd() * 52, w = 16 + rnd() * 12, dl = -(rnd() * 8).toFixed(2), dur = (6.5 + rnd() * 4).toFixed(2), tip = w * .5;
+    const sw = w * .44; // stem half-width: thinner than the bead, flared where it leaves the band
+    const stem = `M${x - w * .9} 0Q${x - sw} 2 ${x - sw} 14L${x - sw} ${len}L${x + sw} ${len}L${x + sw} 14Q${x + sw} 2 ${x + w * .9} 0Z`;
+    const anim = (n, e) => still ? "" : `animation:${n} ${dur}s ${e} ${dl}s infinite;`;
+    d.push(`<g style="transform-box:fill-box;transform-origin:top;${anim("ooze", "cubic-bezier(.45,0,.4,1)")}"><path d="${stem}"/><circle cx="${x}" cy="${len}" r="${tip}" style="transform-box:fill-box;transform-origin:center top;${anim("bead", "ease-in-out")}"/><rect x="${x - sw * .6}" y="6" width="${w * .12}" height="${len * .55}" rx="${w * .08}" fill="#fff" opacity=".22"/></g>`);
+    if (!still && i % 2 === 0) d.push(`<g transform="translate(${x} ${len + tip * 1.4})"><path d="${tear(tip * .78)}" style="transform-box:fill-box;transform-origin:center top;opacity:0;${anim("drop", "cubic-bezier(.5,0,.9,.5)")}"/></g>`);
   }
   $("drips").innerHTML = d.join("");
 
