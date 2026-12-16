@@ -332,14 +332,44 @@ nav .links .navorder:hover{text-decoration:none}
 .trophies div{display:flex;align-items:baseline}
 .showall{margin-top:24px}
 .kerjaya{background:var(--paper)}
-.jobs{display:grid;gap:12px}
-.job{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px 24px;align-items:center;background:#fff;border-radius:24px;padding:20px 22px;border:1px solid var(--line)}
+.jobs{display:grid;gap:14px}
+.job{background:#fff;border-radius:26px;border:1px solid var(--line);overflow:hidden}
+.jtop{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px 24px;align-items:center;padding:20px 22px}
 .job h3{font-size:22px;margin-bottom:6px}
 .job .tags{display:flex;flex-wrap:wrap;gap:6px}
 .job .tags span{font-size:13px;font-weight:600;background:var(--milk);border-radius:999px;padding:3px 10px}
 .job .open{font:900 34px/1 Figtree,sans-serif;color:var(--org);text-align:center}
 .job .open small{display:block;font:600 12.5px Manrope,sans-serif;color:var(--soft)}
 .job .pill{min-height:44px;font-size:14.5px;padding:0 18px}
+.jbtns{display:flex;flex-wrap:wrap;gap:8px}
+.jmore[aria-expanded=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.jbody{padding:0 22px 22px;display:grid;gap:18px}
+.jbody[hidden]{display:none}
+.jbody>p{margin:0;color:var(--soft);max-width:60em}
+.jcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.jcol{border-radius:20px;overflow:hidden;background:var(--paper);border:1px solid var(--line)}
+.jcol h4{margin:0;background:var(--org);color:#fff;font:800 18px Figtree,sans-serif;padding:12px 16px}
+.jcol ul{list-style:none;margin:0;padding:0}
+.jcol li{padding:10px 16px;border-top:1px solid var(--line);font-size:14.5px}
+.jcol li:first-child{border-top:0}
+.jproc{display:flex;flex-wrap:wrap;gap:8px}
+.jproc span{background:var(--milk);border-radius:999px;padding:6px 14px;font-size:13.5px;font-weight:600}
+.apply{border:0;border-radius:28px;padding:0;width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--paper);color:var(--ink);box-shadow:0 30px 80px rgba(40,15,0,.35)}
+.apply::backdrop{background:rgba(30,12,4,.55);backdrop-filter:blur(3px)}
+.apply form{display:grid;gap:12px;padding:clamp(20px,3vw,30px)}
+.apply .ahead{display:flex;justify-content:space-between;gap:12px;align-items:start}
+.apply h3{font-size:clamp(24px,3vw,30px)}
+.apply .x{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--ink);background:transparent;font-size:22px;line-height:1;cursor:pointer;color:var(--ink)}
+.apply label{display:grid;gap:6px;font-weight:700;font-size:14.5px}
+.apply label small{font-weight:500;color:var(--soft)}
+.apply input,.apply textarea{font:500 16px Manrope,sans-serif;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;width:100%}
+.apply textarea{min-height:96px;resize:vertical}
+.apply input:focus,.apply textarea:focus{outline:3px solid var(--org);outline-offset:1px;border-color:transparent}
+.apply .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.apply .err{color:#b3261e;font-weight:700;font-size:14px;margin:0;min-height:1em}
+.apply .btns .pill{flex:1 1 200px}
+.apply .alt{font-size:13.5px;color:var(--soft);margin:0}
+.apply .alt a{color:var(--org);font-weight:700}
 .hubungi{background:var(--milk)}
 .hubungi .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start}
 .cinfo{display:grid;gap:0;margin-top:24px}
@@ -355,9 +385,9 @@ nav .links .navorder:hover{text-decoration:none}
 .cform input:focus,.cform textarea:focus,.cform select:focus{outline:3px solid var(--org);outline-offset:1px;border-color:transparent}
 .cform .btns .pill{flex:1 1 180px}
 .cform .err{color:#b3261e;font-weight:700;font-size:14px;margin:0;min-height:1em}
-@media(max-width:1000px){.classes{grid-template-columns:repeat(2,minmax(0,1fr))}.posts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1000px){.jcols{grid-template-columns:minmax(0,1fr)}.classes{grid-template-columns:repeat(2,minmax(0,1fr))}.posts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){.tgrid,.hubungi .wrap{grid-template-columns:minmax(0,1fr)}.impact{grid-template-columns:minmax(0,1fr)}.beans{max-width:440px}}
-@media(max-width:600px){.classes,.posts{grid-template-columns:minmax(0,1fr)}.job{grid-template-columns:minmax(0,1fr) auto}.job .pill{grid-column:1/-1}.cinfo div{grid-template-columns:minmax(0,1fr);gap:2px}}
+@media(max-width:600px){.classes,.posts{grid-template-columns:minmax(0,1fr)}.jtop{grid-template-columns:minmax(0,1fr) auto}.jbtns{grid-column:1/-1}.jbtns .pill{flex:1 1 140px}.jcols,.apply .two{grid-template-columns:minmax(0,1fr)}.cinfo div{grid-template-columns:minmax(0,1fr);gap:2px}}
 @supports (animation-timeline:view()){.cls,.post,.job,.impact article,.beans{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 55%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
@@ -603,9 +633,25 @@ nav .links .navorder:hover{text-decoration:none}
   <div class="wrap">
     <div class="khead">
       <h2>Sertai <span>pasukan Amber.</span></h2>
-      <p class="lead">Kerja sambil belajar, dan belajar jadi pemimpin. Ini kekosongan yang dibuka sekarang.</p>
+      <p class="lead">Kerja sambil belajar, dan belajar jadi pemimpin. Tekan "Lihat butiran" untuk tugas dan syarat setiap jawatan.</p>
     </div>
     <div class="jobs" id="jobs"></div>
+    <dialog class="apply" id="applyDlg" aria-labelledby="ajobh">
+      <form id="aform" novalidate>
+        <div class="ahead"><div><p class="eyebrow" style="margin:0 0 4px">Borang permohonan</p><h3 id="ajobh"><span id="ajob">Jawatan</span></h3></div><button type="button" class="x" id="aclose" aria-label="Tutup">×</button></div>
+        <label>Nama penuh<input name="nama" autocomplete="name" required></label>
+        <div class="two">
+          <label>Telefon<input name="tel" type="tel" inputmode="tel" autocomplete="tel" value="+60" required></label>
+          <label>Emel<input name="emel" type="email" autocomplete="email" required></label>
+        </div>
+        <label><span>Kampus / kolej <small>(pilihan)</small></span><input name="kampus"></label>
+        <label><span>Link resume atau LinkedIn <small>(pilihan, contoh link Google Drive)</small></span><input name="resume" type="url" inputmode="url" placeholder="https://"></label>
+        <label><span>Pengenalan ringkas <small>(pilihan)</small></span><textarea name="intro" placeholder="Ceritakan sedikit tentang diri anda, atau tanya apa-apa tentang jawatan ini"></textarea></label>
+        <p class="err" id="aerr" aria-live="polite"></p>
+        <div class="btns"><button type="submit" class="pill org">Hantar di WhatsApp</button></div>
+        <p class="alt">Nak muat naik fail resume? <a id="aodoo" href="https://amber-coffee4all.odoo.com/jobs" target="_blank" rel="noopener">Mohon di borang Odoo</a>.</p>
+      </form>
+    </dialog>
   </div>
 </section>
 
@@ -918,13 +964,54 @@ nav .links .navorder:hover{text-decoration:none}
   showAll.addEventListener("click", () => { pAll = true; drawPosts(); });
   drawPosts();
 
-  // careers (from the Odoo jobs page)
+  // careers: full job details from the Odoo job pages, translated to Malay
   const JOBS = [
-    ["Barista (Separuh Masa)", 5, ["Shah Alam", "Separuh masa", "Depan kaunter"]],
-    ["Barista Trainer (Sepenuh Masa)", 2, ["Shah Alam", "Sepenuh masa", "Pentadbiran"]],
-    ["Admin cum Marketing (Sepenuh Masa)", 1, ["Shah Alam", "Sepenuh masa", "Belakang tabir"]]
+    ["Barista (Separuh Masa)", 5, ["Shah Alam", "Separuh masa", "Depan kaunter"], "barista-part-timer-14",
+      "Suka kopi dan suka jumpa orang? Amber Coffee mencari barista separuh masa yang mesra dan bertenaga untuk sertai pasukan kami yang sedang berkembang. Sama ada anda pelajar yang mahu kerja fleksibel, atau mahu belajar seni membancuh kopi, ini tempat terbaik untuk bermula. Tiada pengalaman? Tak apa, kami akan latih anda.",
+      ["Sambut pelanggan dengan mesra, ambil order dan uruskan bayaran", "Sediakan dan hidangkan kopi", "Fahami apa yang pelanggan perlukan", "Pastikan kawasan bar bersih, kemas dan menjaga kebersihan", "Bekerja sebagai satu pasukan"],
+      ["Pelajar sepenuh masa UiTM Shah Alam", "Sikap positif", "Boleh komited sekurang-kurangnya 3 syif seminggu", "Menepati masa, boleh diharap dan mahu belajar", "Suntikan tifoid dan sijil pengendali makanan, atau sanggup mendapatkannya"],
+      ["Pengalaman sebagai barista atau dalam F&B", "Kemahiran latte art", "Minat yang mendalam terhadap kopi", "Pengalaman guna sistem POS"]],
+    ["Barista Trainer (Sepenuh Masa)", 2, ["Shah Alam", "Sepenuh masa", "AMBR Academy"], "barista-trainer-full-time-23",
+      "Amber Coffee sedang melancarkan Barista Academy, dan kami mencari dua Barista Trainer yang berpengalaman untuk mengajar semua orang, daripada yang baru bermula hingga staf kafe.",
+      ["Kendalikan kelas secara hands-on", "Nilai kemahiran pelatih dan beri maklum balas yang jelas dan membina", "Jalankan workshop, kursus pendek dan sesi khas untuk sekolah, universiti dan komuniti", "Bangunkan modul latihan dan bahan kursus"],
+      ["Sekurang-kurangnya 2 hingga 3 tahun pengalaman sebagai barista di kafe", "Mahir espresso dan specialty coffee", "Faham kopi dan latte art dengan baik", "Komunikasi yang sangat baik dalam Bahasa Malaysia dan Inggeris", "Boleh bekerja pada sesetengah hujung minggu untuk kelas dan event"],
+      ["Pengalaman sebagai barista trainer, coach atau head barista", "Sijil SCA atau yang setara", "Pernah bertanding dalam pertandingan barista atau latte art", "Pengetahuan tentang operasi dan pengurusan kafe"]],
+    ["Admin cum Marketing (Sepenuh Masa)", 1, ["Shah Alam", "Sepenuh masa", "Belakang tabir"], "admin-cum-marketing-full-time-22",
+      "Amber Coffee mencari seseorang yang tersusun dan kreatif untuk pastikan kafe berjalan lancar di belakang tabir, dan bantu lebih ramai orang kenali Amber. Separuh tugas pentadbiran, separuh pemasaran, dan bekerja rapat dengan owner serta pasukan duta kafe.",
+      ["Urus kerja pentadbiran harian, dokumen dan rekod", "Simpan rekod ringkas jualan dan perbelanjaan", "Urus emel, panggilan dan tempahan kelas barista serta event", "Rancang dan jalankan promosi dan menu bermusim", "Pantau website dan senarai di platform penghantaran"],
+      ["Diploma, Ijazah Sarjana Muda atau lebih tinggi dalam Pengurusan atau bidang berkaitan", "Selesa guna sistem backend dan Excel", "Bahasa Inggeris bertulis dan lisan yang baik", "Sangat kreatif dan boleh bekerja sendiri", "Tersusun dan boleh diharap"],
+      ["Pengalaman dalam F&B atau pengurusan", "Kemahiran reka bentuk asas guna Canva atau seumpamanya", "Pengalaman menjalankan iklan berbayar", "Peminat kopi juga!"]]
   ];
-  $("jobs").innerHTML = JOBS.map(([t, n, tags]) => `<article class="job"><div><h3>${t}</h3><div class="tags">${tags.map(x => `<span>${x}</span>`).join("")}</div></div><div class="open">${n}<small>kekosongan</small></div><a class="pill org" href="${waTo(`Hai Amber, saya nak mohon jawatan ${t}.\nNama: \nKampus / kolej: `)}" target="_blank" rel="noopener">Mohon di WhatsApp</a></article>`).join("");
+  const PROC = ["Jawapan dalam 2 hari bekerja", "1 panggilan telefon", "1 temuduga di kedai", "Tawaran 4 hari selepas temuduga"];
+  const li = (a) => a.map(x => `<li>${x}</li>`).join("");
+  $("jobs").innerHTML = JOBS.map(([t, n, tags, slug, desc, tugas, wajib, bonus], i) => `<article class="job"><div class="jtop"><div><h3>${t}</h3><div class="tags">${tags.map(x => `<span>${x}</span>`).join("")}</div></div><div class="open">${n}<small>kekosongan</small></div><div class="jbtns"><button type="button" class="pill jmore" aria-expanded="false" aria-controls="jb${i}">Lihat butiran</button><button type="button" class="pill org japply" data-i="${i}">Mohon sekarang</button></div></div><div class="jbody" id="jb${i}" hidden><p>${desc}</p><div class="jcols"><div class="jcol"><h4>Tugas</h4><ul>${li(tugas)}</ul></div><div class="jcol"><h4>Wajib ada</h4><ul>${li(wajib)}</ul></div><div class="jcol"><h4>Bagus jika ada</h4><ul>${li(bonus)}</ul></div></div><div class="jproc">${PROC.map(x => `<span>${x}</span>`).join("")}</div></div></article>`).join("");
+  const dlg = $("applyDlg"), aform = $("aform");
+  let jobI = 0;
+  $("jobs").addEventListener("click", (e) => {
+    const m = e.target.closest(".jmore");
+    if (m) { const o = m.getAttribute("aria-expanded") !== "true"; m.setAttribute("aria-expanded", o); m.textContent = o ? "Tutup butiran" : "Lihat butiran"; $(m.getAttribute("aria-controls")).hidden = !o; return; }
+    const a = e.target.closest(".japply"); if (!a) return;
+    jobI = +a.dataset.i;
+    $("ajob").textContent = JOBS[jobI][0];
+    $("aodoo").href = `https://amber-coffee4all.odoo.com/jobs/apply/${JOBS[jobI][3]}`;
+    $("aerr").textContent = "";
+    dlg.showModal ? dlg.showModal() : dlg.setAttribute("open", "");
+  });
+  $("aclose").addEventListener("click", () => dlg.close());
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+  aform.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = aform.elements, v = (k) => f[k].value.trim();
+    const miss = ["nama", "tel", "emel"].find(k => !v(k));
+    if (miss) { $("aerr").textContent = "Isi nama, telefon dan emel dahulu."; f[miss].focus(); return; }
+    if (!/^\S+@\S+\.\S+$/.test(v("emel"))) { $("aerr").textContent = "Emel tak lengkap."; f.emel.focus(); return; }
+    const lines = [`Hai Amber, saya nak mohon jawatan ${JOBS[jobI][0]}.`, "", `Nama: ${v("nama")}`, `Telefon: ${v("tel")}`, `Emel: ${v("emel")}`];
+    if (v("kampus")) lines.push(`Kampus / kolej: ${v("kampus")}`);
+    if (v("resume")) lines.push(`Resume / LinkedIn: ${v("resume")}`);
+    if (v("intro")) lines.push("", v("intro"));
+    window.open(waTo(lines.join("\n")), "_blank", "noopener");
+    dlg.close();
+  });
 
   // contact form: opens WhatsApp or email with the message typed
   const cform = $("cform");
