@@ -525,8 +525,9 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   const words = ["Kopi", "Amber", "Matcha", "Amber", "Coklat", "Amber", "Refresher", "Amber"];
   $("track").innerHTML = [...words, ...words, ...words, ...words].map(w => `<span>${w}</span>`).join("");
 
-  // orange drips hanging from the bottom of the hero: liquid (gooey) drips sized to the real width, each slowly
-  // swells, grows a drop at its tip, lets it fall with a stretch, then settles back
+  // orange drips hanging from the bottom of the hero
+  let seed = 11;
+  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const st = document.createElement("style");
   // stem grows slowly, a drop swells at the tip, lets go, falls with a stretch and fades
   st.textContent = "@keyframes ooze{0%,100%{transform:scaleY(.62)}45%{transform:scaleY(1)}60%{transform:scaleY(.94)}}"
