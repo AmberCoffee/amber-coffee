@@ -14,7 +14,8 @@
 //   APP_URL          https://ambercoffee.github.io/amber-coffee/app/  (where customers come back after paying)
 //   ALLOWED_ORIGINS  https://ambercoffee.github.io
 //   PRICES           JSON, RM per drink name: {"Mocha": 8.5, "Signature Amber Latte": 9.9, ...}
-//   FEES             optional JSON, delivery fee per college: {"Kolej Delima": 1, "Kolej Teratai": 2}
+//   DELIVERY_FEE     flat delivery fee in RM (default 2)
+//   FEES             optional JSON, per-college override: {"Kolej Delima": 2}
 //   PROOFS           R2 bucket binding for payment screenshots (see wrangler.toml)
 //   CHARGE_CUSTOMER  "1" if the customer pays the toyyibPay fee, "" if Amber pays it
 
@@ -68,7 +69,7 @@ export default {
         const name = String(o.name || "").slice(0, 60);
         if (!id || phone.replace(/\D/g, "").length < 9 || !name) return json({ error: "Maklumat order tak lengkap" }, 400, cors);
         let amount = priceOrder(Array.isArray(o.items) ? o.items.slice(0, 40) : [], parseJSON(env.PRICES, {}), !!o.code);
-        const fees = parseJSON(env.FEES, {}), fee = o.mode ? (typeof fees[o.college] === "number" ? fees[o.college] : null) : 0;
+        const fees = parseJSON(env.FEES, {}), fee = o.mode ? (typeof fees[o.college] === "number" ? fees[o.college] : Number(env.DELIVERY_FEE || 2)) : 0; // flat RM2 unless a college is listed in FEES
         if (fee === null && o.mode) return json({ error: "Caj hantar kolej ni belum ditetapkan. Pilih QR atau tunai." }, 400, cors);
         amount = Math.round((amount + fee) * 100) / 100;
         if (amount < 1) return json({ error: "Jumlah terlalu kecil" }, 400, cors);

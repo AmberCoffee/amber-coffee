@@ -9,7 +9,7 @@ Pelayan kecil (Cloudflare Worker) yang simpan kunci rahsia toyyibPay, supaya kun
 
 Screenshot bayaran: `POST /proof` simpan gambar dalam R2 (bucket `amber-proofs`, binding `PROOFS`) dan bagi pautan rahsia untuk mesej WhatsApp. Letak peraturan R2 untuk padam selepas 30 hari.
 
-Peraturan harga sama macam app: setiap 4 cawan, yang paling murah percuma; kod 10% hanya bila tiada cawan percuma; tambah caj hantar ikut `FEES`.
+Peraturan harga sama macam app: setiap 4 cawan, yang paling murah percuma; kod 10% hanya bila tiada cawan percuma; tambah caj hantar RM2 (tetap, semua kolej).
 
 ## Tetapan (Cloudflare > Workers > amber-pay > Settings > Variables and Secrets)
 
@@ -21,7 +21,7 @@ Peraturan harga sama macam app: setiap 4 cawan, yang paling murah percuma; kod 1
 | `APP_URL` | Text | `https://ambercoffee.github.io/amber-coffee/app/` |
 | `ALLOWED_ORIGINS` | Text | `https://ambercoffee.github.io` |
 | `PRICES` | Text | `{"Mocha": 8.5, "Signature Amber Latte": 9.9}` |
-| `FEES` | Text | `{"Kolej Delima": 1, "Kolej Teratai": 2}` |
+| `DELIVERY_FEE` | Text | `2` (boleh biar kosong, default RM2) |
 | `CHARGE_CUSTOMER` | Text | `1` kalau pelanggan tanggung caj toyyibPay, kosong kalau Amber tanggung |
 
 Lepas worker hidup, letak alamat worker dalam `app/index.html` pada `const PAY_API = "https://amber-pay.NAMA.workers.dev";`. Butang "Online (FPX)" akan keluar dalam bakul.

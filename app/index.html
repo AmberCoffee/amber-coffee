@@ -687,7 +687,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   // Online payment (toyyibPay, FPX/card) through the amber-pay worker. Empty = off; QR screenshot and cash still work.
   const PAY_API = "";
   const OPEN = 16 * 60 + 30;
-  const PREP = "5 hingga 10 minit", FEE = "RM1 atau RM2 ikut jarak kolej";
+  const PREP = "5 hingga 10 minit", FEE = "RM2", DFEE = 2; // flat delivery fee to any college (owner 16 Dis)
   const BULK_MIN = 10, BULK_BIG = 60, OWNER = 0; // bulk orders: from 10 cups; 60+ cups go straight to the owner (Akmal)
   const isWE = (d) => d === 0 || d === 6;
   const closeOf = (d) => isWE(d) ? 23 * 60 + 30 : 23 * 60;
@@ -1039,7 +1039,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
       [`☕ *AMBER COFFEE*`, `_Order ${S.pid || "baru"}_`, tag],
       [`🧾 *PESANAN*`, ...itemLines(S.cart), "", `*Jumlah: ${n} cawan*`, fr.n ? `🎁 Percuma: ${freeTxt(fr)} _(beli 3 percuma 1)_` : "", code ? `🏷️ Kod 10%: ${code} _(harga air sahaja)_` : ""],
       [`📍 *${S.mode ? "HANTAR" : "AMBIL SENDIRI"}*`, `Cawangan: UiTM ${BR[S.branch][0]}`, S.mode ? `Hantar ke: ${S.college}, ${S.addr.trim() || "(blok/bilik belum diisi)"}` : "", S.mode ? `Caj hantar: ${FEE}` : "", `Masa: ${timeTxt()}`],
-      [`💳 *BAYARAN*`, S.pay === "QR" ? (proofUrl ? `QR · *SUDAH BAYAR*\nBukti bayaran: ${proofUrl}` : "QR · *SUDAH BAYAR* (screenshot dilampirkan)") : S.pay === "Online" ? PAYLINE : "Tunai · bayar dulu sebelum air dibuat", (() => { const T = totalOf(S.cart, codeOn()); return T ? `Jumlah: ${rm(T.total)}${S.mode ? " + caj hantar" : ""}` : ""; })()],
+      [`💳 *BAYARAN*`, S.pay === "QR" ? (proofUrl ? `QR · *SUDAH BAYAR*\nBukti bayaran: ${proofUrl}` : "QR · *SUDAH BAYAR* (screenshot dilampirkan)") : S.pay === "Online" ? PAYLINE : "Tunai · bayar dulu sebelum air dibuat", (() => { const T = totalOf(S.cart, codeOn()); return T ? `*Jumlah bayar: ${rm(T.total + (S.mode ? DFEE : 0))}*${S.mode ? ` _(termasuk caj hantar ${FEE})_` : ""}` : ""; })()],
       [`👤 *PELANGGAN*`, `Nama: ${S.name.trim()}`, `Telefon: ${S.phone.trim()}`],
       [`_Dihantar dari app Amber Coffee_`]
     );
@@ -1079,7 +1079,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     $("payOnline").hidden = !PAY_API; if (!PAY_API && S.pay === "Online") S.pay = "QR";
     $("qrbox").hidden = S.pay !== "QR";
     const T = totalOf(S.cart, codeOn());
-    $("amt").innerHTML = T ? `Jumlah perlu dibayar<b>${rm(T.total)}</b>${T.fr ? `Termasuk air percuma −${rm(T.fr)}. ` : ""}${T.disc ? `Kod 10% −${rm(T.disc)}. ` : ""}${S.mode ? `Tambah caj hantar ${FEE}.` : ""}` : `Jumlah perlu dibayar<b>Tanya staf</b>Harga belum dimasukkan dalam app lagi.${S.mode ? ` Caj hantar ${FEE}.` : ""}`;
+    $("amt").innerHTML = T ? `Jumlah perlu dibayar<b>${rm(T.total + (S.mode ? DFEE : 0))}</b>${T.fr ? `Termasuk air percuma −${rm(T.fr)}. ` : ""}${T.disc ? `Kod 10% −${rm(T.disc)}. ` : ""}${S.mode ? `Termasuk caj hantar ${FEE}.` : ""}` : `Jumlah perlu dibayar<b>Tanya staf</b>Harga belum dimasukkan dalam app lagi.${S.mode ? ` Caj hantar ${FEE}.` : ""}`;
     $("timeLbl").textContent = S.mode ? "Masa nak kami hantar" : "Masa nak ambil";
     $("where").textContent = S.mode ? `Kami hantar terus ke bilik anda. Caj hantar ${FEE}.` : `Ambil di kaunter Amber Coffee, UiTM ${BR[S.branch][0]}.`;
     const missing = !n ? "Pilih sekurang-kurangnya satu air." : S.mode && !S.addr.trim() ? "Isi blok dan nombor bilik dulu ya." : !S.name.trim() ? "Isi nama anda dulu ya." : S.phone.replace(/\D/g, "").length < 9 ? "Isi nombor telefon anda dulu ya." : S.pay === "QR" && !proofThumb ? "Bayar dulu dan muat naik screenshot bayaran." : "";
@@ -1286,7 +1286,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
       ${Object.keys(o.cart).map(k => { const [i, f, sw, ic] = parse(k); return `<div class="ln"><span>${esc(label(i, f, sw, ic))}</span><span>x${o.cart[k]}</span></div>`; }).join("")}
       <hr><div class="ln"><span>Jumlah</span><span>${n} cawan</span></div>${pr.map(p => { const [a, b] = p.split(": "); return `<div class="ln pr"><span>${esc(a)}</span><span>${esc(b)}</span></div>`; }).join("")}
       <hr><div class="ln"><span>Cawangan</span><span>UiTM ${BR[o.branch][0]}</span></div><div class="ln"><span>${o.mode ? "Hantar ke" : "Cara"}</span><span>${o.mode ? esc(`${o.college}, ${o.addr}`) : "Ambil sendiri"}</span></div>
-      <div class="ln"><span>Masa</span><span>${esc(o.time)}</span></div>${o.mode ? `<div class="ln"><span>Caj hantar</span><span>RM1 / RM2</span></div>` : ""}<div class="ln"><span>Bayaran</span><span>${o.pay === "QR" && o.paid ? "QR · Sudah bayar (bukti dilampirkan)" : o.pay === "Online" && o.paid ? `Online · Sudah bayar${o.payRef ? ` (${esc(o.payRef)})` : ""}` : o.pay}</span></div>${typeof o.amount === "number" ? `<div class="ln"><span>Jumlah</span><span>${rm(o.amount)}</span></div>` : ""}${o.proof ? `<div class="c" style="margin-top:8px"><img src="${o.proof}" alt="Screenshot bayaran" style="max-height:140px;border-radius:10px;display:inline-block"></div>` : ""}${o.name ? `<div class="ln"><span>Nama</span><span>${esc(o.name)}</span></div>` : ""}
+      <div class="ln"><span>Masa</span><span>${esc(o.time)}</span></div>${o.mode ? `<div class="ln"><span>Caj hantar</span><span>${FEE}</span></div>` : ""}<div class="ln"><span>Bayaran</span><span>${o.pay === "QR" && o.paid ? "QR · Sudah bayar (bukti dilampirkan)" : o.pay === "Online" && o.paid ? `Online · Sudah bayar${o.payRef ? ` (${esc(o.payRef)})` : ""}` : o.pay}</span></div>${typeof o.amount === "number" ? `<div class="ln"><span>Jumlah</span><span>${rm(o.amount)}</span></div>` : ""}${o.proof ? `<div class="c" style="margin-top:8px"><img src="${o.proof}" alt="Screenshot bayaran" style="max-height:140px;border-radius:10px;display:inline-block"></div>` : ""}${o.name ? `<div class="ln"><span>Nama</span><span>${esc(o.name)}</span></div>` : ""}
       <div class="ln"><span>Dihantar kepada</span><span>${CONTACTS[o.contact][0]}</span></div>
       ${o.pay === "QR" && !o.done && !o.paid ? `<hr>${qrCard()}` : ""}
       <p class="thx">Terima kasih! Tunjuk resit ni masa ambil air.</p><p class="c" style="font-size:12.5px;color:var(--soft);margin-top:4px">Bayar dulu, baru air dibuat. Harga, caj hantar dan diskaun disahkan oleh staf.</p></div>`;
@@ -1339,7 +1339,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     ["Bila kedai buka?", () => `Setiap hari ${fmt(OPEN)} hingga ${fmt(closeOf(1))}. Sabtu dan Ahad hingga ${fmt(closeOf(6))}. Sama untuk ketiga-tiga cawangan: Shah Alam (Kolej Delima 3), Tapah dan Puncak Alam.`],
     ["Macam mana nak order?", () => "Pilih air dan tekan +, buka bakul, isi cara ambil atau hantar, nama dan nombor telefon, kemudian tekan Hantar order. App buka WhatsApp dengan mesej order yang dah siap. Tekan hantar dalam WhatsApp, dan staf akan balas."],
     ["Bayar dulu atau masa ambil?", () => "Bayar dulu. Air mula dibuat selepas bayaran diterima. Sebelum bayar, order dikira belum selesai (pending). Bayaran melalui QR atau tunai sahaja. Kalau pilih QR, imbas QR dalam app, bayar, dan hantar screenshot dalam WhatsApp."],
-    ["Boleh hantar ke kolej saya? Ada caj?", () => "Boleh. Kami hantar ke kolej kediaman di UiTM Shah Alam, Tapah dan Puncak Alam. Caj hantar RM1 atau RM2, ikut jarak kolej anda dari cawangan."],
+    ["Boleh hantar ke kolej saya? Ada caj?", () => "Boleh. Kami hantar ke kolej kediaman di UiTM Shah Alam, Tapah dan Puncak Alam. Caj hantar RM2 sahaja ke semua kolej."],
     ["Berapa lama air siap?", () => `Biasanya ${PREP} selepas bayaran diterima. Masa ini boleh jadi lebih lama pada waktu puncak, ketika hujan, atau bila banyak order serentak. Anda juga boleh pilih masa ambil atau hantar dalam bakul.`],
     ["Macam mana saya tahu order dah diterima?", () => "Staf akan balas mesej WhatsApp anda. Semua order anda ada dalam tab Order, lengkap dengan resit. Bila dah dapat air, tekan \"Dah dapat air\"."],
     ["Nak batal atau tukar order?", () => "Boleh, sebelum bayar. Buka tab Order dan tekan Tukar (ubah air dan hantar semula) atau Batal (app sediakan mesej batal dalam WhatsApp). Kalau dah bayar, WhatsApp staf yang sama secepat mungkin."],
