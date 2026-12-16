@@ -3,8 +3,8 @@ main = "worker.js"
 compatibility_date = "2026-12-01"
 
 [vars]
-ODOO_URL = "https://GANTI.odoo.com"
-ODOO_DB = "GANTI"
+ODOO_URL = "https://amber-coffee4all.odoo.com"
+ODOO_DB = "amber-coffee4all"
 ODOO_LOGIN = ""
 ALLOWED_ORIGINS = "https://ambercoffee.github.io"
 BRANCH_TAGS = '{"0":"Shah Alam","1":"Tapah","2":"Puncak Alam"}'

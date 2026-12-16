@@ -19,8 +19,8 @@ Kalau Odoo atau server ni rosak, app terus tawar hantar guna WhatsApp, jadi tiad
 1. Odoo: klik gambar profil > **My Preferences** > **Account Security** > **New API Key**. Beri nama "App Amber". Salin kunci (cuma ditunjuk sekali). Kunci Odoo 19 tamat paling lama 3 bulan, jadi kena tukar baru setiap 3 bulan.
 2. Cloudflare: **Workers & Pages** > **Create** > **Worker** > namakan `amber-odoo` > **Deploy** > **Edit code**, padam semua kod dan tampal isi `worker.js` > **Deploy**.
 3. Worker > **Settings** > **Variables and Secrets** > **Add**:
-   - `ODOO_URL` (Text): contoh `https://amber.odoo.com`
-   - `ODOO_DB` (Text): nama database (biasanya bahagian depan alamat, contoh `amber`)
+   - `ODOO_URL` (Text): `https://amber-coffee4all.odoo.com` (semak alamat sebenar bila tekan Access)
+   - `ODOO_DB` (Text): `amber-coffee4all`
    - `ODOO_LOGIN` (Text): emel login Odoo pemilik kunci (perlu untuk Odoo 18 ke bawah)
    - `ODOO_API_KEY` (**Secret**): kunci dari langkah 1
    - `ALLOWED_ORIGINS` (Text): `https://ambercoffee.github.io`
