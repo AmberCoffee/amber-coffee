@@ -6,6 +6,9 @@ App awam di GitHub Pages, jadi kunci API Odoo tak boleh disimpan dalam app. Kunc
 Apa yang dia buat:
 - `GET /menu`: harga dan air yang habis, dari Odoo (produk yang ditanda *Can be Sold*). Nama produk dalam Odoo kena sama dengan nama dalam app, contoh `Signature Amber Latte`, `Flavoured Latte` (perisa boleh jadi variant: Caramel, Hazelnut, Vanilla).
 - `POST /order`: setiap order dari app masuk Odoo sebagai **Sales quotation** (atau Sales Order jika `CONFIRM_ORDERS=1`), dengan pelanggan (dicari ikut nombor telefon, dicipta jika baru), cawangan, cara ambil/hantar, masa, bayaran dan promo dalam nota. Nombor order app disimpan dalam *Customer Reference*, jadi order yang tertekan dua kali tak masuk dua kali.
+- `POST /order` ke **POS**: bila POS cawangan tu ada sesi yang dibuka, order masuk sebagai order terbuka (belum bayar) dalam POS cawangan tu, dengan nama `APP AMB-xxxxx Nama`, nota manis/ais pada setiap baris, dan nota order. Staf buka senarai **Orders** dalam POS, pilih order, terima bayaran macam biasa. Kalau POS tutup (contoh pra-order) atau order pukal/event, order disimpan sebagai Sales quotation supaya tak hilang. POS dicari ikut nama (Shah Alam / Tapah / Puncak Alam), atau set `POS_CONFIGS` contoh `{"0":1,"1":2,"2":3}`. `ORDER_TARGET=sale` untuk guna Sales sahaja.
+- `POST /cancel`: batal order (POS yang belum dibayar, atau quotation).
+- `POST /apply`: permohonan kerja dari laman web (borang multipart: job_id, name, email, phone, linkedin, intro, resume) masuk **Recruitment** sebagai applicant, resume dilampirkan.
 - `GET /health`: semak login Odoo berjaya.
 
 Kalau Odoo atau server ni rosak, app terus tawar hantar guna WhatsApp, jadi tiada order hilang.
