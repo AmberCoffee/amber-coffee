@@ -665,7 +665,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     ["sparkling-kiwi", "Sparkling Kiwi", "Sparkling", "Kiwi berbuih, masam manis"]
   ];
   // how the menu is shown: by category, in this order. Drinks left out here are hidden (no price yet).
-  const ORDER = { Kopi: [0, 1, 2, 13, 11, 10, 12, 14], Matcha: [4, 16, 15], Coklat: [8, 18, 7, 6, 17], Frappe: [19, 20, 21], Sparkling: [22, 23, 24, 25, 26] };
+  const ORDER = { Kopi: [0, 1, 2, 13, 11, 10, 12, 14], Matcha: [4, 16, 15], Coklat: [8, 18, 7, 6, 17], Frappe: [20, 19, 3, 5, 9, 21], Sparkling: [22, 23, 24, 25, 26] };
   const FOXPICK = [0, 11, 13, 16, 15, 17, 6, 8, 23, 25, 20]; // the fox-ear marks on the printed menu
   const BEST = [0, 11, 16, 20]; // best sellers (index in MENU): change when real sales are known
   const BR = [
@@ -910,7 +910,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     "Signature Amber Latte": 11.9, "Caramel / Hazelnut / Vanilla Latte": 10.9, "Mocha": 11.9, "Salted Caramel Macchiato": 11.9, "Spanish Latte": 9.9, "Cappuccino": 8.9, "Cafe Latte": 8.9, "Americano": 5.9,
     "Honey Matcha Latte": 11.9, "Strawberry Matcha Latte": 11.9, "Matcha Latte": 9.9,
     "Blackforest Chocolate": 11.9, "Strawberry Chocolate": 11.9, "Hazelnut / Caramel / Vanilla Chocolate": 8.9, "Signature Chocolate": 7.9, "Australian Chocolate": 6.9,
-    "Strawberry Chocolate Frappe": 12.9, "Double Chocolate Frappe": 11.9, "Strawberry Matcha Frappe": 12.9,
+    "Strawberry Chocolate Frappe": 12.9, "Double Chocolate Frappe": 11.9, "Mocha Frappe": 11.9, "Matcha Frappe": 11.9, "Hazelnut Choc Frappe": 11.9, "Strawberry Matcha Frappe": 12.9,
     "Sparkling Honey Yuzu": 6.9, "Sparkling Mango": 6.9, "Sparkling Peach": 6.9, "Sparkling Strawberry Lychee": 6.9, "Sparkling Kiwi": 6.9
   };
   const priceOf = (i) => { const v = PRICE[MENU[i][1]]; return typeof v === "number" ? v : null; };
