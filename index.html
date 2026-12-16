@@ -356,7 +356,7 @@ nav .links .navorder:hover{text-decoration:none}
 .jproc span{background:var(--milk);border-radius:999px;padding:6px 14px;font-size:13.5px;font-weight:600}
 .apply{border:0;border-radius:28px;padding:0;width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--paper);color:var(--ink);box-shadow:0 30px 80px rgba(40,15,0,.35)}
 .apply::backdrop{background:rgba(30,12,4,.55);backdrop-filter:blur(3px)}
-.apply form{display:grid;gap:12px;padding:clamp(20px,3vw,30px)}
+.apply form{display:grid;gap:12px}
 .apply .ahead{display:flex;justify-content:space-between;gap:12px;align-items:start}
 .apply h3{font-size:clamp(24px,3vw,30px)}
 .apply .x{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--ink);background:transparent;font-size:22px;line-height:1;cursor:pointer;color:var(--ink)}
@@ -385,6 +385,29 @@ nav .links .navorder:hover{text-decoration:none}
 .cform input:focus,.cform textarea:focus,.cform select:focus{outline:3px solid var(--org);outline-offset:1px;border-color:transparent}
 .cform .btns .pill{flex:1 1 180px}
 .cform .err{color:#b3261e;font-weight:700;font-size:14px;margin:0;min-height:1em}
+.apply{width:min(980px,calc(100vw - 24px))}
+.apply>.ahead{padding:clamp(20px,3vw,30px) clamp(20px,3vw,30px) 0}
+.agrid{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:clamp(18px,3vw,36px);padding:16px clamp(20px,3vw,30px) clamp(20px,3vw,30px)}
+.apply form{padding:0}
+.apply label b{color:var(--org)}
+.apply label>span{display:block}
+.apply label small{display:block;margin-top:2px}
+.apply input[type=file]{padding:10px;font-size:14.5px;cursor:pointer}
+.apply input[type=file]::file-selector-button{font:700 14px Figtree,sans-serif;border:0;border-radius:999px;background:var(--milk);color:var(--ink);padding:8px 14px;margin-right:12px;cursor:pointer}
+.li-in{display:flex;align-items:stretch}
+.li-in i{flex:none;display:grid;place-items:center;width:46px;border-radius:14px 0 0 14px;background:#0a66c2;color:#fff;font:800 19px/1 Figtree,sans-serif;font-style:normal}
+.li-in input{border-radius:0 14px 14px 0!important}
+.aside{display:grid;align-content:start;gap:18px}
+.aside dl{margin:0;display:grid;gap:12px}
+.aside dt{font-size:13px;color:var(--soft);font-weight:600}
+.aside dd{margin:0;font:700 17px/1.3 Figtree,sans-serif}
+.aproc{border-top:1px solid var(--line);padding-top:16px}
+.aside .pill{min-height:44px;font-size:14.5px;justify-self:start}
+.adone{padding:clamp(28px,5vw,56px) 24px;display:grid;justify-items:center;text-align:center;gap:10px}
+.adone[hidden],.agrid[hidden]{display:none}
+.adone img{width:110px;height:auto;animation:idle 3.2s ease-in-out infinite}
+.adone p{color:var(--soft);max-width:28em}
+@media(max-width:760px){.agrid{grid-template-columns:minmax(0,1fr)}.aside{order:-1;background:#fff;border-radius:20px;padding:16px}.aside dl{grid-template-columns:repeat(2,minmax(0,1fr))}.aproc,#adesc{display:none!important}}
 @media(max-width:1000px){.jcols{grid-template-columns:minmax(0,1fr)}.classes{grid-template-columns:repeat(2,minmax(0,1fr))}.posts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){.tgrid,.hubungi .wrap{grid-template-columns:minmax(0,1fr)}.impact{grid-template-columns:minmax(0,1fr)}.beans{max-width:440px}}
 @media(max-width:600px){.classes,.posts{grid-template-columns:minmax(0,1fr)}.jtop{grid-template-columns:minmax(0,1fr) auto}.jbtns{grid-column:1/-1}.jbtns .pill{flex:1 1 140px}.jcols,.apply .two{grid-template-columns:minmax(0,1fr)}.cinfo div{grid-template-columns:minmax(0,1fr);gap:2px}}
@@ -637,20 +660,40 @@ nav .links .navorder:hover{text-decoration:none}
     </div>
     <div class="jobs" id="jobs"></div>
     <dialog class="apply" id="applyDlg" aria-labelledby="ajobh">
-      <form id="aform" novalidate>
-        <div class="ahead"><div><p class="eyebrow" style="margin:0 0 4px">Borang permohonan</p><h3 id="ajobh"><span id="ajob">Jawatan</span></h3></div><button type="button" class="x" id="aclose" aria-label="Tutup">×</button></div>
-        <label>Nama penuh<input name="nama" autocomplete="name" required></label>
-        <div class="two">
-          <label>Telefon<input name="tel" type="tel" inputmode="tel" autocomplete="tel" value="+60" required></label>
-          <label>Emel<input name="emel" type="email" autocomplete="email" required></label>
-        </div>
-        <label><span>Kampus / kolej <small>(pilihan)</small></span><input name="kampus"></label>
-        <label><span>Link resume atau LinkedIn <small>(pilihan, contoh link Google Drive)</small></span><input name="resume" type="url" inputmode="url" placeholder="https://"></label>
-        <label><span>Pengenalan ringkas <small>(pilihan)</small></span><textarea name="intro" placeholder="Ceritakan sedikit tentang diri anda, atau tanya apa-apa tentang jawatan ini"></textarea></label>
-        <p class="err" id="aerr" aria-live="polite"></p>
-        <div class="btns"><button type="submit" class="pill org">Hantar di WhatsApp</button></div>
-        <p class="alt">Nak muat naik fail resume? <a id="aodoo" href="https://amber-coffee4all.odoo.com/jobs" target="_blank" rel="noopener">Mohon di borang Odoo</a>.</p>
-      </form>
+      <div class="ahead"><div><p class="eyebrow" style="margin:0 0 4px">Borang permohonan kerja</p><h3 id="ajobh"><span id="ajob">Jawatan</span></h3></div><button type="button" class="x" id="aclose" aria-label="Tutup">×</button></div>
+      <div class="agrid">
+        <form id="aform" novalidate>
+          <label><span>Nama penuh <b>*</b></span><input name="nama" autocomplete="name" required></label>
+          <label><span>Emel <b>*</b></span><input name="emel" type="email" autocomplete="email" required></label>
+          <label><span>Nombor telefon <b>*</b></span><input name="tel" type="tel" inputmode="tel" autocomplete="tel" value="+60" required></label>
+          <label><span>Profil LinkedIn</span><div class="li-in"><i aria-hidden="true">in</i><input name="linkedin" type="url" inputmode="url" placeholder="contoh: https://www.linkedin.com/in/nama"></div></label>
+          <label><span>Resume</span><input name="resume" type="file" accept=".pdf,.doc,.docx,image/*"><small>Beri fail resume atau profil LinkedIn. PDF, Word atau gambar, maksimum 5 MB.</small></label>
+          <label><span>Pengenalan ringkas</span><textarea name="intro" placeholder="Pilihan: ceritakan sedikit tentang diri anda, atau tanya apa-apa tentang jawatan ini"></textarea></label>
+          <p class="err" id="aerr" aria-live="polite"></p>
+          <div class="btns"><button type="submit" class="pill org" id="asend">Hantar permohonan</button></div>
+          <p class="alt" id="aalt">Anda juga boleh mohon di <a id="aodoo" href="https://amber-coffee4all.odoo.com/jobs" target="_blank" rel="noopener">borang Odoo</a>.</p>
+        </form>
+        <aside class="aside">
+          <dl>
+            <div><dt>Jawatan</dt><dd id="ainfoJob">-</dd></div>
+            <div><dt>Lokasi</dt><dd>Shah Alam, Malaysia</dd></div>
+            <div><dt>Jabatan</dt><dd id="ainfoDept">-</dd></div>
+            <div><dt>Jenis</dt><dd id="ainfoType">-</dd></div>
+          </dl>
+          <dl class="aproc">
+            <div><dt>Masa untuk jawapan</dt><dd>2 hari bekerja</dd></div>
+            <div><dt>Proses</dt><dd>1 panggilan telefon<br>1 temuduga di kedai</dd></div>
+            <div><dt>Tawaran kerja</dt><dd>4 hari selepas temuduga</dd></div>
+          </dl>
+          <button type="button" class="pill" id="adesc">← Butiran jawatan</button>
+        </aside>
+      </div>
+      <div class="adone" id="adone" hidden>
+        <img src="img/logo-mark-o.webp" alt="" width="120" height="120">
+        <h3 id="adoneH">Permohonan dihantar.</h3>
+        <p id="adoneText">Terima kasih. Kami akan hubungi anda dalam 2 hari bekerja.</p>
+        <button type="button" class="pill org" id="adoneClose">Tutup</button>
+      </div>
     </dialog>
   </div>
 </section>
@@ -995,32 +1038,68 @@ nav .links .navorder:hover{text-decoration:none}
   const PROC = ["Jawapan dalam 2 hari bekerja", "1 panggilan telefon", "1 temuduga di kedai", "Tawaran 4 hari selepas temuduga"];
   const li = (a) => a.map(x => `<li>${x}</li>`).join("");
   $("jobs").innerHTML = JOBS.map(([t, n, tags, slug, desc, tugas, wajib, bonus], i) => `<article class="job"><div class="jtop"><div><h3>${t}</h3><div class="tags">${tags.map(x => `<span>${x}</span>`).join("")}</div></div><div class="open">${n}<small>kekosongan</small></div><div class="jbtns"><button type="button" class="pill jmore" aria-expanded="false" aria-controls="jb${i}">Lihat butiran</button><button type="button" class="pill org japply" data-i="${i}">Mohon sekarang</button></div></div><div class="jbody" id="jb${i}" hidden><p>${desc}</p><div class="jcols"><div class="jcol"><h4>Tugas</h4><ul>${li(tugas)}</ul></div><div class="jcol"><h4>Wajib ada</h4><ul>${li(wajib)}</ul></div><div class="jcol"><h4>Bagus jika ada</h4><ul>${li(bonus)}</ul></div></div><div class="jproc">${PROC.map(x => `<span>${x}</span>`).join("")}</div></div></article>`).join("");
+  // job application: same fields as the Odoo form. When APPLY_API (the Odoo worker) is set, the application and resume go
+  // straight into Odoo Recruitment; until then the details go to the admin on WhatsApp.
+  const APPLY_API = ""; // e.g. "https://amber-odoo.<akaun>.workers.dev" once the Odoo worker is live
+  const DEPT = ["Depan kaunter (Front of House)", "Pentadbiran", "Belakang tabir (Back of House)"];
   const dlg = $("applyDlg"), aform = $("aform");
   let jobI = 0;
+  const showDone = (on, text, head) => { aform.closest(".agrid").hidden = on; $("adone").hidden = !on; if (text) $("adoneText").textContent = text; $("adoneH").textContent = head || "Permohonan dihantar."; };
   $("jobs").addEventListener("click", (e) => {
     const m = e.target.closest(".jmore");
     if (m) { const o = m.getAttribute("aria-expanded") !== "true"; m.setAttribute("aria-expanded", o); m.textContent = o ? "Tutup butiran" : "Lihat butiran"; $(m.getAttribute("aria-controls")).hidden = !o; return; }
     const a = e.target.closest(".japply"); if (!a) return;
     jobI = +a.dataset.i;
-    $("ajob").textContent = JOBS[jobI][0];
-    $("aodoo").href = `https://amber-coffee4all.odoo.com/jobs/apply/${JOBS[jobI][3]}`;
+    const J = JOBS[jobI];
+    $("ajob").textContent = $("ainfoJob").textContent = J[0];
+    $("ainfoDept").textContent = DEPT[jobI];
+    $("ainfoType").textContent = J[2][1];
+    $("aodoo").href = `https://amber-coffee4all.odoo.com/jobs/apply/${J[3]}`;
     $("aerr").textContent = "";
+    showDone(false);
     dlg.showModal ? dlg.showModal() : dlg.setAttribute("open", "");
   });
   $("aclose").addEventListener("click", () => dlg.close());
+  $("adoneClose").addEventListener("click", () => dlg.close());
+  $("adesc").addEventListener("click", () => {
+    dlg.close();
+    const m = document.querySelectorAll(".jmore")[jobI];
+    if (m.getAttribute("aria-expanded") !== "true") m.click();
+    m.closest(".job").scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+  });
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
-  aform.addEventListener("submit", (e) => {
+  aform.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const f = aform.elements, v = (k) => f[k].value.trim();
-    const miss = ["nama", "tel", "emel"].find(k => !v(k));
-    if (miss) { $("aerr").textContent = "Isi nama, telefon dan emel dahulu."; f[miss].focus(); return; }
-    if (!/^\S+@\S+\.\S+$/.test(v("emel"))) { $("aerr").textContent = "Emel tak lengkap."; f.emel.focus(); return; }
-    const lines = [`Hai Amber, saya nak mohon jawatan ${JOBS[jobI][0]}.`, "", `Nama: ${v("nama")}`, `Telefon: ${v("tel")}`, `Emel: ${v("emel")}`];
-    if (v("kampus")) lines.push(`Kampus / kolej: ${v("kampus")}`);
-    if (v("resume")) lines.push(`Resume / LinkedIn: ${v("resume")}`);
+    const f = aform.elements, v = (k) => f[k].value.trim(), err = (t, el) => { $("aerr").textContent = t; el && el.focus(); };
+    const miss = ["nama", "emel", "tel"].find(k => !v(k) || (k === "tel" && v(k).replace(/\D/g, "").length < 9));
+    if (miss) return err("Isi nama, emel dan nombor telefon dahulu.", f[miss]);
+    if (!/^\S+@\S+\.\S+$/.test(v("emel"))) return err("Emel tak lengkap.", f.emel);
+    const file = f.resume.files[0];
+    if (file && file.size > 5 * 1024 * 1024) return err("Fail resume melebihi 5 MB.", f.resume);
+    err("");
+    const J = JOBS[jobI];
+    if (APPLY_API) {
+      const fd = new FormData();
+      fd.append("job_id", J[3].split("-").pop()); fd.append("job", J[0]);
+      fd.append("name", v("nama")); fd.append("email", v("emel")); fd.append("phone", v("tel"));
+      fd.append("linkedin", v("linkedin")); fd.append("intro", v("intro"));
+      if (file) fd.append("resume", file, file.name);
+      const btn = $("asend"); btn.disabled = true; btn.textContent = "Menghantar…";
+      try {
+        const r = await fetch(APPLY_API.replace(/\/$/, "") + "/apply", { method: "POST", body: fd });
+        if (!r.ok) throw new Error(r.status);
+        aform.reset(); f.tel.value = "+60";
+        showDone(true, "Terima kasih. Permohonan anda dah sampai kepada kami. Kami akan hubungi anda dalam 2 hari bekerja.");
+        return;
+      } catch { err("Tak dapat hantar sekarang. Cuba lagi, atau mohon di borang Odoo di bawah."); return; }
+      finally { btn.disabled = false; btn.textContent = "Hantar permohonan"; }
+    }
+    const lines = [`Hai Amber, saya nak mohon jawatan ${J[0]}.`, "", `Nama: ${v("nama")}`, `Emel: ${v("emel")}`, `Telefon: ${v("tel")}`];
+    if (v("linkedin")) lines.push(`LinkedIn: ${v("linkedin")}`);
+    if (file) lines.push(`Resume: saya hantar fail "${file.name}" dalam chat ini.`);
     if (v("intro")) lines.push("", v("intro"));
     window.open(waTo(lines.join("\n")), "_blank", "noopener");
-    dlg.close();
+    showDone(true, file ? "WhatsApp admin dah dibuka dengan butiran anda. Tekan hantar, kemudian lampirkan fail resume anda dalam chat yang sama." : "WhatsApp admin dah dibuka dengan butiran anda. Tekan hantar di WhatsApp, dan kami akan hubungi anda dalam 2 hari bekerja.", "Satu langkah lagi.");
   });
 
   // contact form: opens WhatsApp or email with the message typed
