@@ -99,7 +99,7 @@ a:focus-visible,button:focus-visible,.gallery:focus-visible{outline:3px solid va
 .bar::before{content:"";position:absolute;inset:auto 0 0;height:16px;background:conic-gradient(var(--org) 25%,var(--paper) 0 50%,var(--org) 0 75%,var(--paper) 0) 0 0/16px 16px;opacity:.9}
 .barhead b{font:800 18px Figtree,sans-serif;color:var(--choc)}
 .glassbox{position:relative;width:min(100%,300px);display:grid;justify-items:center}
-.glassbox .bubble{margin-bottom:8px;max-width:100%;font-size:16px;min-height:2.9em;padding:12px 16px}
+.glassbox .bubble{margin-bottom:34px;max-width:100%;font-size:16px;min-height:2.9em;padding:12px 16px}
 #cup{width:min(72vw,260px);height:auto;display:block;overflow:visible}
 #wave{animation:wave 3.2s linear infinite}
 @keyframes wave{to{transform:translateX(80px)}}
@@ -108,6 +108,17 @@ a:focus-visible,button:focus-visible,.gallery:focus-visible{outline:3px solid va
 @keyframes bob2{50%{transform:translateY(5px) rotate(3deg)}}
 #bubbles circle{fill:#fff;fill-opacity:.7;animation:fizz linear infinite}
 @keyframes fizz{from{transform:translateY(0);opacity:0}15%{opacity:1}to{transform:translateY(var(--rise,-200px));opacity:0}}
+.cream .t path{fill:#fffaf3;stroke:#e6d8c4;stroke-width:2}
+.cream .t path.g{fill:none;stroke:#eadcc8;stroke-width:3;stroke-linecap:round}
+.cream .t{transform-box:fill-box;transform-origin:50% 100%;transform:scale(.2,0);opacity:0;transition:transform .2s,opacity .2s}
+.cream.on .t{animation:pipe .55s cubic-bezier(.3,1.5,.5,1) both}
+.cream.on .t2{animation-delay:.28s}.cream.on .t3{animation-delay:.56s}.cream.on .t4{animation-delay:.8s}
+@keyframes pipe{from{transform:scale(.3,0);opacity:0}60%{opacity:1}to{transform:none;opacity:1}}
+.cream .drz{fill:none;stroke:#4a2a1e;stroke-width:3.5;stroke-linecap:round;stroke-dasharray:420;stroke-dashoffset:420;opacity:0}
+.cream.on .drz{animation:drizzle 1s ease-out 1.15s forwards}.cream.on .d2{animation-delay:1.5s}
+@keyframes drizzle{from{stroke-dashoffset:420;opacity:1}to{stroke-dashoffset:0;opacity:1}}
+#bubbles .speck{fill:#3a2118;fill-opacity:.35;animation:none}
+@media(prefers-reduced-motion:reduce){.cream.on .t{transform:none;opacity:1}.cream.on .drz{stroke-dashoffset:0;opacity:1}}
 #stream{transition:opacity .25s}
 .kfox{position:absolute;right:-34px;bottom:4px;width:80px;height:auto;animation:idle 3.2s ease-in-out infinite;pointer-events:none}
 .kfox.hop{animation:hop .6s cubic-bezier(.3,1.5,.5,1)}
@@ -540,6 +551,14 @@ nav .links .navorder:hover{text-decoration:none}
           <path d="M248 120L236 300" stroke="#fff" stroke-opacity=".35" stroke-width="4" stroke-linecap="round"/>
           <rect x="44" y="74" width="232" height="14" rx="7" fill="#fff" fill-opacity=".55" stroke="rgba(104,70,62,.3)" stroke-width="2"/>
           <image href="img/logo-mark-o.webp" x="118" y="214" width="84" height="84"/>
+          <g id="cream" class="cream" aria-hidden="true">
+            <g class="t t1"><path d="M48 98Q50 56 104 58Q160 44 216 58Q270 56 272 98Z"/><path class="g" d="M74 84Q118 66 160 78T248 80"/></g>
+            <g class="t t2"><path d="M76 68Q80 30 126 32Q160 20 194 32Q240 30 244 68Z"/><path class="g" d="M98 56Q130 42 160 50T226 50"/></g>
+            <g class="t t3"><path d="M106 40Q112 8 146 10Q160 2 174 10Q208 8 214 40Z"/><path class="g" d="M122 30Q146 18 160 24T200 24"/></g>
+            <g class="t t4"><path d="M136 14Q146 -14 160 -26Q166 -8 186 12Z"/></g>
+            <path class="drz" d="M68 88Q90 76 112 86T154 82T196 86T236 78T256 90"/>
+            <path class="drz d2" d="M96 62Q118 50 140 60T180 56T224 62"/>
+          </g>
         </svg>
         <img class="kfox" id="kfox" src="img/logo-mark-o.webp" alt="" aria-hidden="true">
       </div>
@@ -955,14 +974,15 @@ nav .links .navorder:hover{text-decoration:none}
     ["Matcha", "Matcha Latte", "Matcha klasik, sejuk.", [["#f4efe3", 0], ["#93ad3c", 92]], "", 1, 0],
     ["Strawberry Matcha", "Strawberry Matcha Latte", "Tiga lapis, cantik nak post.", [["#e0485c", 62], ["#f6eee6", 0], ["#8fb03e", 70]], "", 1, 0],
     ["Coklat", "Signature Chocolate", "Pekat, sejuk, puas.", [["#5b392c", 0]], "#8a604c", 1, 0],
-    ["Sparkling", "Sparkling Mango", "Berbuih, segar.", [["#ff9418", 70], ["#ffc23d", 0]], "", 1, 1]
+    ["Sparkling", "Sparkling Mango", "Berbuih, segar.", [["#ff9418", 70], ["#ffc23d", 0]], "", 1, 1],
+    ["Frappe", "Mocha Frappe", "Ada krim putar. Sedut slow-slow.", [["#6f4636", 0]], "", 0, 0, 1]
   ];
-  const BOTTOM = 400, TOP = 128, FULL = BOTTOM - TOP;
+  const BOTTOM = 400, TOP = 128, cream = $("cream");
   const layersG = $("layers"), surf = $("surf"), wave = $("wave"), ice = $("ice"), stream = $("stream"), bubblesG = $("bubbles");
   const dpicks = $("picks"), dname = $("dname"), bubble = $("bubble"), kfox = $("kfox");
   let dI = -1, fillF = 0, raf = 0, auto = true, autoT = 0, lastD = null;
   const heights = (D, f) => { // height of each layer when f (0..1) of the cup is poured
-    const ls = D[3], fixed = ls.reduce((s, l) => s + l[1], 0), h = f * FULL;
+    const FULL = BOTTOM - (D[7] ? 98 : TOP), ls = D[3], fixed = ls.reduce((s, l) => s + l[1], 0), h = f * FULL;
     let left = h; const out = [];
     ls.forEach(([c, th], i) => { const want = th || (FULL - fixed); const got = Math.max(0, Math.min(left, want)); out.push(got); left -= got; });
     return out;
@@ -991,7 +1011,7 @@ nav .links .navorder:hover{text-decoration:none}
     [...dpicks.children].forEach((b, j) => b.setAttribute("aria-pressed", j === i));
     dname.textContent = D[1]; bubble.textContent = D[2];
     if (!still) { dname.classList.remove("pop"); bubble.classList.remove("pop"); kfox.classList.remove("hop"); void dname.offsetWidth; dname.classList.add("pop"); bubble.classList.add("pop"); kfox.classList.add("hop"); }
-    bubblesG.innerHTML = "";
+    bubblesG.innerHTML = ""; cream.classList.remove("on");
     // empty the cup quickly, then pour the new drink with a stream in the colour going in
     const startF = fillF;
     tween(startF, 0, startF ? 380 : 0, (f) => { fillF = f; draw(lastD || D, f); }, () => {
@@ -1002,6 +1022,11 @@ nav .links .navorder:hover{text-decoration:none}
         stream.setAttribute("height", Math.max(0, s.y).toFixed(1)); stream.setAttribute("fill", s.topC);
       }, () => {
         stream.style.opacity = 0;
+        if (D[7]) { // frappe: blended specks, then whipped cream piped on top with a chocolate drizzle
+          const top = draw(D, 1).y;
+          bubblesG.innerHTML = Array.from({ length: 34 }, (_, k) => `<circle class="speck" cx="${70 + (k * 47) % 180}" cy="${(top + 14 + (k * 31) % (BOTTOM - top - 24)).toFixed(0)}" r="${1.2 + (k % 3) * .6}"/>`).join("");
+          void cream.getBoundingClientRect(); cream.classList.add("on");
+        }
         if (D[6] && !still) { // fizz
           const top = draw(D, 1).y;
           bubblesG.innerHTML = Array.from({ length: 14 }, (_, k) => { const x = 80 + (k * 53) % 160, r = 2 + (k % 3), d = 2.2 + (k % 5) * .5; return `<circle cx="${x}" cy="${BOTTOM - 8}" r="${r}" style="--rise:${(top - BOTTOM + 20).toFixed(0)}px;animation-duration:${d}s;animation-delay:${-(k * .37).toFixed(2)}s"/>`; }).join("");
