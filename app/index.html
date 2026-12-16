@@ -1208,13 +1208,15 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const stOf = (o) => o.cancel ? ["x", "Dibatalkan"] : o.done ? ["done", "Selesai"] : o.paid ? ["make", "Sudah bayar"] : ["wait", "Menunggu bayaran"];
   const stChip = (o) => { const [c, t] = stOf(o); return `<span class="st ${c}">${t}</span>`; };
   const waTo = (ci, text) => `https://wa.me/${CONTACTS[ci][1]}?text=${encodeURIComponent(text)}`;
-  let cxArm = "", cxT = 0;
-  const cancelOrder = (id, b) => { // two taps, then a WhatsApp message to the same staff member
+  const cxMsg = (o, ci) => rcpt([`☕ *AMBER COFFEE*`, `❌ *BATAL ORDER*`], [`No. order: *${o.id}*`, `Dihantar: ${when(o.ts)}`, `Cawangan: UiTM ${BR[o.branch][0]}`], [`👤 *PELANGGAN*`, o.name ? `Nama: ${o.name}` : "", o.phone ? `Telefon: ${o.phone}` : ""], [`Hi ${CONTACTS[ci][0]}, saya nak batalkan order ni. Maaf ya, terima kasih.`]);
+  const cancelOrder = (id, b) => { // tap 1 turns the button into a real WhatsApp link (window.open fails in installed apps on iPhone); tap 2 opens it and marks the order cancelled
     const o = findO(id); if (!o || o.paid || o.done) return;
-    if (cxArm !== id || Date.now() - cxT > 3000) { cxArm = id; cxT = Date.now(); b.textContent = "Tekan lagi untuk batal"; setTimeout(() => { if (b.isConnected) b.textContent = "Batal"; }, 3000); return; }
-    cxArm = ""; o.cancel = true; save(); drawHistory(); sfx.down();
-    window.open(waTo(o.contact, rcpt([`☕ *AMBER COFFEE*`, `❌ *BATAL ORDER*`], [`No. order: *${o.id}*`, `Dihantar: ${when(o.ts)}`, `Cawangan: UiTM ${BR[o.branch][0]}`], [`👤 *PELANGGAN*`, o.name ? `Nama: ${o.name}` : "", o.phone ? `Telefon: ${o.phone}` : ""], [`Hi ${CONTACTS[o.contact][0]}, saya nak batalkan order ni. Maaf ya, terima kasih.`])), "_blank", "noopener");
-    toast("Order dibatalkan. Hantar mesej dalam WhatsApp supaya staf tahu.");
+    const ci = CONTACTS[o.contact] ? o.contact : 0;
+    const a = document.createElement("a");
+    a.className = "pill x"; a.href = waTo(ci, cxMsg(o, ci)); a.target = "_blank"; a.rel = "noopener"; a.textContent = "Tekan lagi untuk batal";
+    a.addEventListener("click", () => { o.cancel = true; save(); sfx.down(); toast("Order dibatalkan. Hantar mesej dalam WhatsApp supaya staf tahu."); setTimeout(drawHistory, 400); });
+    b.replaceWith(a);
+    setTimeout(() => { if (a.isConnected && !o.cancel) a.replaceWith(b); }, 4000);
   };
   const editOrder = (id) => { // load the old order into the cart; sending again replaces it
     const o = findO(id); if (!o || o.paid || o.done) return;
