@@ -9,6 +9,7 @@ Apa yang dia buat:
 - `POST /order` ke **POS**: bila POS cawangan tu ada sesi yang dibuka, order masuk sebagai order terbuka (belum bayar) dalam POS cawangan tu, dengan nama `APP AMB-xxxxx Nama`, nota manis/ais pada setiap baris, dan nota order. Staf buka senarai **Orders** dalam POS, pilih order, terima bayaran macam biasa. Kalau POS tutup (contoh pra-order) atau order pukal/event, order disimpan sebagai Sales quotation supaya tak hilang. POS dicari ikut nama (Shah Alam / Tapah / Puncak Alam), atau set `POS_CONFIGS` contoh `{"0":1,"1":2,"2":3}`. `ORDER_TARGET=sale` untuk guna Sales sahaja.
 - `POST /cancel`: batal order (POS yang belum dibayar, atau quotation).
 - `POST /apply`: permohonan kerja dari laman web (borang multipart: job_id, name, email, phone, linkedin, intro, resume) masuk **Recruitment** sebagai applicant, resume dilampirkan.
+- **Notifikasi dalam Odoo:** setiap order baru (dan permohonan kerja) dihantar sebagai mesej ke channel Discuss **Order App Amber** (dicipta sendiri kali pertama). Staf yang join channel tu dapat loceng dalam Odoo dan notifikasi telefon dari app Odoo. Mesej dihantar atas nama pemilik API key, jadi pemilik key itu sendiri tak dapat ping (Odoo tak ping penulis mesej). `NOTIFY_CHANNEL=off` untuk matikan.
 - `GET /health`: semak login Odoo berjaya.
 
 Kalau Odoo atau server ni rosak, app terus tawar hantar guna WhatsApp, jadi tiada order hilang.

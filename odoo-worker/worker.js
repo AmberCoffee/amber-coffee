@@ -20,6 +20,8 @@
 //   BRANCH_TAGS      optional JSON, tag name per branch: {"0":"Shah Alam","1":"Tapah","2":"Puncak Alam"}
 //   CONFIRM_ORDERS   "1" to confirm each order at once (Sales Order instead of Quotation)
 //   ORDER_TARGET     "pos" (default) or "sale" (always Sales quotations)
+//   NOTIFY_CHANNEL   Discuss channel that gets a message for every new order / application (default "Order App Amber";
+//                    "off" = none). Staff who join it get Odoo's bell / phone notification.
 //   POS_CONFIGS      optional JSON, POS id per branch: {"0":1,"1":2,"2":3}. Empty = found by name (Shah Alam / Tapah / Puncak Alam)
 
 const BRANCHES = ["UiTM Shah Alam", "UiTM Tapah", "UiTM Puncak Alam"];
@@ -174,6 +176,30 @@ const samePhone = async (env, partner, digits) => {
   return !!p && String(p.phone || "").replace(/\D/g, "").endsWith(digits.slice(-9));
 };
 
+// ---------- notification in Odoo Discuss ----------
+let channelId = null;
+async function notify(env, html) {
+  const name = env.NOTIFY_CHANNEL || "Order App Amber";
+  if (name === "off") return;
+  for (const model of ["discuss.channel", "mail.channel"]) { // Odoo 17+ / Odoo 16
+    try {
+      if (!channelId) {
+        const [c] = await searchRead(env, model, [["name", "=", name]], ["id"], 1);
+        channelId = c ? c.id : await create(env, model, { name, description: "Order baru dari app Amber (dicipta automatik)" });
+      }
+      const kw = { body: html, message_type: "comment", subtype_xmlid: "mail.mt_comment" };
+      // body_is_html (Odoo 17.2+) keeps the bold text and line breaks; older versions don't know it
+      await odoo(env, model, "message_post", { ids: [channelId], kwargs: { ...kw, body_is_html: true } })
+        .catch(e => /body_is_html/.test(String(e.message)) ? odoo(env, model, "message_post", { ids: [channelId], kwargs: kw }) : Promise.reject(e));
+      return;
+    } catch (e) { channelId = null; console.log("notify", model, String(e.message || e)); }
+  }
+}
+const orderHtml = (o, r) => `<p><b>🛎️ Order baru dari app: ${esc(o.ref)}</b>${r && r.ref ? ` (${esc(r.ref)}${r.pos ? ", dalam POS" : ", Sales quotation"})` : ""}</p>` +
+  `<p>${esc(BRANCHES[o.branch])} · ${o.delivery ? `Hantar ke ${esc(o.where)}` : "Ambil sendiri"} · ${esc(o.time || "Secepat mungkin")}${o.pre ? " · <b>PRA-ORDER</b>" : ""}${o.bulk ? ` · <b>ORDER PUKAL</b> ${esc(o.event)}` : ""}${o.edit ? " · <b>DITUKAR</b>" : ""}</p>` +
+  `<p>${o.items.map(it => `${it.qty}x ${esc(it.flavour && it.name.includes("/") ? `${it.flavour} ${it.name.split(" ").pop()}` : it.name)}${[it.name.includes("/") ? "" : it.flavour, it.note].filter(Boolean).length ? ` (${esc([it.name.includes("/") ? "" : it.flavour, it.note].filter(Boolean).join(", "))})` : ""}`).join("<br>")}</p>` +
+  `<p>${esc(o.name)} · ${esc(o.phone)} · ${esc(o.pay)}</p>`;
+
 // ---------- POS ----------
 // one fixed uuid per app order, so a resend or a change updates the same POS order
 async function uuidFor(ref) {
@@ -237,11 +263,9 @@ async function toPos(env, o, built) {
 async function placeOrder(env, ctx, body) {
   const o = cleanOrder(body);
   const built = await buildOrder(env, ctx, o);
-  if (env.ORDER_TARGET !== "sale" && !o.bulk) {
-    const r = await toPos(env, o, built);
-    if (r) return r;
-  }
-  return toSale(env, o, built);
+  const r = (env.ORDER_TARGET !== "sale" && !o.bulk && await toPos(env, o, built)) || await toSale(env, o, built);
+  if (!r.again) ctx.waitUntil(notify(env, orderHtml(o, r))); // ping staff in Odoo; a repeat of the same order stays quiet
+  return r;
 }
 
 async function buildOrder(env, ctx, o) {
@@ -336,7 +360,7 @@ function b64(buf) {
   return btoa(out);
 }
 
-async function apply(env, req) {
+async function apply(env, req, ctx) {
   const f = await req.formData().catch(() => null);
   if (!f) throw new Error("Borang tak lengkap");
   const g = (k, max) => str(f.get(k), max);
@@ -361,6 +385,7 @@ async function apply(env, req) {
     id = await create(env, "hr.applicant", { candidate_id: cand, job_id: job.id, applicant_notes: notes });
   }
   if (hasCv) await create(env, "ir.attachment", { name: str(cv.name, 120) || "resume", datas: b64(await cv.arrayBuffer()), res_model: "hr.applicant", res_id: id, mimetype: cv.type });
+  ctx.waitUntil(notify(env, `<p><b>📝 Permohonan kerja baru: ${esc(job.name)}</b></p><p>${esc(name)} · ${esc(phone)} · ${esc(email)}</p><p>Buka Recruitment untuk tengok${hasCv ? " resume dan" : ""} butiran.</p>`));
   return { ok: true, id };
 }
 
@@ -404,7 +429,7 @@ export default {
         const origin = req.headers.get("Origin") || "";
         if (origin && h["Access-Control-Allow-Origin"] !== origin) return json({ ok: false, error: "Not allowed" }, 403);
         if (tooMany(`apply:${req.headers.get("CF-Connecting-IP") || "x"}`)) return json({ ok: false, error: "Terlalu banyak cubaan, cuba sebentar lagi" }, 429);
-        return json(await apply(env, req));
+        return json(await apply(env, req, ctx));
       }
       if (req.method === "POST" && (path === "/order" || path === "/cancel")) {
         const origin = req.headers.get("Origin") || "";
