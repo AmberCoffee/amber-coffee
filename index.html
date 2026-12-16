@@ -120,7 +120,10 @@ a:focus-visible,button:focus-visible,.gallery:focus-visible{outline:3px solid va
 .drink p{font-size:14px;color:var(--soft);margin:0}
 .drink .tag{align-self:flex-start;font:700 12.5px Figtree,sans-serif;background:var(--org);color:#fff;border-radius:999px;padding:3px 10px;margin-bottom:8px}
 .drink[hidden]{display:none}
-.kopi{--bgc:#efe4d6}.matcha{--bgc:#eef0cf}.coklat{--bgc:#eadfdb}
+.kopi{--bgc:#efe4d6}.matcha{--bgc:#eef0cf}.coklat{--bgc:#eadfdb}.frappe{--bgc:#f6e2e2}.sparkling{--bgc:#dff4fa}
+.mhead{grid-column:1/-1;font-size:clamp(24px,3vw,32px);letter-spacing:-.02em;margin:18px 0 -4px}
+.mhead:first-child{margin-top:0}.mhead[hidden]{display:none}
+.drink .pr{color:var(--org);font:800 16px Figtree,sans-serif}
 .values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
 .values div{background:var(--milk);border-radius:20px;padding:16px}
 .values b{display:block;font:800 18px Figtree,sans-serif;color:var(--org)}
@@ -352,7 +355,7 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
     <div class="menuhead">
       <div>
         <h2 style="margin-bottom:8px">Menu <span>Amber</span></h2>
-        <p class="note">Harga dan menu refresher akan ditambah tidak lama lagi.</p>
+        <p class="note">24 air, dari kopi sampai sparkling. Harga dalam RM.</p>
       </div>
       <div class="picks" id="filters" style="justify-content:flex-start"></div>
     </div>
@@ -481,17 +484,32 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   // older or low-memory phones get lighter motion
   if ((navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 2 || navigator.connection?.saveData) document.documentElement.classList.add("lite");
 
-  const MENU = [ // photo file, name, type, description, optional tag
-    ["signature-amber-latte", "Signature Amber Latte", "Kopi", "Latte istimewa Amber, dengan madu", "Signature"],
-    ["flavoured-latte", "Caramel / Hazelnut / Vanilla Latte", "Kopi", "Pilih perisa kegemaran anda"],
-    ["mocha", "Mocha", "Kopi", "Kopi dan coklat dalam satu cawan"],
-    ["mocha-frappe", "Mocha Frappe", "Kopi", "Dikisar sejuk, dengan krim di atas"],
-    ["honey-matcha-latte", "Honey Matcha Latte", "Matcha", "Matcha dan susu segar"],
-    ["matcha-frappe", "Matcha Frappe", "Matcha", "Matcha dikisar sejuk, dengan krim"],
-    ["chocolate", "Chocolate", "Coklat", "Coklat sejuk yang pekat"],
-    ["flavoured-chocolate", "Chocolate Caramel / Hazelnut / Vanilla", "Coklat", "Coklat dengan perisa pilihan"],
-    ["black-forest-choc", "Black Forest Choc", "Coklat", "Coklat dengan rasa black forest"],
-    ["hazelnut-choc-frappe", "Hazelnut Choc Frappe", "Coklat", "Coklat hazelnut dikisar, dengan krim"]
+  // full menu with prices (RM), grouped by category, same as the app
+  const MENU = [ // photo file, name, category, description, price, tag
+    ["signature-amber-latte", "Signature Amber Latte", "Kopi", "Latte istimewa Amber, dengan madu", 11.9, "Signature"],
+    ["flavoured-latte", "Caramel / Hazelnut / Vanilla Latte", "Kopi", "Pilih perisa kegemaran anda", 10.9],
+    ["mocha", "Mocha", "Kopi", "Kopi dan coklat dalam satu cawan", 11.9],
+    ["salted-caramel-macchiato", "Salted Caramel Macchiato", "Kopi", "Susu, espresso dan sos karamel masin", 11.9, "Pilihan musang"],
+    ["spanish-latte", "Spanish Latte", "Kopi", "Latte berkrim dengan susu pekat manis", 9.9, "Pilihan musang"],
+    ["cappuccino", "Cappuccino", "Kopi", "Espresso, susu dan buih susu yang lembut", 8.9],
+    ["cafe-latte", "Cafe Latte", "Kopi", "Espresso dan susu, ringkas dan lembut", 8.9],
+    ["americano", "Americano", "Kopi", "Espresso dan air, pekat tanpa susu", 5.9],
+    ["honey-matcha-latte", "Honey Matcha Latte", "Matcha", "Matcha, susu dan madu", 11.9],
+    ["strawberry-matcha-latte", "Strawberry Matcha Latte", "Matcha", "Matcha dan susu atas strawberi", 11.9, "Pilihan musang"],
+    ["matcha-latte", "Matcha Latte", "Matcha", "Matcha dan susu, klasik", 9.9, "Pilihan musang"],
+    ["black-forest-choc", "Blackforest Chocolate", "Coklat", "Coklat dengan rasa black forest", 11.9, "Pilihan musang"],
+    ["strawberry-chocolate", "Strawberry Chocolate", "Coklat", "Coklat sejuk dengan strawberi", 11.9],
+    ["flavoured-chocolate", "Caramel / Hazelnut / Vanilla Chocolate", "Coklat", "Coklat dengan perisa pilihan", 8.9],
+    ["chocolate", "Signature Chocolate", "Coklat", "Coklat sejuk pekat, resipi Amber", 7.9, "Pilihan musang"],
+    ["australian-chocolate", "Australian Chocolate", "Coklat", "Coklat sejuk, sedap dan berpatutan", 6.9, "Pilihan musang"],
+    ["strawberry-chocolate-frappe", "Strawberry Chocolate Frappe", "Frappe", "Coklat strawberi dikisar, dengan krim", 12.9],
+    ["double-chocolate-frappe", "Double Chocolate Frappe", "Frappe", "Coklat berganda dikisar, dengan krim", 11.9, "Pilihan musang"],
+    ["strawberry-matcha-frappe", "Strawberry Matcha Frappe", "Frappe", "Matcha strawberi dikisar, dengan krim", 12.9],
+    ["sparkling-honey-yuzu", "Sparkling Honey Yuzu", "Sparkling", "Yuzu dan madu, berbuih segar", 6.9],
+    ["sparkling-mango", "Sparkling Mango", "Sparkling", "Mangga berbuih, segar dan sejuk", 6.9, "Pilihan musang"],
+    ["sparkling-peach", "Sparkling Peach", "Sparkling", "Pic berbuih, ringan dan segar", 6.9],
+    ["sparkling-strawberry-lychee", "Sparkling Strawberry Lychee", "Sparkling", "Strawberi dan laici berbuih", 6.9, "Pilihan musang"],
+    ["sparkling-kiwi", "Sparkling Kiwi", "Sparkling", "Kiwi berbuih, masam manis", 6.9]
   ];
   const BR = [
     ["Shah Alam", "Kolej Delima 3, UiTM Shah Alam, Selangor", "Amber Coffee Kolej Delima 3 UiTM Shah Alam"],
@@ -561,14 +579,15 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
 
   // menu with photos and filter
   const grid = $("grid"), filters = $("filters");
-  grid.innerHTML = MENU.map(([f, n, t, desc, tag]) => `<article class="drink ${t.toLowerCase()}" data-t="${t}"><div class="ph"><img src="img/sm/${f}.webp" alt="${n}" loading="lazy" decoding="async" width="400" height="600"></div>${tag ? `<span class="tag">${tag}</span>` : ""}<h3>${n}</h3><p>${t} · ${desc}</p></article>`).join("");
-  const cats = ["Semua", "Kopi", "Matcha", "Coklat"];
+  const cats = ["Semua", "Kopi", "Matcha", "Coklat", "Frappe", "Sparkling"];
+  grid.innerHTML = cats.slice(1).map(c => `<h3 class="mhead" data-t="${c}">${c}</h3>` + MENU.filter(m => m[2] === c).map(([f, n, t, desc, pr, tag]) => `<article class="drink ${t.toLowerCase()}" data-t="${t}"><div class="ph"><img src="img/sm/${f}.webp" alt="${n}" loading="lazy" decoding="async" width="400" height="600"></div>${tag ? `<span class="tag">${tag}</span>` : ""}<h3>${n}</h3><p><b class="pr">RM${pr.toFixed(2)}</b> · ${desc}</p></article>`).join("")).join("");
   filters.innerHTML = cats.map(c => `<button type="button" class="pick" aria-pressed="${c === "Semua"}" data-c="${c}">${c}</button>`).join("");
   filters.addEventListener("click", (e) => {
     const b = e.target.closest(".pick"); if (!b) return;
     const c = b.dataset.c;
     [...filters.children].forEach(x => x.setAttribute("aria-pressed", x === b));
     [...grid.children].forEach(card => { card.hidden = c !== "Semua" && card.dataset.t !== c; });
+    grid.querySelectorAll(".mhead").forEach(h => { h.hidden = c !== "Semua"; });
   });
 
   // gallery slots

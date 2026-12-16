@@ -137,7 +137,7 @@ function cleanOrder(b) {
     delivery: !!b.mode,
     where: str(b.where, 200),
     time: str(b.time, 40),
-    pay: b.pay === "QR" ? "QR" : b.pay === "Tunai" ? "Tunai" : "Disahkan dalam WhatsApp",
+    pay: ["QR", "Tunai", "Online"].includes(b.pay) ? b.pay : "Disahkan dalam WhatsApp",
     edit: !!b.edit, pre: !!b.pre, bulk: !!b.bulk,
     event: str(b.event, 60), extra: str(b.note, 300),
     promos: (Array.isArray(b.promos) ? b.promos : []).slice(0, 5).map(p => str(p, 120)).filter(Boolean),

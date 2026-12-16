@@ -101,7 +101,11 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .drink{position:relative;background:#fff;border-radius:var(--r);padding:10px 10px 12px;box-shadow:0 1px 0 var(--line),0 8px 20px rgba(104,70,62,.07);text-align:left;display:flex;flex-direction:column;transition:box-shadow .3s}
 .drink.has{box-shadow:0 0 0 2px var(--org),0 8px 20px rgba(214,70,20,.15)}
 .drink .ph{aspect-ratio:1;border-radius:18px;display:grid;place-items:center;overflow:hidden;background:#f6ece1;cursor:pointer}
-.drink.matcha .ph{background:#eef0cf}.drink.coklat .ph{background:#efe1d9}
+.drink.matcha .ph{background:#eef0cf}.drink.coklat .ph{background:#efe1d9}.drink.frappe .ph{background:#f7e4e4}.drink.sparkling .ph{background:#e3f7fc}
+.ghead{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;font-size:19px;margin:14px 2px 0}
+.ghead:first-child{margin-top:0}
+.ghead span{font:700 12.5px Manrope,sans-serif;color:var(--soft)}
+.drink small .pr{color:var(--org2);font:800 14px Figtree,sans-serif}
 .drink .ph img{width:86%;height:86%;object-fit:contain}
 .drink .ph img.wig{animation:wig .5s var(--spring)}
 @keyframes wig{30%{transform:scale(1.08) rotate(-6deg)}60%{transform:scale(.97) rotate(4deg)}}
@@ -190,6 +194,14 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .qrcard svg{width:100%;display:block}
 .qrcard .sample{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%) rotate(-12deg);background:var(--org);color:#fff;font:900 14px Figtree,sans-serif;padding:6px 14px;border-radius:10px;box-shadow:0 4px 10px rgba(0,0,0,.2);white-space:nowrap}
 .qrbox p{font-size:13px;color:var(--soft);margin-top:10px}
+.amt{background:#fff;border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:13.5px;text-align:left}
+.amt b{font:900 22px Figtree,sans-serif;color:var(--ink);display:block}
+.proof{display:flex;align-items:center;gap:12px;margin-top:12px;background:#fff;border:2px dashed var(--org);border-radius:16px;padding:12px;cursor:pointer;text-align:left;font-weight:700;font-size:14px}
+.proof.ok{border-style:solid;border-color:#2fb54f}
+.proof img{width:52px;height:52px;object-fit:cover;border-radius:10px;flex:none}
+.proof .ic{width:52px;height:52px;border-radius:10px;background:var(--paper);display:grid;place-items:center;flex:none;font-size:24px}
+.proof small{display:block;font-weight:600;color:var(--soft);font-size:12.5px}
+.steps3{text-align:left;font-size:13px;color:var(--soft);margin-top:10px;display:grid;gap:4px}
 .send{margin:16px 18px 0;display:grid;gap:10px}
 .warn{color:var(--org2);font-size:13.5px;font-weight:700;text-align:center;min-height:1em}
 details.peek{margin:12px 18px 0;font-size:14px}
@@ -478,7 +490,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
         </div>
         <div class="step">
           <h3><i>3</i>Bayar guna</h3>
-          <div class="seg fill" id="pay"><button class="chip" type="button" data-p="QR">QR</button><button class="chip" type="button" data-p="Tunai">Tunai</button></div>
+          <div class="seg fill" id="pay"><button class="chip" type="button" data-p="QR">QR</button><button class="chip" type="button" data-p="Tunai">Tunai</button><button class="chip" type="button" data-p="Online" id="payOnline" hidden>Online (FPX)</button></div>
           <div class="qrbox" id="qrbox"></div>
         </div>
         <div class="step">
@@ -493,7 +505,8 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
         <div class="send">
           <a class="big" id="sendBtn" href="#bakul" aria-disabled="true">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.3 0 .5l-.3.5-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3Z"/></svg>
-            <span id="sendTxt">Hantar order ke WhatsApp</span></a>
+            <span id="sendTxt2">Hantar order ke WhatsApp</span></a>
+          <p class="sub" id="shareHint" hidden style="text-align:center;margin:0;font-size:13px"></p>
           <p class="warn" id="warn"></p>
           <button class="big ghost" type="button" id="copyBtn">Salin mesej order</button>
           <p class="sub" id="sendHint" style="text-align:center;margin:0;font-size:13px">WhatsApp akan terbuka dengan mesej order. Tekan butang hantar dalam WhatsApp, dan kami akan balas untuk sahkan. Bayar dulu, baru air dibuat. Resit disimpan dalam tab Order.</p>
@@ -624,19 +637,40 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const SWEET = [["Kurang manis", "Kurang"], ["", "Biasa"], ["Lebih manis", "Lebih"]];
   const ICE = [["Tanpa ais", "Tiada"], ["Kurang ais", "Kurang"], ["", "Biasa"], ["Lebih ais", "Lebih"]];
   const iced = (i) => !/Frappe/.test(MENU[i][1]); // frappes are blended, no ice choice
-  const MENU = [ // photo, name, type, description, tag, has flavour choice
+  // Index = id in carts and order history: never reorder, only add at the end. Display order is ORDER below.
+  const MENU = [ // photo, name, category, description, tag, has flavour choice
     ["signature-amber-latte", "Signature Amber Latte", "Kopi", "Latte istimewa Amber, dengan madu", "Signature"],
     ["flavoured-latte", "Flavoured Latte", "Kopi", "Latte dengan perisa caramel, hazelnut atau vanilla", "", 1],
     ["mocha", "Mocha", "Kopi", "Kopi dan coklat dalam satu cawan"],
-    ["mocha-frappe", "Mocha Frappe", "Kopi", "Dikisar sejuk, dengan krim di atas"],
+    ["mocha-frappe", "Mocha Frappe", "Frappe", "Dikisar sejuk, dengan krim di atas"],
     ["honey-matcha-latte", "Honey Matcha Latte", "Matcha", "Matcha, susu dan madu"],
-    ["matcha-frappe", "Matcha Frappe", "Matcha", "Matcha dikisar sejuk, dengan krim"],
-    ["chocolate", "Chocolate", "Coklat", "Coklat sejuk yang pekat"],
+    ["matcha-frappe", "Matcha Frappe", "Frappe", "Matcha dikisar sejuk, dengan krim"],
+    ["chocolate", "Signature Chocolate", "Coklat", "Coklat sejuk pekat, resipi Amber"],
     ["flavoured-chocolate", "Flavoured Chocolate", "Coklat", "Coklat dengan perisa caramel, hazelnut atau vanilla", "", 1],
-    ["black-forest-choc", "Black Forest Choc", "Coklat", "Coklat dengan rasa black forest"],
-    ["hazelnut-choc-frappe", "Hazelnut Choc Frappe", "Coklat", "Coklat hazelnut dikisar, dengan krim"]
+    ["black-forest-choc", "Blackforest Chocolate", "Coklat", "Coklat dengan rasa black forest"],
+    ["hazelnut-choc-frappe", "Hazelnut Choc Frappe", "Frappe", "Coklat hazelnut dikisar, dengan krim"],
+    ["cappuccino", "Cappuccino", "Kopi", "Espresso, susu dan buih susu yang lembut"],
+    ["spanish-latte", "Spanish Latte", "Kopi", "Latte berkrim dengan susu pekat manis"],
+    ["cafe-latte", "Cafe Latte", "Kopi", "Espresso dan susu, ringkas dan lembut"],
+    ["salted-caramel-macchiato", "Salted Caramel Macchiato", "Kopi", "Susu, espresso dan sos karamel masin"],
+    ["americano", "Americano", "Kopi", "Espresso dan air, pekat tanpa susu"],
+    ["matcha-latte", "Matcha Latte", "Matcha", "Matcha dan susu, klasik"],
+    ["strawberry-matcha-latte", "Strawberry Matcha Latte", "Matcha", "Matcha dan susu atas strawberi"],
+    ["australian-chocolate", "Australian Chocolate", "Coklat", "Coklat sejuk, sedap dan berpatutan"],
+    ["strawberry-chocolate", "Strawberry Chocolate", "Coklat", "Coklat sejuk dengan strawberi"],
+    ["strawberry-chocolate-frappe", "Strawberry Chocolate Frappe", "Frappe", "Coklat strawberi dikisar, dengan krim"],
+    ["double-chocolate-frappe", "Double Chocolate Frappe", "Frappe", "Coklat berganda dikisar, dengan krim"],
+    ["strawberry-matcha-frappe", "Strawberry Matcha Frappe", "Frappe", "Matcha strawberi dikisar, dengan krim"],
+    ["sparkling-honey-yuzu", "Sparkling Honey Yuzu", "Sparkling", "Yuzu dan madu, berbuih segar"],
+    ["sparkling-mango", "Sparkling Mango", "Sparkling", "Mangga berbuih, segar dan sejuk"],
+    ["sparkling-peach", "Sparkling Peach", "Sparkling", "Pic berbuih, ringan dan segar"],
+    ["sparkling-strawberry-lychee", "Sparkling Strawberry Lychee", "Sparkling", "Strawberi dan laici berbuih"],
+    ["sparkling-kiwi", "Sparkling Kiwi", "Sparkling", "Kiwi berbuih, masam manis"]
   ];
-  const BEST = [0, 4, 3, 9]; // best sellers (index in MENU): change when real sales are known
+  // how the menu is shown: by category, in this order. Drinks left out here are hidden (no price yet).
+  const ORDER = { Kopi: [0, 1, 2, 13, 11, 10, 12, 14], Matcha: [4, 16, 15], Coklat: [8, 18, 7, 6, 17], Frappe: [19, 20, 21], Sparkling: [22, 23, 24, 25, 26] };
+  const FOXPICK = [0, 11, 13, 16, 15, 17, 6, 8, 23, 25, 20]; // the fox-ear marks on the printed menu
+  const BEST = [0, 11, 16, 20]; // best sellers (index in MENU): change when real sales are known
   const BR = [
     ["Shah Alam", "Kolej Delima 3, UiTM Shah Alam, Selangor", "Amber Coffee Kolej Delima 3 UiTM Shah Alam"],
     ["Tapah", "UiTM Kampus Tapah, Perak", "Amber Coffee UiTM Tapah"],
@@ -653,8 +687,11 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const fixContact = () => { const ok = contactsFor(S.branch).map(([, i]) => i); const own = ok.find(i => CONTACTS[i][3].length); if (!ok.includes(S.contact) || (own !== undefined && S.branch !== S.contactBranch)) S.contact = own !== undefined ? own : ok[0]; S.contactBranch = S.branch; };
   // Payment QR: put the real QR image here (e.g. "img/qr.png") when it is ready. Empty = sample pattern marked CONTOH.
   const QR_IMAGE = "";
-  // Odoo: address of the Amber Odoo bridge (Cloudflare Worker, see odoo-worker/). Empty = orders go to WhatsApp only.
-  // When set, orders are saved straight into Odoo, and prices / sold-out drinks come from Odoo. WhatsApp stays as backup.
+  // Online payment (toyyibPay, FPX/card) through the amber-pay worker. Empty = off; QR screenshot and cash still work.
+  const PAY_API = "";
+  // Odoo: address of the Amber Odoo bridge (Cloudflare Worker, see odoo-worker/). Empty = off.
+  // When set, every order (normal, bulk, changes, cancels) is also recorded in Odoo, and prices / sold-out drinks come from Odoo.
+  // WhatsApp stays the way customers send orders, so nothing changes for them if Odoo is down.
   const ODOO_API = "";
   const MAXQ = 99; // most cups of one drink in one order (bulk orders)
   const OPEN = 16 * 60 + 30;
@@ -704,10 +741,17 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     });
   };
   if (ODOO_API) { try { useOdooMenu(JSON.parse(localStorage.getItem("amberMenu1") || "[]")); } catch {} }
-  const rm = (x) => `RM${(+x).toFixed(2)}`;
   const soldOut = (i) => !!(OD[i] && OD[i].soldOut);
   const estimate = (c) => { let t = 0; for (const [k, q] of Object.entries(c)) { const p = priceOf(parse(k)[0]); if (!p) return 0; t += p * q; } return t; };
-  let odooDown = false; // set after a failed send: the next tap goes to WhatsApp instead
+  // record an order in Odoo in the background; the Odoo number is kept on the receipt when it comes back
+  const recordOdoo = (o, edit) => {
+    if (!ODOO_API) return;
+    const body = { id: o.id, edit: !!edit, pre: !!o.pre, branch: o.branch, mode: o.mode, where: o.mode ? `${o.college}, ${o.addr}` : "", time: o.time, pay: o.pay, name: o.name, phone: o.phone,
+      promos: [...promoLines(o.cart, o.cute, o.code), ...(o.paid ? [`SUDAH BAYAR${typeof o.amount === "number" ? ` ${rm(o.amount)}` : ""}${o.payRef ? ` (rujukan ${o.payRef})` : ""}`] : []), ...(o.proofUrl ? [`Bukti bayaran: ${o.proofUrl}`] : [])],
+      items: Object.entries(o.cart).map(([k, q]) => { const [i, f, sw, ic] = parse(k); return { name: MENU[i][1], flavour: f, note: [sw, ic].filter(Boolean).join(", "), qty: q }; }) };
+    fetch(`${ODOO_API}/order`, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(r => r.json()).then(d => { const h = findO(o.id); if (d && d.ok && h) { h.odoo = d.ref; save(); } }).catch(() => {});
+  };
   // cart key: "i", "i|flavour" or "i|flavour|sweet|ice" (empty part = default)
   const keyOf = (i, f, sw, ic) => (sw || ic) ? `${i}|${f || ""}|${sw || ""}|${ic || ""}` : f ? `${i}|${f}` : `${i}`;
   const parse = (k) => { const [i, f, sw, ic] = k.split("|"); return [+i, f || "", sw || "", ic || ""]; };
@@ -857,22 +901,22 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
 
   // ---- menu ----
   let cat = "Semua";
-  const CATS = ["Semua", "Kopi", "Matcha", "Coklat"];
+  const CATS = ["Semua", ...Object.keys(ORDER)];
+  const CAT_TXT = { Kopi: "Kopi", Matcha: "Matcha", Coklat: "Coklat", Frappe: "Frappe, dikisar dengan krim", Sparkling: "Sparkling, berbuih tanpa kopi" };
   const catEl = $("cats"), grid = $("grid");
   const inCart = (i) => Object.entries(S.cart).reduce((a, [k, q]) => a + (parse(k)[0] === i ? q : 0), 0);
   const plus = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`;
   const minus = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>`;
   const drawCats = () => { catEl.innerHTML = CATS.map(c => `<button class="chip" type="button" data-c="${c}" aria-pressed="${c === cat}">${c}</button>`).join(""); };
   const drawGrid = () => {
-    grid.innerHTML = MENU.map(([f, n, t, , tag], i) => {
-      if (cat !== "Semua" && cat !== t) return "";
-      const q = inCart(i), tg = tag || (BEST.includes(i) ? "Paling laku" : "");
+    grid.innerHTML = Object.entries(ORDER).filter(([c]) => cat === "Semua" || cat === c).map(([c, ids]) => (cat === "Semua" ? `<h3 class="ghead">${CAT_TXT[c]}<span>${ids.length} air</span></h3>` : "") + ids.map(i => { const [f, n, t, , tag] = MENU[i];
+      const q = inCart(i), tg = tag || (BEST.includes(i) ? "Paling laku" : FOXPICK.includes(i) ? "Pilihan musang" : ""), pr = priceOf(i);
       const so = soldOut(i);
       return `<div class="drink ${t.toLowerCase()}${q ? " has" : ""}${so ? " so" : ""}" data-i="${i}">
       <div class="ph" data-open="${i}"><img src="img/${f}.webp" alt="" loading="lazy"></div>${tg ? `<span class="tag${tag ? "" : " b"}">${tg}</span>` : ""}
-      <h3 data-open="${i}">${esc(n)}</h3><small>${so ? "Habis buat masa ni" : `${priceOf(i) ? `<b class="pr">${rm(priceOf(i))}</b> · ` : ""}${t}${MENU[i][5] ? " · 3 perisa" : ""}`}</small><div class="sp"></div>
+      <h3 data-open="${i}">${esc(n)}</h3><small>${so ? "Habis buat masa ni" : `<b class="pr">${pr !== null ? rm(pr) : ""}</b>${MENU[i][5] ? " · 3 perisa" : ""}`}</small><div class="sp"></div>
       <div class="ctl${q ? " on" : ""}"><button class="m" type="button" data-d="-1" aria-label="Kurang ${esc(n)}">${minus}</button><div class="q" aria-live="polite"><span>${q || ""}</span></div><button class="p" type="button" data-d="1" aria-label="Tambah ${esc(n)}"${so ? " disabled" : ""}>${plus}</button></div></div>`;
-    }).join("");
+    }).join("")).join("");
   };
   // update one card in place so the slide and number-roll animation can play
   const updCard = (i, dir) => {
@@ -894,8 +938,14 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   };
   // ---- buy 3 free 1: the free cup is always the cheapest drink in the order ----
   // Prices per drink name in RM. Empty until the owner confirms them; then the app names the free drink itself.
-  const PRICE = {};
-  const priceOf = (i) => { const v = PRICE[MENU[i][1]]; return typeof v === "number" ? v : OD[i] && OD[i].price > 0 ? OD[i].price : null; }; // PRICE wins; else the Odoo price
+  const PRICE = { // RM, from the printed menu (Dec 2026)
+    "Signature Amber Latte": 11.9, "Flavoured Latte": 10.9, "Mocha": 11.9, "Salted Caramel Macchiato": 11.9, "Spanish Latte": 9.9, "Cappuccino": 8.9, "Cafe Latte": 8.9, "Americano": 5.9,
+    "Honey Matcha Latte": 11.9, "Strawberry Matcha Latte": 11.9, "Matcha Latte": 9.9,
+    "Blackforest Chocolate": 11.9, "Strawberry Chocolate": 11.9, "Flavoured Chocolate": 8.9, "Signature Chocolate": 7.9, "Australian Chocolate": 6.9,
+    "Strawberry Chocolate Frappe": 12.9, "Double Chocolate Frappe": 11.9, "Strawberry Matcha Frappe": 12.9,
+    "Sparkling Honey Yuzu": 6.9, "Sparkling Mango": 6.9, "Sparkling Peach": 6.9, "Sparkling Strawberry Lychee": 6.9, "Sparkling Kiwi": 6.9
+  };
+  const priceOf = (i) => { if (OD[i] && OD[i].price > 0) return OD[i].price; const v = PRICE[MENU[i][1]]; return typeof v === "number" ? v : null; }; // Odoo price when connected, else the printed menu
   const freeOfCart = (c) => { // -> { n, items: [[label, qty]], known }
     const cups = Object.entries(c).flatMap(([k, q]) => { const [i, f, sw, ic] = parse(k); return Array(q).fill([i, label(i, f, sw, ic), priceOf(i)]); });
     const n = freeOf(cups.length); if (!n) return { n: 0, items: [], known: true };
@@ -907,7 +957,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     const agg = {}; pick.forEach(x => { agg[x[1]] = (agg[x[1]] || 0) + 1; });
     return { n, items: Object.entries(agg), known: true };
   };
-  const freeTxt = (fr) => fr.known ? fr.items.map(([l, q]) => `${q}x ${l}`).join(", ") : `${fr.n} air paling murah dalam order`;
+  const freeTxt = (fr) => fr.known ? fr.items.map(([l, q]) => `${q}x ${l}`).join(", ") : `${fr.n} air`;
   const freePop = (fr) => {
     $("fpT").textContent = fr.n > 1 ? `Tahniah! ${fr.n} air percuma` : "Tahniah! 1 air percuma";
     $("fpD").innerHTML = fr.known ? `Air percuma anda: <b>${esc(freeTxt(fr))}</b>` : `Air percuma ialah <b>air paling murah</b> dalam order anda.`;
@@ -942,7 +992,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     cur = i; dq = 1; flav = FLAVS[0]; dSw = ""; dIc = "";
     const [f, n, t, desc] = MENU[i];
     $("dImg").src = `img/${f}.webp`; $("dImg").alt = n;
-    $("dName").textContent = n; $("dDesc").textContent = `${t} · ${desc}`;
+    $("dName").textContent = n; $("dDesc").textContent = `${priceOf(i) !== null ? rm(priceOf(i)) + " · " : ""}${t} · ${desc}`;
     $("dFlav").hidden = !MENU[i][5];
     $("flav").innerHTML = FLAVS.map(x => `<button class="chip" type="button" data-f="${x}" aria-pressed="${x === flav}">${x}</button>`).join("");
     chips($("sweet"), SWEET, dSw, "s"); chips($("ice"), ICE, dIc, "c"); $("dIce").hidden = !iced(i);
@@ -1002,9 +1052,17 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const whereOf = (o) => o.mode ? `Hantar ke: ${o.college}, ${o.addr.trim() || "(blok/bilik belum diisi)"}, UiTM ${BR[o.branch][0]}` : `Ambil sendiri di: Amber Coffee UiTM ${BR[o.branch][0]}`;
   const promoLines = (c, cute, code) => { const n = sumOf(c); return [freeOf(n) ? `Promo Beli 3 Percuma 1: ${freeOf(n)} air percuma (${freeTxt(freeOfCart(c))})` : "", cute ? "Promo Muka Comel: tuntut diskaun 10%" : "", code ? `Kod game Musang Kejar: ${code} (diskaun 10%)` : ""].filter(Boolean) };
   // one promo per order: a free stamp cup wins (it is worth more), the 10% code stays saved for another order
+  const rm = (v) => `RM${v.toFixed(2)}`;
+  const totalOf = (c, code) => { // drinks minus the free cheapest cups, then 10% code; null if any price is missing
+    const cups = Object.entries(c).flatMap(([k, q]) => Array(q).fill(priceOf(parse(k)[0])));
+    if (!cups.length || cups.some(v => v === null)) return null;
+    const sub = cups.reduce((a, b) => a + b, 0), fr = [...cups].sort((a, b) => a - b).slice(0, freeOf(cups.length)).reduce((a, b) => a + b, 0);
+    const disc = code ? Math.round((sub - fr) * 10) / 100 : 0;
+    return { sub, fr, disc, total: sub - fr - disc };
+  };
   const codeOn = () => !!(S.useCode && S.reward && !S.reward.used && !freeOf(count()));
   // ---- WhatsApp messages, laid out like a receipt (WhatsApp shows *bold* and _italic_) ----
-  const HR = "━━━━━━━━━━━━━━━";
+  const HR = "━━━━━━━━━━━━━━━", PAYLINE = "Online (FPX/kad) · bayar sebelum hantar";
   const rcpt = (...blocks) => blocks.filter(b => b && b.length).map(b => (Array.isArray(b) ? b.filter(Boolean) : [b]).join("\n")).join(`\n${HR}\n`);
   const itemLines = (c) => Object.entries(c).map(([k, q]) => { const [i, f, sw, ic] = parse(k), o = [sw, ic].filter(Boolean).join(", "); return `• ${q}x ${label(i, f)}` + (o ? `\n   _${o}_` : ""); });
   const msg = () => {
@@ -1014,7 +1072,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
       [`☕ *AMBER COFFEE*`, `_Order ${S.pid || "baru"}_`, tag],
       [`🧾 *PESANAN*`, ...itemLines(S.cart), "", `*Jumlah: ${n} cawan*`, fr.n ? `🎁 Percuma: ${freeTxt(fr)} _(beli 3 percuma 1)_` : "", code ? `🏷️ Kod 10%: ${code} _(harga air sahaja)_` : ""],
       [`📍 *${S.mode ? "HANTAR" : "AMBIL SENDIRI"}*`, `Cawangan: UiTM ${BR[S.branch][0]}`, S.mode ? `Hantar ke: ${S.college}, ${S.addr.trim() || "(blok/bilik belum diisi)"}` : "", S.mode ? `Caj hantar: ${FEE}` : "", `Masa: ${timeTxt()}`],
-      [`💳 *BAYARAN*`, S.pay === "QR" ? "QR (saya akan hantar bukti bayaran)" : "Tunai"],
+      [`💳 *BAYARAN*`, S.pay === "QR" ? (proofUrl ? `QR · *SUDAH BAYAR*\nBukti bayaran: ${proofUrl}` : "QR · *SUDAH BAYAR* (screenshot dilampirkan)") : S.pay === "Online" ? PAYLINE : "Tunai · bayar dulu sebelum air dibuat", (() => { const T = totalOf(S.cart, codeOn()); return T ? `Jumlah: ${rm(T.total)}${S.mode ? " + caj hantar" : ""}` : ""; })()],
       [`👤 *PELANGGAN*`, `Nama: ${S.name.trim()}`, `Telefon: ${S.phone.trim()}`],
       [`_Dihantar dari app Amber Coffee_`]
     );
@@ -1052,24 +1110,52 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     $("preNote").hidden = openNow(); if (!openNow()) $("preNote").textContent = `Kedai tutup sekarang. Order ni jadi pra-order: hantar sekarang, kami proses bila kedai buka (${nextOpen()}).`;
     drawContacts(); setSeg($("mode"), "m", S.mode); setSeg($("pay"), "p", S.pay); setSeg($("contact"), "c", S.contact);
     $("deliv").hidden = !S.mode;
+    $("payOnline").hidden = !PAY_API; if (!PAY_API && S.pay === "Online") S.pay = "QR";
     $("qrbox").hidden = S.pay !== "QR";
+    const T = totalOf(S.cart, codeOn());
+    $("amt").innerHTML = T ? `Jumlah perlu dibayar<b>${rm(T.total)}</b>${T.fr ? `Termasuk air percuma −${rm(T.fr)}. ` : ""}${T.disc ? `Kod 10% −${rm(T.disc)}. ` : ""}${S.mode ? `Tambah caj hantar ${FEE}.` : ""}` : `Jumlah perlu dibayar<b>Tanya staf</b>Harga belum dimasukkan dalam app lagi.${S.mode ? ` Caj hantar ${FEE}.` : ""}`;
     $("timeLbl").textContent = S.mode ? "Masa nak kami hantar" : "Masa nak ambil";
     $("where").textContent = S.mode ? `Kami hantar terus ke bilik anda. Caj hantar ${FEE}.` : `Ambil di kaunter Amber Coffee, UiTM ${BR[S.branch][0]}.`;
-    const missing = !n ? "Pilih sekurang-kurangnya satu air." : S.mode && !S.addr.trim() ? "Isi blok dan nombor bilik dulu ya." : !S.name.trim() ? "Isi nama anda dulu ya." : S.phone.replace(/\D/g, "").length < 9 ? "Isi nombor telefon anda dulu ya." : "";
+    const missing = !n ? "Pilih sekurang-kurangnya satu air." : S.mode && !S.addr.trim() ? "Isi blok dan nombor bilik dulu ya." : !S.name.trim() ? "Isi nama anda dulu ya." : S.phone.replace(/\D/g, "").length < 9 ? "Isi nombor telefon anda dulu ya." : S.pay === "QR" && !proofThumb ? "Bayar dulu dan muat naik screenshot bayaran." : "";
     $("warn").textContent = missing;
     const btn = $("sendBtn");
     btn.setAttribute("aria-disabled", missing ? "true" : "false");
-    btn.href = missing ? "#bakul" : `https://wa.me/${CONTACTS[S.contact][1]}?text=${encodeURIComponent(msg())}`;
-    if (missing) btn.removeAttribute("target"); else { btn.target = "_blank"; btn.rel = "noopener"; }
-    const viaOdoo = !!ODOO_API && !odooDown;
-    $("sendTxt").textContent = viaOdoo ? "Hantar order" : odooDown ? "Hantar order guna WhatsApp" : "Hantar order ke WhatsApp";
-    $("sendHint").textContent = viaOdoo ? "Order terus masuk sistem Amber, dan staf akan WhatsApp untuk sahkan. Bayar dulu, baru air dibuat. Resit disimpan dalam tab Order." : "WhatsApp akan terbuka dengan mesej order. Tekan butang hantar dalam WhatsApp, dan kami akan balas untuk sahkan. Bayar dulu, baru air dibuat. Resit disimpan dalam tab Order.";
+    $("sendTxt2").textContent = S.pay === "Online" ? "Bayar online, kemudian hantar order" : "Hantar order ke WhatsApp";
+    $("shareHint").hidden = S.pay !== "QR" || !!missing || !!proofUrl; $("shareHint").textContent = `Langkah 1: mesej order terus masuk chat ${CONTACTS[S.contact][0]}. Langkah 2: lepas tu, kembali ke app untuk hantar screenshot.`;
+    btn.href = missing || S.pay === "Online" ? "#bakul" : `https://wa.me/${CONTACTS[S.contact][1]}?text=${encodeURIComponent(msg())}`;
+    if (missing || S.pay === "Online") btn.removeAttribute("target"); else { btn.target = "_blank"; btn.rel = "noopener"; }
     $("msg").textContent = msg();
     $("notme").hidden = !(S.name || S.phone || S.addr);
     const L = S.last; $("again").hidden = !L || !!n;
     if (L) $("againTxt").textContent = Object.entries(L).map(([k, q]) => { const [i, f, sw, ic] = parse(k); return `${q}x ${label(i, f, sw, ic)}`; }).join(", ");
   };
-  $("qrbox").innerHTML = qrCard() + `<p>Imbas QR, bayar, kemudian hantar screenshot bayaran dalam WhatsApp.${QR_IMAGE ? "" : " QR di atas cuma contoh, QR sebenar akan dimasukkan nanti."}</p>`;
+  $("qrbox").innerHTML = `<div class="amt" id="amt"></div>` + qrCard() + (QR_IMAGE ? "" : `<p>QR di atas cuma contoh, QR sebenar akan dimasukkan nanti.</p>`) +
+    `<label class="proof" id="proofBox"><input type="file" accept="image/*" id="proofIn" hidden><span class="ic" id="proofIc">📎</span><span id="proofTxt"></span></label>
+    <div class="steps3"><span>1. Imbas QR dan bayar jumlah di atas.</span><span>2. Muat naik screenshot bayaran di sini.</span><span>3. Tekan Hantar order, kemudian lampirkan screenshot yang sama dalam WhatsApp.</span></div>`;
+  // payment proof (screenshot): kept on this phone only; a small copy goes into the receipt
+  let proofFile = null, proofThumb = "", proofUrl = "", proofUp = null;
+  // with the worker on, the screenshot is uploaded and its link goes in the WhatsApp message: one tap, straight to the staff chat
+  const uploadProof = async (bl) => {
+    if (!PAY_API || !bl) return; proofUrl = ""; const mine = proofUp = {};
+    try { const r = await fetch(`${PAY_API}/proof?order=${encodeURIComponent(S.pid || "")}`, { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: bl }); const d = await r.json(); if (mine === proofUp && r.ok && d.url) { proofUrl = d.url; drawProof(); refresh(); } } catch {}
+  };
+  const drawProof = () => {
+    $("proofBox").classList.toggle("ok", !!proofThumb);
+    $("proofIc").outerHTML = proofThumb ? `<img id="proofIc" src="${proofThumb}" alt="Screenshot bayaran">` : `<span class="ic" id="proofIc">📎</span>`;
+    $("proofTxt").innerHTML = proofThumb ? `Screenshot bayaran dah dimuat naik ✓<small>${proofUrl ? "Akan dihantar terus bersama mesej order. " : ""}Tekan untuk tukar gambar</small>` : `Muat naik screenshot bayaran<small>Wajib untuk bayaran QR, sebelum hantar order</small>`;
+  };
+  $("proofIn").addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    proofFile = f; const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { const c = document.createElement("canvas"), sc = 200 / Math.max(im.width, im.height); c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); proofThumb = c.toDataURL("image/jpeg", .7);
+      // a small copy to send (big phone screenshots are 3-4 MB): longest side 1280 px, JPEG
+      const z = document.createElement("canvas"), k = Math.min(1, 1280 / Math.max(im.width, im.height)); z.width = Math.round(im.width * k); z.height = Math.round(im.height * k);
+      z.getContext("2d").drawImage(im, 0, 0, z.width, z.height);
+      z.toBlob((bl) => { if (bl) { proofFile = bl; uploadProof(bl); } URL.revokeObjectURL(url); drawProof(); refresh(); sfx.up(); toast("Screenshot bayaran diterima"); }, "image/jpeg", .8); };
+    im.onerror = () => { toast("Gambar tak dapat dibuka. Cuba gambar lain."); };
+    im.src = url;
+  });
+  drawProof();
   items.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-k]"); if (!b) return;
     const before = count(), k = b.dataset.k, q = (S.cart[k] || 0) + +b.dataset.d;
@@ -1098,39 +1184,54 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   nameEl.addEventListener("input", () => { S.name = nameEl.value; save(); refresh(); });
   phoneEl.addEventListener("input", () => { S.phone = phoneEl.value; save(); refresh(); });
   time.addEventListener("change", refresh);
-  let sending = false;
-  const toOdoo = async (o) => { // returns the Odoo order number, or throws
-    const body = { id: o.id, edit: !!o.edit, pre: !!o.pre, branch: o.branch, mode: o.mode, where: o.mode ? `${o.college}, ${o.addr}` : "", time: o.time, pay: o.pay, name: o.name, phone: o.phone,
-      promos: promoLines(o.cart, o.cute, o.code), items: Object.entries(o.cart).map(([k, q]) => { const [i, f, sw, ic] = parse(k); return { name: MENU[i][1], flavour: f, note: [sw, ic].filter(Boolean).join(", "), qty: q }; }) };
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
+  let lastProof = null;
+  const PKEY = "amberPay1";
+  const payOnline = async () => { // make a toyyibPay bill for this cart, keep the order on the phone, go and pay
+    const agg = {}; Object.entries(S.cart).forEach(([k, q]) => { const n = MENU[parse(k)[0]][1]; agg[n] = (agg[n] || 0) + q; });
+    const id = S.pid || newId(); S.pid = id; save();
+    const body = { id, name: S.name.trim(), phone: S.phone.trim(), mode: S.mode, college: S.college, code: codeOn(), items: Object.entries(agg).map(([name, qty]) => ({ name, qty })) };
+    toast("Sedang sediakan bayaran...");
     try {
-      const r = await fetch(`${ODOO_API}/order`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctl.signal });
-      const out = await r.json().catch(() => ({}));
-      if (!r.ok || !out.ok) throw new Error(out.error || "Sistem sibuk");
-      return out.ref;
-    } finally { clearTimeout(t); }
+      const r = await fetch(`${PAY_API}/bill`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const d = await r.json(); if (!r.ok || !d.url) throw new Error(d.error || "Bayaran online tak dapat dibuat");
+      const o = { id, ts: Date.now(), cart: { ...S.cart }, branch: S.branch, mode: S.mode, college: S.college, addr: S.addr, time: timeTxt(), pay: "Online", name: S.name.trim(), phone: S.phone.trim(), contact: S.contact, cute: false, code: codeOn() ? S.reward.code : "", pre: !openNow(), paid: false, amount: d.amount, done: false, waMsg: msg(), bill: d.billcode };
+      localStorage.setItem(PKEY, JSON.stringify(o)); location.href = d.url;
+    } catch (err) { toast(`${err.message}. Cuba QR atau tunai.`); }
   };
-  $("sendBtn").addEventListener("click", async (e) => {
+  const payReturn = async () => { // back from toyyibPay: trust only the worker's check, never the address bar
+    const q = new URLSearchParams(location.search); if (!q.has("billcode") && !q.has("paid")) return;
+    history.replaceState(null, "", location.pathname + location.hash);
+    const o = JSON.parse(localStorage.getItem(PKEY) || "null"); if (!o || !PAY_API) return;
+    try {
+      const d = await (await fetch(`${PAY_API}/status?billcode=${encodeURIComponent(o.bill)}`)).json();
+      if (!d.paid || (d.order && d.order !== o.id)) { toast("Bayaran belum berjaya. Bakul anda masih ada, cuba lagi."); go("bakul"); return; }
+      localStorage.removeItem(PKEY);
+      Object.assign(o, { paid: true, amount: d.amount, payRef: d.ref, waMsg: o.waMsg.replace(PAYLINE, `Online (toyyibPay) · *SUDAH BAYAR* ${rm(d.amount)}\nRujukan: ${d.ref}`) });
+      if (o.code && S.reward && S.reward.code === o.code) S.reward.used = true;
+      const edit = S.edit === o.id;
+      S.history = [o, ...S.history.filter(h => h.id !== o.id)].slice(0, 30); S.edit = "";
+      S.last = { ...o.cart }; S.cart = {}; S.pid = ""; S.useCode = false; save();
+      recordOdoo(o, edit);
+      confetti(); sfx.yay(); drawGrid(); refresh(); openReceipt(o.id, true);
+    } catch { toast("Tak dapat semak bayaran sekarang. Buka semula app sekejap lagi."); }
+  };
+  // QR order with a screenshot: on phones that can, send the screenshot and the order text together in one share
+  $("sendBtn").addEventListener("click", (e) => {
     if (e.currentTarget.getAttribute("aria-disabled") === "true") { e.preventDefault(); toast($("warn").textContent); return; }
-    const o = { id: S.pid || newId(), ts: Date.now(), cart: { ...S.cart }, branch: S.branch, mode: S.mode, college: S.college, addr: S.addr, time: timeTxt(), pay: S.pay, name: S.name.trim(), phone: S.phone.trim(), contact: S.contact, cute: S.cute, code: codeOn() ? S.reward.code : "", pre: !openNow(), paid: false, done: false };
-    if (S.edit === o.id) o.edit = true;
-    if (ODOO_API && !odooDown) {
-      e.preventDefault(); if (sending) return;
-      sending = true; $("sendTxt").textContent = "Menghantar...";
-      try { o.odoo = await toOdoo(o); }
-      catch (err) {
-        sending = false; odooDown = true; refresh();
-        toast(navigator.onLine === false ? "Tiada internet. Tekan sekali lagi untuk hantar guna WhatsApp." : "Sistem order sibuk. Tekan sekali lagi untuk hantar guna WhatsApp.");
-        return;
-      }
-      sending = false;
-    }
+    if (S.pay === "Online") { e.preventDefault(); payOnline(); return; }
+    sentOrder();
+  });
+  const sentOrder = () => {
+    const o = { id: S.pid || newId(), ts: Date.now(), cart: { ...S.cart }, branch: S.branch, mode: S.mode, college: S.college, addr: S.addr, time: timeTxt(), pay: S.pay, name: S.name.trim(), phone: S.phone.trim(), contact: S.contact, cute: S.cute, code: codeOn() ? S.reward.code : "", pre: !openNow(), paid: S.pay === "QR" && !!proofThumb, proof: S.pay === "QR" ? proofThumb : "", amount: (totalOf(S.cart, codeOn()) || {}).total ?? null, done: false };
+    o.proofUrl = S.pay === "QR" ? proofUrl : ""; lastProof = S.pay === "QR" && !proofUrl ? proofFile : null; proofUrl = ""; proofUp = null; proofFile = null; proofThumb = ""; $("proofIn").value = ""; drawProof();
     if (o.code) S.reward.used = true;
+    const edit = S.edit === o.id;
     S.history = [o, ...S.history.filter(h => h.id !== o.id)].slice(0, 30); S.edit = "";
     S.last = { ...S.cart }; S.cart = {}; S.pid = ""; S.cute = false; S.useCode = false; save();
+    recordOdoo(o, edit);
     confetti(); sfx.yay();
     setTimeout(() => { drawGrid(); refresh(); openReceipt(o.id, true); }, 500);
-  });
+  };
   $("copyBtn").addEventListener("click", async () => {
     const ok = await copyText(msg());
     if (ok) { toast("Mesej order disalin. Tampal dalam WhatsApp."); $("copyBtn").textContent = "Disalin!"; setTimeout(() => { $("copyBtn").textContent = "Salin mesej order"; }, 1800); }
@@ -1142,7 +1243,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
 
   // ---- order history + receipt ----
   const findO = (id) => S.history.find(o => o.id === id);
-  const stOf = (o) => o.cancel ? ["x", "Dibatalkan"] : o.done ? ["done", "Selesai"] : o.paid ? ["make", "Sedang dibuat"] : ["wait", "Menunggu bayaran"];
+  const stOf = (o) => o.cancel ? ["x", "Dibatalkan"] : o.done ? ["done", "Selesai"] : o.paid ? ["make", "Sudah bayar"] : ["wait", "Menunggu bayaran"];
   const stChip = (o) => { const [c, t] = stOf(o); return `<span class="st ${c}">${t}</span>`; };
   const waTo = (ci, text) => `https://wa.me/${CONTACTS[ci][1]}?text=${encodeURIComponent(text)}`;
   let cxArm = "", cxT = 0;
@@ -1150,7 +1251,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     const o = findO(id); if (!o || o.paid || o.done) return;
     if (cxArm !== id || Date.now() - cxT > 3000) { cxArm = id; cxT = Date.now(); b.textContent = "Tekan lagi untuk batal"; setTimeout(() => { if (b.isConnected) b.textContent = "Batal"; }, 3000); return; }
     cxArm = ""; o.cancel = true; save(); drawHistory(); sfx.down();
-    if (ODOO_API && o.odoo) fetch(`${ODOO_API}/cancel`, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: o.id, phone: o.phone }) }).catch(() => {});
+    if (ODOO_API) fetch(`${ODOO_API}/cancel`, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: o.id, phone: o.phone }) }).catch(() => {});
     window.open(waTo(o.contact, rcpt([`☕ *AMBER COFFEE*`, `❌ *BATAL ORDER*`], [`No. order: *${o.id}*`, `Dihantar: ${when(o.ts)}`, `Cawangan: UiTM ${BR[o.branch][0]}`], [`👤 *PELANGGAN*`, o.name ? `Nama: ${o.name}` : "", o.phone ? `Telefon: ${o.phone}` : ""], [`Hi ${CONTACTS[o.contact][0]}, saya nak batalkan order ni. Maaf ya, terima kasih.`])), "_blank", "noopener");
     toast("Order dibatalkan. Hantar mesej dalam WhatsApp supaya staf tahu.");
   };
@@ -1198,24 +1299,33 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   };
   const openReceipt = (id, sent) => {
     const o = findO(id); if (!o) return; rcId = id;
-    const c = CONTACTS[o.contact], hi = `Hi ${c[0]}, saya dah hantar order ${o.id} dari app Amber. Boleh sahkan?`;
+    const c = CONTACTS[o.contact], onl = o.pay === "Online", hi = onl && o.waMsg ? o.waMsg : `Hi ${c[0]}, saya dah hantar order ${o.id} dari app Amber. Boleh sahkan?`;
     $("rcSent").innerHTML = sent ? `<div class="sent"><div class="ok"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></div>
-      <h2>Order dihantar!</h2><div class="no">${esc(o.id)}</div><p>${o.odoo ? `Masuk sistem Amber · ${esc(o.odoo)}, UiTM ${BR[o.branch][0]}` : `Ke WhatsApp ${esc(c[0])} (${c[2]}), UiTM ${BR[o.branch][0]}`}</p>
+      <h2>${onl ? "Bayaran berjaya!" : "Order dihantar!"}</h2><div class="no">${esc(o.id)}</div><p>Ke WhatsApp ${esc(c[0])} (${c[2]}), UiTM ${BR[o.branch][0]}</p>
+      ${o.pay === "QR" && lastProof ? `<button class="big wa" type="button" id="shareProof" style="margin-top:12px">Langkah 2: Hantar screenshot bayaran</button><p style="font-size:12.5px;margin-top:6px">Pilih WhatsApp, kemudian chat ${esc(c[0])}.</p>` : ""}
       ${o.pre ? `<p class="pre" style="margin-top:10px">Ini pra-order. Kedai tutup sekarang, jadi kami proses order anda bila kedai buka (${nextOpen()}).</p>` : ""}
-      <div class="next"><div><b>1</b><span>${o.odoo ? `Order dah diterima sistem. ${esc(c[0])} akan WhatsApp anda` : `Pastikan anda tekan <strong>hantar</strong> dalam WhatsApp. ${esc(c[0])} akan balas`} untuk sahkan${o.mode ? " dan beritahu caj hantar (RM1 atau RM2)" : ""}.</span></div>
-      <div><b>2</b><span><strong>Bayar dulu.</strong> ${o.pay === "QR" ? "Imbas QR di bawah, bayar, dan hantar screenshot dalam WhatsApp." : o.mode ? "Bayar tunai ikut arahan staf dalam WhatsApp." : "Bayar tunai di kaunter."} Sebelum bayar, order dikira pending.</span></div>
+      <div class="next"><div><b>1</b><span>${onl ? `Tekan <strong>Hantar order ke WhatsApp</strong> di bawah, kemudian tekan hantar dalam WhatsApp.` : `Pastikan anda tekan <strong>hantar</strong> dalam WhatsApp.`} ${esc(c[0])} akan balas untuk sahkan${o.mode ? " dan beritahu caj hantar (RM1 atau RM2)" : ""}.</span></div>
+      <div><b>2</b><span>${onl ? `Bayaran ${typeof o.amount === "number" ? rm(o.amount) : ""} dah diterima${o.payRef ? ` (rujukan ${esc(o.payRef)})` : ""}. Tak perlu hantar screenshot.` : o.pay === "QR" && o.proofUrl ? "Screenshot bayaran dah masuk dalam mesej order (sebagai pautan). Staf akan semak." : o.pay === "QR" ? `<strong>Hantar screenshot bayaran</strong> ke chat ${esc(c[0])} yang sama. Tekan butang hijau di bawah, pilih WhatsApp, kemudian pilih chat ${esc(c[0])} (ada di atas sekali sebab anda baru mesej).`  : `<strong>Bayar dulu.</strong> ${o.mode ? "Bayar tunai ikut arahan staf dalam WhatsApp." : "Bayar tunai di kaunter."} Sebelum bayar, order dikira pending.`}</span></div>
       <div><b>3</b><span>Lepas bayaran diterima, air siap dalam ${PREP} (lebih lama masa sibuk atau hujan).</span></div>
       <div><b>4</b><span>${o.mode ? "Air dihantar ke bilik anda." : `Ambil air di kaunter UiTM ${BR[o.branch][0]}, tunjuk resit ni.`} Lepas tu tekan "Dah dapat air" dalam tab Order.</span></div></div>
-      <p style="font-size:12.5px;margin-top:8px">Nak tukar atau batal? Boleh sebelum bayar, dalam tab Order.</p>
-      <a class="big wa" href="https://wa.me/${c[1]}?text=${encodeURIComponent(hi)}" target="_blank" rel="noopener">WhatsApp ${esc(c[0])}</a></div>` : "";
+      <p style="font-size:12.5px;margin-top:8px">${o.paid ? `Nak tukar atau batal? WhatsApp ${esc(c[0])} terus.` : "Nak tukar atau batal? Boleh sebelum bayar, dalam tab Order."}</p>
+      <a class="big ${o.pay === "QR" && lastProof ? "ghost" : "wa"}" style="margin-top:10px" href="https://wa.me/${c[1]}?text=${encodeURIComponent(hi)}" target="_blank" rel="noopener">${onl ? "Hantar order ke WhatsApp" : `Buka chat ${esc(c[0])}`}</a></div>` : "";
+    const sp = $("shareProof");
+    if (sp) sp.addEventListener("click", async () => {
+      const file = new File([lastProof], `bayaran-${o.id}.jpg`, { type: "image/jpeg" });
+      try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); sp.textContent = "Screenshot dihantar ✓"; return; } } catch (err) { if (err && err.name === "AbortError") return; }
+      // no file sharing on this phone: save the picture, then attach it in WhatsApp
+      const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+      toast(`Gambar disimpan. Dalam chat ${c[0]}, tekan + atau 📎, pilih gambar bayaran.`);
+    });
     const n = sumOf(o.cart), pr = promoLines(o.cart, o.cute, o.code);
     $("rcBody").innerHTML = `<div class="rc"><img class="logo" src="img/logo-h-o.png" alt="Amber Coffee"><div class="c"><div class="no">${esc(o.id)}</div><div style="color:var(--soft)">${when(o.ts)}</div><span style="display:inline-block;margin-top:8px">${stChip(o)}</span>${o.pre ? `<div style="margin-top:6px;font-weight:800;color:var(--org2)">PRA-ORDER</div>` : ""}</div><hr>
       ${Object.keys(o.cart).map(k => { const [i, f, sw, ic] = parse(k); return `<div class="ln"><span>${esc(label(i, f, sw, ic))}</span><span>x${o.cart[k]}</span></div>`; }).join("")}
       <hr><div class="ln"><span>Jumlah</span><span>${n} cawan</span></div>${pr.map(p => { const [a, b] = p.split(": "); return `<div class="ln pr"><span>${esc(a)}</span><span>${esc(b)}</span></div>`; }).join("")}
       <hr><div class="ln"><span>Cawangan</span><span>UiTM ${BR[o.branch][0]}</span></div><div class="ln"><span>${o.mode ? "Hantar ke" : "Cara"}</span><span>${o.mode ? esc(`${o.college}, ${o.addr}`) : "Ambil sendiri"}</span></div>
-      <div class="ln"><span>Masa</span><span>${esc(o.time)}</span></div>${o.mode ? `<div class="ln"><span>Caj hantar</span><span>RM1 / RM2</span></div>` : ""}<div class="ln"><span>Bayaran</span><span>${o.pay}</span></div>${o.name ? `<div class="ln"><span>Nama</span><span>${esc(o.name)}</span></div>` : ""}
+      <div class="ln"><span>Masa</span><span>${esc(o.time)}</span></div>${o.mode ? `<div class="ln"><span>Caj hantar</span><span>RM1 / RM2</span></div>` : ""}<div class="ln"><span>Bayaran</span><span>${o.pay === "QR" && o.paid ? "QR · Sudah bayar (bukti dilampirkan)" : o.pay === "Online" && o.paid ? `Online · Sudah bayar${o.payRef ? ` (${esc(o.payRef)})` : ""}` : o.pay}</span></div>${typeof o.amount === "number" ? `<div class="ln"><span>Jumlah</span><span>${rm(o.amount)}</span></div>` : ""}${o.proof ? `<div class="c" style="margin-top:8px"><img src="${o.proof}" alt="Screenshot bayaran" style="max-height:140px;border-radius:10px;display:inline-block"></div>` : ""}${o.name ? `<div class="ln"><span>Nama</span><span>${esc(o.name)}</span></div>` : ""}
       ${o.odoo ? `<div class="ln"><span>No. order sistem</span><span>${esc(o.odoo)}</span></div>` : ""}<div class="ln"><span>Dihantar kepada</span><span>${CONTACTS[o.contact][0]}</span></div>
-      ${o.pay === "QR" && !o.done ? `<hr>${qrCard()}` : ""}
+      ${o.pay === "QR" && !o.done && !o.paid ? `<hr>${qrCard()}` : ""}
       <p class="thx">Terima kasih! Tunjuk resit ni masa ambil air.</p><p class="c" style="font-size:12.5px;color:var(--soft);margin-top:4px">Bayar dulu, baru air dibuat. Harga, caj hantar dan diskaun disahkan oleh staf.</p></div>`;
     openSheet($("rv"));
   };
@@ -1224,7 +1334,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   $("rcCopy").addEventListener("click", async () => { const o = findO(rcId); if (!o) return; toast(await copyText(rcText(o)) ? "Resit disalin" : "Tak dapat salin. Ambil screenshot resit ni ya."); });
 
   // ---- bulk / event order: drinks and quantities, sent to the branch contact; very big orders go to the owner ----
-  const BROWS = MENU.flatMap((m, i) => m[5] ? FLAVS.map(f => [i, f]) : [[i, ""]]);
+  const BROWS = Object.values(ORDER).flat().flatMap(i => MENU[i][5] ? FLAVS.map(f => [i, f]) : [[i, ""]]);
   const bq = {};
   $("bList").innerHTML = BROWS.map(([i, f], r) => `<div class="bl"><img src="img/${MENU[i][0]}.webp" alt="" loading="lazy"><span>${esc(label(i, f))}</span><input type="number" inputmode="numeric" min="0" max="500" placeholder="0" data-r="${r}" aria-label="Kuantiti ${esc(label(i, f))}"></div>`).join("");
   const bTot = () => Object.values(bq).reduce((a, b) => a + b, 0);
@@ -1280,7 +1390,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     ["Promo beli 3 percuma 1 macam mana?", () => "Setiap 4 cawan dalam satu order, 1 percuma. Air yang percuma ialah air paling murah dalam order anda. Kad cop musang dalam bakul kira sendiri, dan app tunjuk air mana yang percuma. Ditolak di kaunter."],
     ["Kod diskaun 10% macam mana nak guna?", () => "Menang game Musang Kejar untuk dapat kod. Kod masuk sendiri dalam mesej order bila suis kod dihidupkan dalam bakul. Diskaun 10% ditolak daripada harga air sahaja, tidak termasuk caj hantar. Satu kod untuk satu telefon, sekali guna."],
     ["Boleh guna kod 10% dengan cawan percuma?", () => "Tidak. Satu order hanya boleh guna satu promosi. Kalau order anda dah dapat cawan percuma (4 cawan ke atas), kod 10% tak digunakan dan disimpan untuk order lain."],
-    ["Air mana yang ada madu?", () => "Signature Amber Latte dan Honey Matcha Latte. Kalau anda ada alahan atau perlu elak susu atau kafein, tanya staf kami sebelum order."],
+    ["Air mana yang ada madu?", () => "Signature Amber Latte, Honey Matcha Latte dan Sparkling Honey Yuzu. Kalau anda ada alahan atau perlu elak susu atau kafein, tanya staf kami sebelum order."],
     ["Boleh pilih kurang manis atau kurang ais?", () => "Boleh. Tekan gambar air untuk pilih tahap manis dan ais, atau tukar terus dalam bakul. Frappe tiada pilihan ais sebab dikisar."],
     ["Boleh order banyak untuk event?", () => `Boleh. Guna Order pukal / event (dalam menu atau tab Info) untuk pilih air dan kuantiti, ${BULK_MIN} cawan ke atas. Untuk jumlah yang sangat besar (${BULK_BIG}+ cawan), order terus kepada owner di WhatsApp: ${CONTACTS[OWNER][0]} ${CONTACTS[OWNER][2]}.`],
     ["Kenapa app tak tunjuk benda baru?", () => "Tutup app sepenuhnya dan buka semula. App akan ambil versi terbaru sendiri bila ada internet."]
@@ -1524,7 +1634,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   // ---- start ----
   drawSnd();
   addr.value = S.addr; nameEl.value = S.name; phoneEl.value = S.phone;
-  drawBranch(); drawCats(); drawGrid(); fillColleges(); fillTimes(); tick(); refresh();
+  drawBranch(); drawCats(); drawGrid(); fillColleges(); fillTimes(); tick(); refresh(); payReturn();
   show(location.hash.slice(1));
   setInterval(() => { tick(); fillTimes(); }, 30000);
 }
