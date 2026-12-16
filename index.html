@@ -13,7 +13,7 @@
 <style>
 /* VOICE warm, friendly, premium: Amber's brand guide (fox mascot, warmth and sweetness)
    IDEA the Amber cup and menu board: burnt orange fields, warm milk paper, checkerboard pattern, orange drips
-   PICTURE the real drink photos floating in the orange hero; orange drips into the page; Amber the fox as a talking mascot
+   PICTURE the real drink photos floating in the orange hero; orange drips into the page; a clear Amber cup that fills with the chosen drink, the fox beside it
    COLOUR brand guide: burnt orange #D64614, warm milk #E1D3C1, off-white #FCF8F2, black; matcha #C5CC62, chocolate #68463E, blue #80E3F9 for drink types
    TYPE brand guide: Figtree for headings, Manrope for body
    LAYOUT laptop: orange hero, headline left, fanned drinks right; bands below. phone: headline, drinks, buttons, stacked */
@@ -75,36 +75,46 @@ a:focus-visible,button:focus-visible,.gallery:focus-visible{outline:3px solid va
 .track span{font:800 clamp(26px,3.6vw,44px) Figtree,sans-serif;letter-spacing:-.02em;padding:0 24px;white-space:nowrap;color:var(--choc)}
 .track span:nth-child(even){color:var(--org)}
 @keyframes slide{to{transform:translateX(-50%)}}
-.honey .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:center}
+.honey .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(32px,6vw,96px);align-items:center}
 .stage{border-radius:32px;background:radial-gradient(60% 55% at 50% 55%,#fff,transparent 75%),var(--milk);padding:28px 20px 24px;display:grid;justify-items:center;gap:14px}
 .stage svg{width:min(100%,300px);height:auto;display:block}
 .picks{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .pick{font:700 15px Figtree,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;transition:background .25s,color .25s}
 .pick:hover{background:rgba(0,0,0,.06)}
 .pick[aria-pressed=true]{background:var(--ink);color:#fff}
-.mascot{position:relative;width:min(100%,320px);display:grid;justify-items:center;padding-top:8px}
 .bubble{position:relative;background:#fff;border-radius:22px;padding:14px 18px;font:700 17px/1.35 Figtree,sans-serif;text-align:center;min-height:3.2em;display:grid;place-items:center;margin-bottom:22px;box-shadow:0 2px 0 var(--line)}
 .bubble::after{content:"";position:absolute;left:50%;bottom:-12px;margin-left:-12px;border:12px solid transparent;border-bottom:0;border-top-color:#fff}
 .bubble.pop{animation:bubblePop .35s cubic-bezier(.2,1.4,.4,1)}
 @keyframes bubblePop{from{transform:scale(.85);opacity:.4}to{transform:none;opacity:1}}
-.fox{border:0;background:transparent;padding:0;cursor:pointer;width:min(70vw,230px);border-radius:50%;animation:idle 3.2s ease-in-out infinite}
-.fox img{width:100%;height:auto}
-.fox.hop{animation:hop .6s cubic-bezier(.3,1.5,.5,1)}
 @keyframes idle{50%{transform:translateY(-6px) rotate(-2deg)}}
 @keyframes hop{0%{transform:none}35%{transform:translateY(-34px) rotate(-10deg) scale(1.04)}70%{transform:translateY(0) rotate(4deg) scale(.98)}100%{transform:none}}
-.mascot .shadow{width:150px;height:14px;border-radius:50%;background:rgba(104,70,62,.18);margin-top:10px}
 .peek{position:fixed;right:max(16px,3vw);bottom:-150px;z-index:15;display:flex;align-items:flex-end;gap:8px;text-decoration:none;transition:bottom .5s cubic-bezier(.3,1.4,.5,1)}
 .peek.on{bottom:-30px}
 .peek img{width:96px;height:auto}
 .peek span{background:var(--ink);color:#fff;font:700 14px Figtree,sans-serif;border-radius:16px 16px 4px 16px;padding:9px 13px;margin-bottom:62px;white-space:nowrap}
 .peek:hover.on{bottom:-12px}
 @media(max-width:600px){.peek img{width:76px}.peek span{margin-bottom:48px}}
-.drinkname{font:800 26px Figtree,sans-serif;color:var(--org);text-align:center}
-.liquid,.foam{transition:fill .9s ease}
-.honeyLayer{transition:height 1.1s cubic-bezier(.3,.8,.3,1),y 1.1s cubic-bezier(.3,.8,.3,1)}
-.stream{transform-box:fill-box;transform-origin:top;transform:scaleY(0)}
-.pour .stream{animation:pour 1.3s ease-in-out}
-@keyframes pour{0%{transform:scaleY(0)}30%{transform:scaleY(1)}75%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);opacity:0}}
+.ktext .eyebrow{margin-bottom:10px}
+.bar{border-radius:36px;background:radial-gradient(70% 60% at 50% 45%,#fff 0,rgba(255,255,255,0) 72%),var(--milk);padding:26px 20px 22px;display:grid;justify-items:center;gap:12px;position:relative;overflow:hidden}
+.bar::before{content:"";position:absolute;inset:auto 0 0;height:16px;background:conic-gradient(var(--org) 25%,var(--paper) 0 50%,var(--org) 0 75%,var(--paper) 0) 0 0/16px 16px;opacity:.9}
+.barhead b{font:800 18px Figtree,sans-serif;color:var(--choc)}
+.glassbox{position:relative;width:min(100%,300px);display:grid;justify-items:center}
+.glassbox .bubble{margin-bottom:8px;max-width:100%;font-size:16px;min-height:2.9em;padding:12px 16px}
+#cup{width:min(72vw,260px);height:auto;display:block;overflow:visible}
+#wave{animation:wave 3.2s linear infinite}
+@keyframes wave{to{transform:translateX(80px)}}
+.cube{fill:#fff;fill-opacity:.42;stroke:#fff;stroke-opacity:.8;stroke-width:1.5;animation:bob2 3.6s ease-in-out infinite}
+.cube.c2{animation-delay:-1.2s}.cube.c3{animation-delay:-2.3s}
+@keyframes bob2{50%{transform:translateY(5px) rotate(3deg)}}
+#bubbles circle{fill:#fff;fill-opacity:.7;animation:fizz linear infinite}
+@keyframes fizz{from{transform:translateY(0);opacity:0}15%{opacity:1}to{transform:translateY(var(--rise,-200px));opacity:0}}
+#stream{transition:opacity .25s}
+.kfox{position:absolute;right:-34px;bottom:4px;width:80px;height:auto;animation:idle 3.2s ease-in-out infinite;pointer-events:none}
+.kfox.hop{animation:hop .6s cubic-bezier(.3,1.5,.5,1)}
+.drinkname{font:800 24px Figtree,sans-serif;color:var(--org);text-align:center;min-height:1.2em;letter-spacing:-.01em}
+.drinkname.pop{animation:bubblePop .35s cubic-bezier(.2,1.4,.4,1)}
+.lite #wave,.lite .cube,.lite .kfox,.lite #bubbles circle{animation:none!important}
+@media(max-width:600px){.kfox{right:-8px;width:70px}}
 .points{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:28px}
 .points div{border-top:2px solid var(--ink);padding-top:12px}
 .points b{display:block;font:800 22px Figtree,sans-serif;color:var(--org)}
@@ -278,7 +288,7 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   @keyframes pop{from{transform:scale(.88) rotate(-2deg)}to{transform:none}}
 }
 @media(prefers-reduced-motion:reduce){.intro{display:none}}
-.lite #drips g,.lite #drips circle,.lite #drips path,.lite .fan img,.lite .fox,.lite .token{animation:none!important}
+.lite #drips g,.lite #drips circle,.lite #drips path,.lite .fan img,.lite .token{animation:none!important}
 .lite .fan img{filter:none}
 .lite .track{animation-duration:60s}
 /* added 2026-12-16: content from the old Odoo site (about, academy, news, careers, contact) */
@@ -491,22 +501,49 @@ nav .links .navorder:hover{text-decoration:none}
 <section class="band honey" id="kisah">
   <svg class="drip" viewBox="0 0 1440 120" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><defs><linearGradient id="dripG" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="110"><stop offset="0" stop-color="#d64614"/><stop offset="1" stop-color="#e65a22"/></linearGradient></defs><g id="drips" fill="url(#dripG)"></g></svg>
   <div class="wrap">
-    <div>
+    <div class="ktext">
+      <p class="eyebrow">Kisah Amber</p>
       <h2>Kenali Amber, <span>si musang kami.</span></h2>
-      <p class="lead">Amber Coffee dibina atas tiga perkara: kehangatan, keselesaan dan kemanisan. Maskot kami, si musang amber, membawa semangat itu: mesra, cergas, dan sentiasa ada bila pelajar perlukan minuman. Air istimewa kami, Signature Amber Latte, dibancuh dengan madu.</p>
+      <p class="lead">Amber bermula di tepi sungai Kolej Delima, UiTM Shah Alam: meja lipat, lampu kelip-kelip, dan air yang dibancuh betul-betul. Sekarang kami ada tiga cawangan, tapi rasanya tetap sama. Tempat lepak lepas kelas, dengan si musang amber sebagai teman.</p>
       <div class="values">
         <div><b>Kehangatan</b><span>Sambutan mesra di setiap kaunter</span></div>
         <div><b>Keselesaan</b><span>Tempat singgah selepas kelas</span></div>
         <div><b>Kemanisan</b><span>Air sedap, dibuat dengan teliti</span></div>
       </div>
-      <p class="lead" style="margin-top:22px">Tekan si musang, atau pilih topik.</p>
     </div>
-    <div class="stage">
-      <div class="mascot" id="mascot">
+    <div class="bar">
+      <div class="barhead"><b>Pilih air, tengok kami bancuh.</b></div>
+      <div class="glassbox">
         <div class="bubble" id="bubble" aria-live="polite">Yo. Singgah minum dulu.</div>
-        <button type="button" class="fox" id="fox" aria-label="Tekan Amber si musang"><img src="img/logo-mark-o.webp" alt="Amber si musang, maskot Amber Coffee"></button>
-        <div class="shadow"></div>
+        <svg id="cup" viewBox="0 0 320 420" role="img" aria-label="Gelas Amber yang diisi dengan minuman pilihan">
+          <defs>
+            <filter id="soft" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="0 3"/></filter><clipPath id="cupClip"><path d="M52 84H268L246 382Q244 400 226 400H94Q76 400 74 382Z"/></clipPath>
+            <linearGradient id="glassG" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".18" stop-color="#fff" stop-opacity=".08"/><stop offset=".8" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#fff" stop-opacity=".4"/></linearGradient>
+            <linearGradient id="shadeG" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".18"/><stop offset=".25" stop-color="#000" stop-opacity="0"/><stop offset=".75" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
+          </defs>
+          <ellipse cx="160" cy="406" rx="100" ry="9" fill="#68463e" opacity=".16"/>
+          <rect id="stream" x="155" y="0" width="10" height="0" rx="5"/>
+          <g clip-path="url(#cupClip)">
+            <rect x="40" y="70" width="240" height="340" fill="#fff" opacity=".35"/>
+            <g id="layers" filter="url(#soft)"></g>
+            <g id="bubbles"></g>
+            <g id="surf"><path id="wave" d="M-160 0q20 -7 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0V40H-160Z"/></g>
+            <g id="ice" opacity="0">
+              <rect class="cube" x="96" y="6" width="44" height="40" rx="9" transform="rotate(-12 118 26)"/>
+              <rect class="cube c2" x="160" y="14" width="40" height="38" rx="9" transform="rotate(14 180 33)"/>
+              <rect class="cube c3" x="200" y="-2" width="36" height="34" rx="8" transform="rotate(-6 218 15)"/>
+            </g>
+            <rect x="40" y="70" width="240" height="340" fill="url(#shadeG)"/>
+          </g>
+          <path d="M52 84H268L246 382Q244 400 226 400H94Q76 400 74 382Z" fill="url(#glassG)" stroke="rgba(104,70,62,.35)" stroke-width="2"/>
+          <path d="M70 104L90 372" stroke="#fff" stroke-opacity=".7" stroke-width="7" stroke-linecap="round"/>
+          <path d="M248 120L236 300" stroke="#fff" stroke-opacity=".35" stroke-width="4" stroke-linecap="round"/>
+          <rect x="44" y="74" width="232" height="14" rx="7" fill="#fff" fill-opacity=".55" stroke="rgba(104,70,62,.3)" stroke-width="2"/>
+          <image href="img/logo-mark-o.webp" x="118" y="214" width="84" height="84"/>
+        </svg>
+        <img class="kfox" id="kfox" src="img/logo-mark-o.webp" alt="" aria-hidden="true">
       </div>
+      <div class="drinkname" id="dname">&nbsp;</div>
       <div class="picks" id="picks"></div>
     </div>
   </div>
@@ -910,29 +947,78 @@ nav .links .navorder:hover{text-decoration:none}
     });
   }
 
-  // Amber the fox mascot: tap the fox or pick a topic, it hops and says something
-  const LINES = [
-    ["Hai", "Yo. Singgah minum dulu."],
-    ["Signature", "Tak tahu nak order apa? Ambil Signature Amber Latte. Ada madu sikit, sedap."],
-    ["Menu", "Kopi, matcha, coklat, frappe, sparkling. Pilih je."],
-    ["Malam", "Buka 4:30 petang sampai 11 malam. Weekend sampai 11:30."],
-    ["App", "Malas keluar bilik? Order dalam app, kitorang hantar ke kolej."]
+  // the bar: pick a drink and watch it poured into an Amber cup, layer by layer, with ice, foam or fizz
+  // layers listed bottom to top: [colour, height]; height 0 = fills what is left. Only the Signature has honey.
+  const DRINKS = [
+    ["Signature", "Signature Amber Latte", "Ada madu sikit, sedap.", [["#f2a516", 44], ["#b9814f", 0]], "#efe2cf", 1, 0],
+    ["Spanish Latte", "Spanish Latte", "Lemak manis, susu pekat.", [["#f6eddd", 40], ["#c99c70", 0]], "#f1e6d6", 1, 0],
+    ["Matcha", "Matcha Latte", "Matcha klasik, sejuk.", [["#f4efe3", 0], ["#93ad3c", 92]], "", 1, 0],
+    ["Strawberry Matcha", "Strawberry Matcha Latte", "Tiga lapis, cantik nak post.", [["#e0485c", 62], ["#f6eee6", 0], ["#8fb03e", 70]], "", 1, 0],
+    ["Coklat", "Signature Chocolate", "Pekat, sejuk, puas.", [["#5b392c", 0]], "#8a604c", 1, 0],
+    ["Sparkling", "Sparkling Mango", "Berbuih, segar.", [["#ff9418", 70], ["#ffc23d", 0]], "", 1, 1]
   ];
-  const picks = $("picks"), fox = $("fox"), bubble = $("bubble");
-  let line = 0;
-  const say = (i) => {
-    line = i;
-    [...picks.children].forEach((b, j) => b.setAttribute("aria-pressed", j === i));
-    bubble.textContent = LINES[i][1];
-    if (still) return;
-    bubble.classList.remove("pop"); fox.classList.remove("hop"); void fox.offsetWidth;
-    bubble.classList.add("pop"); fox.classList.add("hop");
+  const BOTTOM = 400, TOP = 128, FULL = BOTTOM - TOP;
+  const layersG = $("layers"), surf = $("surf"), wave = $("wave"), ice = $("ice"), stream = $("stream"), bubblesG = $("bubbles");
+  const dpicks = $("picks"), dname = $("dname"), bubble = $("bubble"), kfox = $("kfox");
+  let dI = -1, fillF = 0, raf = 0, auto = true, autoT = 0, lastD = null;
+  const heights = (D, f) => { // height of each layer when f (0..1) of the cup is poured
+    const ls = D[3], fixed = ls.reduce((s, l) => s + l[1], 0), h = f * FULL;
+    let left = h; const out = [];
+    ls.forEach(([c, th], i) => { const want = th || (FULL - fixed); const got = Math.max(0, Math.min(left, want)); out.push(got); left -= got; });
+    return out;
   };
-  fox.addEventListener("animationend", (e) => { if (e.animationName === "hop") fox.classList.remove("hop"); });
-  picks.innerHTML = LINES.map(([l]) => `<button type="button" class="pick" aria-pressed="false">${l}</button>`).join("");
-  picks.addEventListener("click", (e) => { const b = e.target.closest(".pick"); if (b) say([...picks.children].indexOf(b)); });
-  fox.addEventListener("click", () => say((line + 1) % LINES.length));
-  say(0);
+  const draw = (D, f) => {
+    const hs = heights(D, f);
+    let y = BOTTOM, topC = D[3][0][0];
+    layersG.innerHTML = D[3].map(([c], i) => { const h = hs[i]; y -= h; if (h > 0) topC = c; return h > 0 ? `<rect x="40" y="${(y - 2).toFixed(1)}" width="240" height="${(h + 3).toFixed(1)}" fill="${c}"/>` : ""; }).join("");
+    const foamH = D[4] && f > .9 ? (f - .9) * 10 * 16 : 0;
+    surf.setAttribute("transform", `translate(0 ${(y - foamH - 4).toFixed(1)})`);
+    wave.setAttribute("fill", foamH ? D[4] : topC);
+    surf.style.opacity = f > .01 ? 1 : 0;
+    ice.setAttribute("transform", `translate(0 ${(y - foamH - 18).toFixed(1)})`);
+    ice.style.opacity = D[5] ? Math.max(0, Math.min(1, (f - .5) * 3)) : 0;
+    return { y: y - foamH, topC };
+  };
+  const tween = (from, to, ms, each, done) => {
+    cancelAnimationFrame(raf);
+    if (still || !ms) { each(to); done && done(); return; }
+    const t0 = performance.now();
+    const run = (t) => { const k = Math.min(1, (t - t0) / ms), e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2; each(from + (to - from) * e); if (k < 1) raf = requestAnimationFrame(run); else done && done(); };
+    raf = requestAnimationFrame(run);
+  };
+  const pour = (i) => {
+    const D = DRINKS[i]; dI = i;
+    [...dpicks.children].forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+    dname.textContent = D[1]; bubble.textContent = D[2];
+    if (!still) { dname.classList.remove("pop"); bubble.classList.remove("pop"); kfox.classList.remove("hop"); void dname.offsetWidth; dname.classList.add("pop"); bubble.classList.add("pop"); kfox.classList.add("hop"); }
+    bubblesG.innerHTML = "";
+    // empty the cup quickly, then pour the new drink with a stream in the colour going in
+    const startF = fillF;
+    tween(startF, 0, startF ? 380 : 0, (f) => { fillF = f; draw(lastD || D, f); }, () => {
+      lastD = D;
+      stream.style.opacity = 1;
+      tween(0, 1, 2200, (f) => {
+        fillF = f; const s = draw(D, f);
+        stream.setAttribute("height", Math.max(0, s.y).toFixed(1)); stream.setAttribute("fill", s.topC);
+      }, () => {
+        stream.style.opacity = 0;
+        if (D[6] && !still) { // fizz
+          const top = draw(D, 1).y;
+          bubblesG.innerHTML = Array.from({ length: 14 }, (_, k) => { const x = 80 + (k * 53) % 160, r = 2 + (k % 3), d = 2.2 + (k % 5) * .5; return `<circle cx="${x}" cy="${BOTTOM - 8}" r="${r}" style="--rise:${(top - BOTTOM + 20).toFixed(0)}px;animation-duration:${d}s;animation-delay:${-(k * .37).toFixed(2)}s"/>`; }).join("");
+        }
+      });
+    });
+  };
+  kfox.addEventListener("animationend", (e) => { if (e.animationName === "hop") kfox.classList.remove("hop"); });
+  dpicks.innerHTML = DRINKS.map(([l]) => `<button type="button" class="pick" aria-pressed="false">${l}</button>`).join("");
+  dpicks.addEventListener("click", (e) => { const b = e.target.closest(".pick"); if (!b) return; auto = false; clearTimeout(autoT); pour([...dpicks.children].indexOf(b)); });
+  draw(DRINKS[0], 0);
+  // starts pouring when the cup comes into view, then shows another drink every few seconds until someone picks one
+  const nextAuto = () => { if (!auto) return; autoT = setTimeout(() => { if (auto && !document.hidden) pour((dI + 1) % DRINKS.length); nextAuto(); }, 6500); };
+  if ("IntersectionObserver" in window && !still) {
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); pour(0); nextAuto(); } }, { threshold: .35 });
+    io.observe($("cup"));
+  } else { pour(0); }
   // the fox peeks from the corner once the visitor scrolls past the hero
   const peek = $("peek");
   addEventListener("scroll", () => peek.classList.toggle("on", scrollY > innerHeight * .9 && scrollY + innerHeight < document.documentElement.scrollHeight - 200), { passive: true });
