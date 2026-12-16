@@ -287,7 +287,7 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
       </div>
     </div>
     <div class="fan" id="fan">
-      <img class="l" src="img/honey-matcha-latte.webp" alt="Honey Matcha Latte" data-k="18" width="789" height="1200" decoding="async">
+      <img class="l" src="img/strawberry-matcha-latte.webp" alt="Strawberry Matcha Latte" data-k="18" width="800" height="1200" decoding="async">
       <img class="r" src="img/mocha-frappe.webp" alt="Mocha Frappe" data-k="26" width="800" height="1200" decoding="async">
       <img class="c" src="img/signature-amber-latte.webp" alt="Signature Amber Latte" data-k="10" width="800" height="1200" fetchpriority="high">
     </div>
@@ -525,9 +525,8 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   const words = ["Kopi", "Amber", "Matcha", "Amber", "Coklat", "Amber", "Refresher", "Amber"];
   $("track").innerHTML = [...words, ...words, ...words, ...words].map(w => `<span>${w}</span>`).join("");
 
-  // orange drips hanging from the bottom of the hero
-  let seed = 11;
-  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  // orange drips hanging from the bottom of the hero: liquid (gooey) drips sized to the real width, each slowly
+  // swells, grows a drop at its tip, lets it fall with a stretch, then settles back
   const st = document.createElement("style");
   // stem grows slowly, a drop swells at the tip, lets go, falls with a stretch and fades
   st.textContent = "@keyframes ooze{0%,100%{transform:scaleY(.62)}45%{transform:scaleY(1)}60%{transform:scaleY(.94)}}"
