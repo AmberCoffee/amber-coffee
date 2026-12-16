@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Amber Coffee</title>
-<meta name="claude:search" content="Brand profile website for Amber Coffee, a campus drinks café brand with a fox mascot and three branches at UiTM campuses. Visitors read the brand story and business model, tap the fox mascot to hear it talk, browse drink photos, learn that the café is run by students under MASMED UiTM and its house blend beans, see barista class prices from AMBR Academy, read awards and news, view job openings, see opening hours and branches, read answers to common questions, send a message by WhatsApp or email, and open the ordering app by link or QR code. Burnt orange and warm milk colours, like a company profile or brand portfolio page.">
+<meta name="claude:search" content="Brand profile website for Amber Coffee, a campus drinks café brand with a fox mascot and three branches at UiTM campuses. Visitors read the brand story and business model, tap the fox mascot to hear it talk, browse drink photos, learn that the café is run by students under MASMED UiTM and its house blend beans, see barista class prices from AMBR Academy, read awards and news, view job openings, browse real shop photos by branch in a full-screen photo viewer, see opening hours and branches, read answers to common questions, send a message by WhatsApp or email, and open the ordering app by link or QR code. Burnt orange and warm milk colours, like a company profile or brand portfolio page.">
 <link rel="icon" href="img/logo-mark-o.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -184,6 +184,35 @@ a:focus-visible,button:focus-visible,.gallery:focus-visible{outline:3px solid va
 .slot:nth-child(3n+2){background:var(--milk)}
 .slot img{width:56px;margin:0 auto 12px;opacity:.9}
 .slot b{display:block;color:var(--ink);font:700 17px Figtree,sans-serif}
+/* shop photos and the photo viewer */
+.galtabs{display:flex;flex-wrap:wrap;gap:8px;padding:0 max(5vw,16px);margin:-8px auto 22px;max-width:calc(1240px + 2*max(5vw,16px))}
+.galtabs .pick small{font:600 12px Manrope,sans-serif;opacity:.7;margin-left:6px}
+.pcard{flex:none;width:min(62vw,300px);aspect-ratio:3/4;scroll-snap-align:start;border:0;padding:0;border-radius:24px;overflow:hidden;cursor:zoom-in;position:relative;background:var(--milk);transition:transform .45s cubic-bezier(.2,.9,.2,1),box-shadow .45s}
+.pcard img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .7s cubic-bezier(.2,.9,.2,1),opacity .4s}
+.pcard:hover{transform:translateY(-6px);box-shadow:0 22px 40px rgba(60,30,10,.22)}
+.pcard:hover img{transform:scale(1.045)}
+.pcard.gone img{opacity:0}
+.pcard:focus-visible{outline:3px solid var(--org);outline-offset:3px}
+.lb{position:fixed;inset:0;z-index:200;touch-action:none;-webkit-user-select:none;user-select:none}
+.lb[hidden]{display:none}
+.lb-bg{position:absolute;inset:0;background:rgba(20,11,6,.9);-webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3);opacity:0}
+.lb-frame{position:absolute;overflow:hidden;border-radius:14px;will-change:transform;box-shadow:0 30px 90px rgba(0,0,0,.45);cursor:grab}
+.lb-frame img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
+.lb-ui{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s}
+.lb.ui .lb-ui{opacity:1}
+.lb-ui>*{pointer-events:auto}
+.lb-top{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;padding:12px max(16px,3vw);color:#fff}
+.lb-count{font:700 15px Figtree,sans-serif;letter-spacing:.02em;background:rgba(255,255,255,.14);border-radius:999px;padding:7px 14px}
+.lb button{border:0;cursor:pointer;color:#fff;background:rgba(255,255,255,.16);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:50%;width:46px;height:46px;font:400 26px/1 system-ui,sans-serif;display:grid;place-items:center;transition:background .2s}
+.lb button:hover{background:rgba(255,255,255,.3)}
+.lb button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.lb-nav{position:absolute;top:50%;margin-top:-23px}
+.lb-prev{left:max(12px,2vw)}.lb-next{right:max(12px,2vw)}
+.lb-dots{position:absolute;left:0;right:0;bottom:16px;display:flex;justify-content:center;gap:6px}
+.lb-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.35);transition:background .25s,transform .25s}
+.lb-dots i.on{background:#fff;transform:scale(1.3)}
+@media(pointer:coarse){.lb-nav{display:none!important}}
+@media(max-width:600px){.galnav{display:none}}
 .galnav{display:flex;gap:8px}
 .galnav button{width:48px;height:48px;border-radius:50%;border:2px solid var(--ink);background:transparent;color:var(--ink);font-size:20px;cursor:pointer}
 .galnav button:hover{background:var(--ink);color:#fff}
@@ -618,12 +647,23 @@ nav .links .navorder:hover{text-decoration:none}
   <div class="wrap menuhead" style="padding-inline:max(5vw,16px);margin-bottom:28px">
     <div>
       <h2 style="margin-bottom:8px">Suasana <span>Amber</span></h2>
-      <p class="note">Ruang untuk gambar kedai. Gambar sebenar akan diletak di sini.</p>
+      <p class="note" id="galNote">Tekan gambar untuk lihat besar.</p>
     </div>
     <div class="galnav"><button type="button" id="prev" aria-label="Sebelum">←</button><button type="button" id="next" aria-label="Seterusnya">→</button></div>
   </div>
+  <div class="galtabs" id="galTabs" role="group" aria-label="Pilih cawangan"></div>
   <div class="gallery" id="gallery" tabindex="0" aria-label="Galeri gambar"></div>
 </section>
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Paparan gambar">
+  <div class="lb-bg" id="lbBg"></div>
+  <div class="lb-frame" id="lbFrame"><img id="lbImg" alt="" draggable="false"></div>
+  <div class="lb-ui">
+    <div class="lb-top"><span class="lb-count" id="lbCount"></span><button type="button" id="lbX" aria-label="Tutup">×</button></div>
+    <button type="button" class="lb-nav lb-prev" id="lbPrev" aria-label="Gambar sebelum">‹</button>
+    <button type="button" class="lb-nav lb-next" id="lbNext" aria-label="Gambar seterusnya">›</button>
+    <div class="lb-dots" id="lbDots"></div>
+  </div>
+</div>
 
 <section class="band" id="cawangan" style="background:var(--milk)">
   <div class="wrap">
@@ -910,14 +950,145 @@ nav .links .navorder:hover{text-decoration:none}
     grid.querySelectorAll(".mhead").forEach(h => { h.hidden = c !== "Semua"; });
   });
 
-  // gallery slots
-  const caps = ["Kaunter", "Ruang duduk", "Pasukan Amber", "Suasana malam", "Cawangan Shah Alam", "Cawangan Puncak Alam"];
-  const gal = $("gallery");
-  gal.innerHTML = caps.map((c, i) => `<div class="slot"><div><img src="img/logo-mark-o.webp" alt="" loading="lazy">Ruang gambar ${i + 1}<b>${c}</b></div></div>`).join("");
+  // shop photos by branch: [file, width, height, average colour]; files in img/suasana/<folder>/NN.webp and NN-sm.webp
+  const GAL = [
+    ["Shah Alam", "shah-alam", [["01",1012,1800,"#39362f"],["02",1350,1800,"#434138"],["03",1350,1800,"#625548"],["04",1350,1800,"#756754"],["05",1350,1800,"#77675a"],["06",1012,1800,"#7d8382"],["07",1012,1800,"#574739"],["08",1350,1800,"#87795a"],["09",1350,1800,"#7c6a55"],["10",1012,1800,"#514a40"],["11",1350,1800,"#4f555a"],["12",1012,1800,"#64554c"],["13",1012,1800,"#655d53"],["14",1012,1800,"#544b40"],["15",1012,1800,"#574938"],["16",1012,1800,"#6c7676"],["17",1012,1800,"#524d44"],["18",1012,1800,"#74736a"],["19",1012,1800,"#767261"]]],
+    ["Puncak Alam", "puncak-alam", []],
+    ["Tapah", "tapah", []]
+  ];
+  const gal = $("gallery"), galTabs = $("galTabs");
+  let gB = 0;
+  const src = (k, sm) => `img/suasana/${GAL[gB][1]}/${GAL[gB][2][k][0]}${sm ? "-sm" : ""}.webp`;
+  const drawGal = () => {
+    const [name, , ph] = GAL[gB];
+    [...galTabs.children].forEach((b, j) => b.setAttribute("aria-pressed", j === gB));
+    $("galNote").textContent = ph.length ? `${ph.length} gambar dari Amber ${name}. Tekan gambar untuk lihat besar.` : `Gambar Amber ${name} akan datang.`;
+    gal.innerHTML = ph.length
+      ? ph.map((p, k) => `<button type="button" class="pcard" data-k="${k}" style="background:${p[3]}" aria-label="Buka gambar ${k + 1} daripada ${ph.length}, Amber ${name}"><img src="${src(k, 1)}" alt="Suasana Amber Coffee ${name}, gambar ${k + 1}" loading="lazy" decoding="async" width="${Math.round(p[1] / 3)}" height="${Math.round(p[2] / 3)}"></button>`).join("")
+      : [1, 2, 3].map(() => `<div class="slot"><div><img src="img/logo-mark-o.webp" alt="" loading="lazy">Akan datang<b>Amber ${name}</b></div></div>`).join("");
+    gal.scrollLeft = 0;
+  };
+  galTabs.innerHTML = GAL.map(([n, , ph]) => `<button type="button" class="pick">${n}${ph.length ? `<small>${ph.length}</small>` : ""}</button>`).join("");
+  galTabs.addEventListener("click", (e) => { const b = e.target.closest(".pick"); if (!b) return; gB = [...galTabs.children].indexOf(b); drawGal(); });
+  drawGal();
   const step = (dir) => gal.scrollBy({ left: dir * (gal.firstElementChild.offsetWidth + 16), behavior: still ? "auto" : "smooth" });
   $("prev").addEventListener("click", () => step(-1));
   $("next").addEventListener("click", () => step(1));
-  gal.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") { e.preventDefault(); step(1); } if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); } });
+  gal.addEventListener("keydown", (e) => { if (e.target !== gal) return; if (e.key === "ArrowRight") { e.preventDefault(); step(1); } if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); } });
+
+  // photo viewer: the photo grows out of its card, swipe sideways for the next one, swipe down or tap outside to close
+  const lb = $("lb"), lbBg = $("lbBg"), frame = $("lbFrame"), lbImg = $("lbImg");
+  const SPRING = "cubic-bezier(.2,.9,.25,1)", T = still ? 0 : 1;
+  let cur = 0, isOpen = false, busy = false;
+  const ph = () => GAL[gB][2];
+  const card = (k) => gal.querySelector(`.pcard[data-k="${k}"]`);
+  const fit = (k) => {
+    const [, w, h] = ph()[k], vw = innerWidth, vh = innerHeight, pad = vw < 600 ? 0 : 48, s = Math.min((vw - pad * 2) / w, (vh - (vw < 600 ? 120 : 140)) / h);
+    const W = w * s, H = h * s;
+    return { left: (vw - W) / 2, top: (vh - H) / 2, width: W, height: H };
+  };
+  const px = (r) => ({ left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+  const setFrame = (r) => Object.assign(frame.style, px(r));
+  const thumbRect = (k) => { const c = card(k); if (!c) return null; const r = c.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth ? r : null; };
+  const load = (k) => {
+    lbImg.src = src(k, 1);
+    const full = new Image(); full.src = src(k);
+    full.decode ? full.decode().then(() => { if (cur === k) lbImg.src = full.src; }).catch(() => {}) : (full.onload = () => { if (cur === k) lbImg.src = full.src; });
+    [k - 1, k + 1].forEach(j => { if (j >= 0 && j < ph().length) new Image().src = src(j); });
+  };
+  const ui = () => {
+    $("lbCount").textContent = `${cur + 1} / ${ph().length}`;
+    [...$("lbDots").children].forEach((d, j) => d.classList.toggle("on", j === cur));
+    $("lbPrev").style.visibility = cur > 0 ? "" : "hidden"; $("lbNext").style.visibility = cur < ph().length - 1 ? "" : "hidden";
+  };
+  const openLb = (k) => {
+    if (isOpen) return;
+    isOpen = true; cur = k;
+    $("lbDots").innerHTML = ph().map(() => "<i></i>").join("");
+    lb.hidden = false; document.documentElement.style.overflow = "hidden";
+    load(k); ui();
+    const to = fit(k), from = thumbRect(k) || { left: to.left + to.width * .1, top: to.top + to.height * .1, width: to.width * .8, height: to.height * .8 };
+    setFrame(to); frame.style.transform = ""; frame.style.opacity = 1;
+    card(k)?.classList.add("gone");
+    frame.animate([{ ...px(from), borderRadius: "24px" }, { ...px(to), borderRadius: "14px" }], { duration: 460 * T, easing: SPRING });
+    lbBg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320 * T, fill: "forwards" });
+    lb.classList.add("ui");
+    $("lbX").focus({ preventScroll: true });
+  };
+  const closeLb = () => {
+    if (!isOpen || busy) return;
+    busy = true;
+    const now = frame.getBoundingClientRect();
+    frame.style.transform = ""; setFrame(now);
+    const to = thumbRect(cur);
+    lb.classList.remove("ui");
+    const done = () => {
+      lb.hidden = true; isOpen = false; busy = false; document.documentElement.style.overflow = "";
+      gal.querySelectorAll(".pcard.gone").forEach(c => c.classList.remove("gone"));
+      card(cur)?.focus({ preventScroll: true });
+    };
+    lbBg.animate([{ opacity: getComputedStyle(lbBg).opacity }, { opacity: 0 }], { duration: 300 * T, fill: "forwards" });
+    const a = to
+      ? frame.animate([{ ...px(now), borderRadius: "14px" }, { ...px(to), borderRadius: "24px" }], { duration: 400 * T, easing: SPRING, fill: "forwards" })
+      : frame.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(.85)" }], { duration: 260 * T, fill: "forwards" });
+    a.onfinish = () => { a.cancel(); done(); };
+  };
+  const go = (dir) => {
+    const n = cur + dir;
+    if (busy || n < 0 || n >= ph().length) { frame.animate([{ transform: frame.style.transform || "none" }, { transform: "none" }], { duration: 300 * T, easing: SPRING }); frame.style.transform = ""; return; }
+    busy = true;
+    const shift = Math.min(innerWidth * .5, 320);
+    const out = frame.animate([{ transform: frame.style.transform || "none", opacity: 1 }, { transform: `translateX(${-dir * shift}px) scale(.96)`, opacity: 0 }], { duration: 180 * T, easing: "ease-in" });
+    out.onfinish = () => {
+      card(cur)?.classList.remove("gone");
+      cur = n; card(cur)?.classList.add("gone");
+      card(cur)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      frame.style.transform = ""; setFrame(fit(cur)); load(cur); ui();
+      const inn = frame.animate([{ transform: `translateX(${dir * shift}px) scale(.96)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300 * T, easing: SPRING });
+      inn.onfinish = () => { busy = false; };
+    };
+  };
+  gal.addEventListener("click", (e) => { const c = e.target.closest(".pcard"); if (c) openLb(+c.dataset.k); });
+  $("lbX").addEventListener("click", closeLb);
+  $("lbPrev").addEventListener("click", () => go(-1));
+  $("lbNext").addEventListener("click", () => go(1));
+  addEventListener("keydown", (e) => {
+    if (!isOpen) return;
+    if (e.key === "Escape") closeLb(); else if (e.key === "ArrowRight") go(1); else if (e.key === "ArrowLeft") go(-1);
+    else if (e.key === "Tab") { const f = [...lb.querySelectorAll("button")].filter(b => b.offsetParent && b.style.visibility !== "hidden"); const i = f.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); } }
+  });
+  addEventListener("resize", () => { if (isOpen && !busy) setFrame(fit(cur)); });
+  // drag: sideways changes photo, down shrinks the photo and fades the background, then closes
+  let drag = null;
+  lb.addEventListener("pointerdown", (e) => { if (!isOpen || busy || e.target.closest("button")) return; drag = { x: e.clientX, y: e.clientY, ax: null, dx: 0, dy: 0, t: performance.now(), el: e.target }; lb.setPointerCapture(e.pointerId); });
+  lb.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    drag.dx = e.clientX - drag.x; drag.dy = e.clientY - drag.y;
+    if (!drag.ax && Math.hypot(drag.dx, drag.dy) > 8) drag.ax = Math.abs(drag.dx) > Math.abs(drag.dy) ? "x" : "y";
+    if (drag.ax === "x") {
+      const edge = (cur === 0 && drag.dx > 0) || (cur === ph().length - 1 && drag.dx < 0);
+      frame.style.transform = `translateX(${edge ? drag.dx * .3 : drag.dx}px)`;
+    } else if (drag.ax === "y") {
+      const d = Math.max(0, drag.dy), s = 1 - Math.min(d, 500) / 1400;
+      frame.style.transform = `translate(${drag.dx * .6}px,${drag.dy}px) scale(${s})`;
+      lbBg.getAnimations().forEach(a => a.cancel());
+      lbBg.style.opacity = Math.max(0, 1 - d / 420);
+      lb.classList.remove("ui");
+    }
+  });
+  const endDrag = (e) => {
+    if (!drag) return;
+    const { ax, dx, dy, t, el } = drag, fast = performance.now() - t < 250; drag = null;
+    if (!ax) { if (e.type === "pointerup") { if (el === lbBg) closeLb(); else lb.classList.toggle("ui"); } return; }
+    if (ax === "x" && (Math.abs(dx) > 70 || (fast && Math.abs(dx) > 30))) return go(dx < 0 ? 1 : -1);
+    if (ax === "y" && (dy > 110 || (fast && dy > 40))) { lbBg.style.opacity = ""; return closeLb(); }
+    const from = frame.style.transform; frame.style.transform = "";
+    frame.animate([{ transform: from || "none" }, { transform: "none" }], { duration: 320 * T, easing: SPRING });
+    lbBg.animate([{ opacity: lbBg.style.opacity || 1 }, { opacity: 1 }], { duration: 250 * T, fill: "forwards" }); lbBg.style.opacity = "";
+    lb.classList.add("ui");
+  };
+  lb.addEventListener("pointerup", endDrag);
+  lb.addEventListener("pointercancel", endDrag);
 
   // branches
   $("branches").innerHTML = BR.map(([n, where, q], i) => `<article class="br"><div class="num">0${i + 1}</div><h3>UiTM ${n}</h3><p class="where">${where}</p><div class="btns"><a class="pill org" href="https://www.google.com/maps/search/?api=1&query=${esc(q)}" target="_blank" rel="noopener">Google Maps</a><a class="pill" href="https://waze.com/ul?q=${esc(q)}&navigate=yes" target="_blank" rel="noopener">Waze</a></div></article>`).join("");
