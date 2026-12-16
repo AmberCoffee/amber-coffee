@@ -101,7 +101,11 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .drink{position:relative;background:#fff;border-radius:var(--r);padding:10px 10px 12px;box-shadow:0 1px 0 var(--line),0 8px 20px rgba(104,70,62,.07);text-align:left;display:flex;flex-direction:column;transition:box-shadow .3s}
 .drink.has{box-shadow:0 0 0 2px var(--org),0 8px 20px rgba(214,70,20,.15)}
 .drink .ph{aspect-ratio:1;border-radius:18px;display:grid;place-items:center;overflow:hidden;background:#f6ece1;cursor:pointer}
-.drink.matcha .ph{background:#eef0cf}.drink.coklat .ph{background:#efe1d9}
+.drink.matcha .ph{background:#eef0cf}.drink.coklat .ph{background:#efe1d9}.drink.frappe .ph{background:#f7e4e4}.drink.sparkling .ph{background:#e3f7fc}
+.ghead{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;font-size:19px;margin:14px 2px 0}
+.ghead:first-child{margin-top:0}
+.ghead span{font:700 12.5px Manrope,sans-serif;color:var(--soft)}
+.drink small .pr{color:var(--org2);font:800 14px Figtree,sans-serif}
 .drink .ph img{width:86%;height:86%;object-fit:contain}
 .drink .ph img.wig{animation:wig .5s var(--spring)}
 @keyframes wig{30%{transform:scale(1.08) rotate(-6deg)}60%{transform:scale(.97) rotate(4deg)}}
@@ -630,19 +634,40 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const SWEET = [["Kurang manis", "Kurang"], ["", "Biasa"], ["Lebih manis", "Lebih"]];
   const ICE = [["Tanpa ais", "Tiada"], ["Kurang ais", "Kurang"], ["", "Biasa"], ["Lebih ais", "Lebih"]];
   const iced = (i) => !/Frappe/.test(MENU[i][1]); // frappes are blended, no ice choice
-  const MENU = [ // photo, name, type, description, tag, has flavour choice
+  // Index = id in carts and order history: never reorder, only add at the end. Display order is ORDER below.
+  const MENU = [ // photo, name, category, description, tag, has flavour choice
     ["signature-amber-latte", "Signature Amber Latte", "Kopi", "Latte istimewa Amber, dengan madu", "Signature"],
     ["flavoured-latte", "Flavoured Latte", "Kopi", "Latte dengan perisa caramel, hazelnut atau vanilla", "", 1],
     ["mocha", "Mocha", "Kopi", "Kopi dan coklat dalam satu cawan"],
-    ["mocha-frappe", "Mocha Frappe", "Kopi", "Dikisar sejuk, dengan krim di atas"],
+    ["mocha-frappe", "Mocha Frappe", "Frappe", "Dikisar sejuk, dengan krim di atas"],
     ["honey-matcha-latte", "Honey Matcha Latte", "Matcha", "Matcha, susu dan madu"],
-    ["matcha-frappe", "Matcha Frappe", "Matcha", "Matcha dikisar sejuk, dengan krim"],
-    ["chocolate", "Chocolate", "Coklat", "Coklat sejuk yang pekat"],
+    ["matcha-frappe", "Matcha Frappe", "Frappe", "Matcha dikisar sejuk, dengan krim"],
+    ["chocolate", "Signature Chocolate", "Coklat", "Coklat sejuk pekat, resipi Amber"],
     ["flavoured-chocolate", "Flavoured Chocolate", "Coklat", "Coklat dengan perisa caramel, hazelnut atau vanilla", "", 1],
-    ["black-forest-choc", "Black Forest Choc", "Coklat", "Coklat dengan rasa black forest"],
-    ["hazelnut-choc-frappe", "Hazelnut Choc Frappe", "Coklat", "Coklat hazelnut dikisar, dengan krim"]
+    ["black-forest-choc", "Blackforest Chocolate", "Coklat", "Coklat dengan rasa black forest"],
+    ["hazelnut-choc-frappe", "Hazelnut Choc Frappe", "Frappe", "Coklat hazelnut dikisar, dengan krim"],
+    ["cappuccino", "Cappuccino", "Kopi", "Espresso, susu dan buih susu yang lembut"],
+    ["spanish-latte", "Spanish Latte", "Kopi", "Latte berkrim dengan susu pekat manis"],
+    ["cafe-latte", "Cafe Latte", "Kopi", "Espresso dan susu, ringkas dan lembut"],
+    ["salted-caramel-macchiato", "Salted Caramel Macchiato", "Kopi", "Susu, espresso dan sos karamel masin"],
+    ["americano", "Americano", "Kopi", "Espresso dan air, pekat tanpa susu"],
+    ["matcha-latte", "Matcha Latte", "Matcha", "Matcha dan susu, klasik"],
+    ["strawberry-matcha-latte", "Strawberry Matcha Latte", "Matcha", "Matcha dan susu atas strawberi"],
+    ["australian-chocolate", "Australian Chocolate", "Coklat", "Coklat sejuk, sedap dan berpatutan"],
+    ["strawberry-chocolate", "Strawberry Chocolate", "Coklat", "Coklat sejuk dengan strawberi"],
+    ["strawberry-chocolate-frappe", "Strawberry Chocolate Frappe", "Frappe", "Coklat strawberi dikisar, dengan krim"],
+    ["double-chocolate-frappe", "Double Chocolate Frappe", "Frappe", "Coklat berganda dikisar, dengan krim"],
+    ["strawberry-matcha-frappe", "Strawberry Matcha Frappe", "Frappe", "Matcha strawberi dikisar, dengan krim"],
+    ["sparkling-honey-yuzu", "Sparkling Honey Yuzu", "Sparkling", "Yuzu dan madu, berbuih segar"],
+    ["sparkling-mango", "Sparkling Mango", "Sparkling", "Mangga berbuih, segar dan sejuk"],
+    ["sparkling-peach", "Sparkling Peach", "Sparkling", "Pic berbuih, ringan dan segar"],
+    ["sparkling-strawberry-lychee", "Sparkling Strawberry Lychee", "Sparkling", "Strawberi dan laici berbuih"],
+    ["sparkling-kiwi", "Sparkling Kiwi", "Sparkling", "Kiwi berbuih, masam manis"]
   ];
-  const BEST = [0, 4, 3, 9]; // best sellers (index in MENU): change when real sales are known
+  // how the menu is shown: by category, in this order. Drinks left out here are hidden (no price yet).
+  const ORDER = { Kopi: [0, 1, 2, 13, 11, 10, 12, 14], Matcha: [4, 16, 15], Coklat: [8, 18, 7, 6, 17], Frappe: [19, 20, 21], Sparkling: [22, 23, 24, 25, 26] };
+  const FOXPICK = [0, 11, 13, 16, 15, 17, 6, 8, 23, 25, 20]; // the fox-ear marks on the printed menu
+  const BEST = [0, 11, 16, 20]; // best sellers (index in MENU): change when real sales are known
   const BR = [
     ["Shah Alam", "Kolej Delima 3, UiTM Shah Alam, Selangor", "Amber Coffee Kolej Delima 3 UiTM Shah Alam"],
     ["Tapah", "UiTM Kampus Tapah, Perak", "Amber Coffee UiTM Tapah"],
@@ -844,21 +869,21 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
 
   // ---- menu ----
   let cat = "Semua";
-  const CATS = ["Semua", "Kopi", "Matcha", "Coklat"];
+  const CATS = ["Semua", ...Object.keys(ORDER)];
+  const CAT_TXT = { Kopi: "Kopi", Matcha: "Matcha", Coklat: "Coklat", Frappe: "Frappe, dikisar dengan krim", Sparkling: "Sparkling, berbuih tanpa kopi" };
   const catEl = $("cats"), grid = $("grid");
   const inCart = (i) => Object.entries(S.cart).reduce((a, [k, q]) => a + (parse(k)[0] === i ? q : 0), 0);
   const plus = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`;
   const minus = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>`;
   const drawCats = () => { catEl.innerHTML = CATS.map(c => `<button class="chip" type="button" data-c="${c}" aria-pressed="${c === cat}">${c}</button>`).join(""); };
   const drawGrid = () => {
-    grid.innerHTML = MENU.map(([f, n, t, , tag], i) => {
-      if (cat !== "Semua" && cat !== t) return "";
-      const q = inCart(i), tg = tag || (BEST.includes(i) ? "Paling laku" : "");
+    grid.innerHTML = Object.entries(ORDER).filter(([c]) => cat === "Semua" || cat === c).map(([c, ids]) => (cat === "Semua" ? `<h3 class="ghead">${CAT_TXT[c]}<span>${ids.length} air</span></h3>` : "") + ids.map(i => { const [f, n, t, , tag] = MENU[i];
+      const q = inCart(i), tg = tag || (BEST.includes(i) ? "Paling laku" : FOXPICK.includes(i) ? "Pilihan musang" : ""), pr = priceOf(i);
       return `<div class="drink ${t.toLowerCase()}${q ? " has" : ""}" data-i="${i}">
       <div class="ph" data-open="${i}"><img src="img/${f}.webp" alt="" loading="lazy"></div>${tg ? `<span class="tag${tag ? "" : " b"}">${tg}</span>` : ""}
-      <h3 data-open="${i}">${esc(n)}</h3><small>${t}${MENU[i][5] ? " · 3 perisa" : ""}</small><div class="sp"></div>
+      <h3 data-open="${i}">${esc(n)}</h3><small><b class="pr">${pr !== null ? rm(pr) : ""}</b>${MENU[i][5] ? " · 3 perisa" : ""}</small><div class="sp"></div>
       <div class="ctl${q ? " on" : ""}"><button class="m" type="button" data-d="-1" aria-label="Kurang ${esc(n)}">${minus}</button><div class="q" aria-live="polite"><span>${q || ""}</span></div><button class="p" type="button" data-d="1" aria-label="Tambah ${esc(n)}">${plus}</button></div></div>`;
-    }).join("");
+    }).join("")).join("");
   };
   // update one card in place so the slide and number-roll animation can play
   const updCard = (i, dir) => {
@@ -880,7 +905,13 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   };
   // ---- buy 3 free 1: the free cup is always the cheapest drink in the order ----
   // Prices per drink name in RM. Empty until the owner confirms them; then the app names the free drink itself.
-  const PRICE = {};
+  const PRICE = { // RM, from the printed menu (Dec 2026)
+    "Signature Amber Latte": 11.9, "Flavoured Latte": 10.9, "Mocha": 11.9, "Salted Caramel Macchiato": 11.9, "Spanish Latte": 9.9, "Cappuccino": 8.9, "Cafe Latte": 8.9, "Americano": 5.9,
+    "Honey Matcha Latte": 11.9, "Strawberry Matcha Latte": 11.9, "Matcha Latte": 9.9,
+    "Blackforest Chocolate": 11.9, "Strawberry Chocolate": 11.9, "Flavoured Chocolate": 8.9, "Signature Chocolate": 7.9, "Australian Chocolate": 6.9,
+    "Strawberry Chocolate Frappe": 12.9, "Double Chocolate Frappe": 11.9, "Strawberry Matcha Frappe": 12.9,
+    "Sparkling Honey Yuzu": 6.9, "Sparkling Mango": 6.9, "Sparkling Peach": 6.9, "Sparkling Strawberry Lychee": 6.9, "Sparkling Kiwi": 6.9
+  };
   const priceOf = (i) => { const v = PRICE[MENU[i][1]]; return typeof v === "number" ? v : null; };
   const freeOfCart = (c) => { // -> { n, items: [[label, qty]], known }
     const cups = Object.entries(c).flatMap(([k, q]) => { const [i, f, sw, ic] = parse(k); return Array(q).fill([i, label(i, f, sw, ic), priceOf(i)]); });
@@ -927,7 +958,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     cur = i; dq = 1; flav = FLAVS[0]; dSw = ""; dIc = "";
     const [f, n, t, desc] = MENU[i];
     $("dImg").src = `img/${f}.webp`; $("dImg").alt = n;
-    $("dName").textContent = n; $("dDesc").textContent = `${t} · ${desc}`;
+    $("dName").textContent = n; $("dDesc").textContent = `${priceOf(i) !== null ? rm(priceOf(i)) + " · " : ""}${t} · ${desc}`;
     $("dFlav").hidden = !MENU[i][5];
     $("flav").innerHTML = FLAVS.map(x => `<button class="chip" type="button" data-f="${x}" aria-pressed="${x === flav}">${x}</button>`).join("");
     chips($("sweet"), SWEET, dSw, "s"); chips($("ice"), ICE, dIc, "c"); $("dIce").hidden = !iced(i);
@@ -1263,7 +1294,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   $("rcCopy").addEventListener("click", async () => { const o = findO(rcId); if (!o) return; toast(await copyText(rcText(o)) ? "Resit disalin" : "Tak dapat salin. Ambil screenshot resit ni ya."); });
 
   // ---- bulk / event order: drinks and quantities, sent to the branch contact; very big orders go to the owner ----
-  const BROWS = MENU.flatMap((m, i) => m[5] ? FLAVS.map(f => [i, f]) : [[i, ""]]);
+  const BROWS = Object.values(ORDER).flat().flatMap(i => MENU[i][5] ? FLAVS.map(f => [i, f]) : [[i, ""]]);
   const bq = {};
   $("bList").innerHTML = BROWS.map(([i, f], r) => `<div class="bl"><img src="img/${MENU[i][0]}.webp" alt="" loading="lazy"><span>${esc(label(i, f))}</span><input type="number" inputmode="numeric" min="0" max="500" placeholder="0" data-r="${r}" aria-label="Kuantiti ${esc(label(i, f))}"></div>`).join("");
   const bTot = () => Object.values(bq).reduce((a, b) => a + b, 0);
@@ -1313,7 +1344,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     ["Promo beli 3 percuma 1 macam mana?", () => "Setiap 4 cawan dalam satu order, 1 percuma. Air yang percuma ialah air paling murah dalam order anda. Kad cop musang dalam bakul kira sendiri, dan app tunjuk air mana yang percuma. Ditolak di kaunter."],
     ["Kod diskaun 10% macam mana nak guna?", () => "Menang game Musang Kejar untuk dapat kod. Kod masuk sendiri dalam mesej order bila suis kod dihidupkan dalam bakul. Diskaun 10% ditolak daripada harga air sahaja, tidak termasuk caj hantar. Satu kod untuk satu telefon, sekali guna."],
     ["Boleh guna kod 10% dengan cawan percuma?", () => "Tidak. Satu order hanya boleh guna satu promosi. Kalau order anda dah dapat cawan percuma (4 cawan ke atas), kod 10% tak digunakan dan disimpan untuk order lain."],
-    ["Air mana yang ada madu?", () => "Signature Amber Latte dan Honey Matcha Latte. Kalau anda ada alahan atau perlu elak susu atau kafein, tanya staf kami sebelum order."],
+    ["Air mana yang ada madu?", () => "Signature Amber Latte, Honey Matcha Latte dan Sparkling Honey Yuzu. Kalau anda ada alahan atau perlu elak susu atau kafein, tanya staf kami sebelum order."],
     ["Boleh pilih kurang manis atau kurang ais?", () => "Boleh. Tekan gambar air untuk pilih tahap manis dan ais, atau tukar terus dalam bakul. Frappe tiada pilihan ais sebab dikisar."],
     ["Boleh order banyak untuk event?", () => `Boleh. Guna Order pukal / event (dalam menu atau tab Info) untuk pilih air dan kuantiti, ${BULK_MIN} cawan ke atas. Untuk jumlah yang sangat besar (${BULK_BIG}+ cawan), order terus kepada owner di WhatsApp: ${CONTACTS[OWNER][0]} ${CONTACTS[OWNER][2]}.`],
     ["Kenapa app tak tunjuk benda baru?", () => "Tutup app sepenuhnya dan buka semula. App akan ambil versi terbaru sendiri bila ada internet."]
