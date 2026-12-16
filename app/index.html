@@ -100,13 +100,13 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 18px}
 .drink{position:relative;background:#fff;border-radius:var(--r);padding:10px 10px 12px;box-shadow:0 1px 0 var(--line),0 8px 20px rgba(104,70,62,.07);text-align:left;display:flex;flex-direction:column;transition:box-shadow .3s}
 .drink.has{box-shadow:0 0 0 2px var(--org),0 8px 20px rgba(214,70,20,.15)}
-.drink .ph{aspect-ratio:1;border-radius:18px;display:grid;place-items:center;overflow:hidden;background:#f6ece1;cursor:pointer}
+.drink .ph{position:relative;aspect-ratio:1;border-radius:18px;overflow:hidden;background:#f6ece1;cursor:pointer}
 .drink.matcha .ph{background:#eef0cf}.drink.coklat .ph{background:#efe1d9}.drink.frappe .ph{background:#f7e4e4}.drink.sparkling .ph{background:#e3f7fc}
 .ghead{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;font-size:19px;margin:14px 2px 0}
 .ghead:first-child{margin-top:0}
 .ghead span{font:700 12.5px Manrope,sans-serif;color:var(--soft)}
 .drink small .pr{color:var(--org2);font:800 14px Figtree,sans-serif}
-.drink .ph img{width:86%;height:86%;object-fit:contain}
+.drink .ph img{position:absolute;left:7%;top:7%;width:86%;height:86%;object-fit:contain}
 .drink .ph img.wig{animation:wig .5s var(--spring)}
 @keyframes wig{30%{transform:scale(1.08) rotate(-6deg)}60%{transform:scale(.97) rotate(4deg)}}
 .drink h3{font-size:15px;margin:10px 4px 2px;line-height:1.2;cursor:pointer}
