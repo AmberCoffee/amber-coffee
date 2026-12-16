@@ -734,7 +734,9 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const useOdooMenu = (list) => {
     OD = {};
     MENU.forEach((m, i) => {
-      const hits = list.filter(p => nrm(p.base) === nrm(m[1]) || nrm(p.name) === nrm(m[1]));
+      // "Caramel / Hazelnut / Vanilla Latte" in the app = "Caramel Latte", "Hazelnut Latte"... or one "Flavoured Latte" with variants in Odoo
+      const last = m[1].split(" ").pop(), names = m[5] ? [m[1], ...FLAVS.map(f => `${f} ${last}`), `Flavoured ${last}`] : [m[1]];
+      const hits = list.filter(p => names.some(n => nrm(p.base) === nrm(n) || nrm(p.name) === nrm(n)));
       if (!hits.length) return;
       const prices = hits.map(p => +p.price).filter(x => x > 0);
       OD[i] = { price: prices.length ? Math.min(...prices) : 0, soldOut: hits.every(p => p.soldOut) };

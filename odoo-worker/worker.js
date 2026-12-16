@@ -108,12 +108,14 @@ async function menu(env, ctx) {
 
 // find the Odoo product for "Flavoured Latte" + "Caramel" (tries variants and common spellings)
 function matchProduct(items, name, flav) {
-  const want = flav ? [`${name} (${flav})`, `${name} ${flav}`, `${flav} ${name.replace(/^flavoured\s+/i, "")}`, name] : [name];
+  // the app sends e.g. "Caramel / Hazelnut / Vanilla Latte" + "Hazelnut": try "Hazelnut Latte", then a "Flavoured Latte" variant
+  const last = name.split(" ").pop();
+  const want = flav ? [`${flav} ${last}`, `Flavoured ${last} (${flav})`, `${name} (${flav})`, `${name} ${flav}`, `${flav} ${name.replace(/^flavoured\s+/i, "")}`, name] : [name];
   for (const w of want.map(norm)) {
     const hit = items.find(p => norm(p.name) === w) || items.find(p => norm(p.base) === w && (!flav || norm(p.name).includes(norm(flav))));
     if (hit) return hit;
   }
-  return flav ? items.find(p => norm(p.base) === norm(name)) : null;
+  return flav ? items.find(p => norm(p.base) === norm(name) || norm(p.base) === norm(`Flavoured ${last}`)) : null;
 }
 
 // ---------- order ----------
@@ -178,9 +180,11 @@ async function placeOrder(env, ctx, body) {
   const lines = [], missing = [];
   for (const it of o.items) {
     const p = matchProduct(products, it.name, it.flavour);
-    const opts = [it.flavour, it.note].filter(Boolean).join(", "); // e.g. "Caramel, Kurang manis, Tanpa ais"
-    const label = opts ? `${it.name} (${opts})` : it.name;
-    const rename = it.note || (it.flavour && !norm(p ? p.name : "").includes(norm(it.flavour)));
+    const merged = it.flavour && it.name.includes("/"); // "Caramel / Hazelnut / Vanilla Latte" + Hazelnut = "Hazelnut Latte"
+    const base = merged ? `${it.flavour} ${it.name.split(" ").pop()}` : it.name;
+    const opts = [merged ? "" : it.flavour, it.note].filter(Boolean).join(", "); // e.g. "Kurang manis, Tanpa ais"
+    const label = opts ? `${base} (${opts})` : base;
+    const rename = it.note || (it.flavour && !norm(p ? p.name : "").includes(norm(it.flavour))) || (p && merged && norm(p.name) !== norm(base));
     if (p) lines.push([0, 0, { product_id: p.id, product_uom_qty: it.qty, ...(rename ? { name: label } : {}) }]);
     else missing.push(`${it.qty}x ${label}`);
   }
