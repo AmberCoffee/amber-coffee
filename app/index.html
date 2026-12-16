@@ -637,13 +637,13 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   // Index = id in carts and order history: never reorder, only add at the end. Display order is ORDER below.
   const MENU = [ // photo, name, category, description, tag, has flavour choice
     ["signature-amber-latte", "Signature Amber Latte", "Kopi", "Latte istimewa Amber, dengan madu", "Signature"],
-    ["flavoured-latte", "Flavoured Latte", "Kopi", "Latte dengan perisa caramel, hazelnut atau vanilla", "", 1],
+    ["flavoured-latte", "Caramel / Hazelnut / Vanilla Latte", "Kopi", "Latte dengan perisa caramel, hazelnut atau vanilla", "", 1],
     ["mocha", "Mocha", "Kopi", "Kopi dan coklat dalam satu cawan"],
     ["mocha-frappe", "Mocha Frappe", "Frappe", "Dikisar sejuk, dengan krim di atas"],
     ["honey-matcha-latte", "Honey Matcha Latte", "Matcha", "Matcha, susu dan madu"],
     ["matcha-frappe", "Matcha Frappe", "Frappe", "Matcha dikisar sejuk, dengan krim"],
     ["chocolate", "Signature Chocolate", "Coklat", "Coklat sejuk pekat, resipi Amber"],
-    ["flavoured-chocolate", "Flavoured Chocolate", "Coklat", "Coklat dengan perisa caramel, hazelnut atau vanilla", "", 1],
+    ["flavoured-chocolate", "Hazelnut / Caramel / Vanilla Chocolate", "Coklat", "Coklat dengan perisa caramel, hazelnut atau vanilla", "", 1],
     ["black-forest-choc", "Blackforest Chocolate", "Coklat", "Coklat dengan rasa black forest"],
     ["hazelnut-choc-frappe", "Hazelnut Choc Frappe", "Frappe", "Coklat hazelnut dikisar, dengan krim"],
     ["cappuccino", "Cappuccino", "Kopi", "Espresso, susu dan buih susu yang lembut"],
@@ -724,7 +724,8 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const keyOf = (i, f, sw, ic) => (sw || ic) ? `${i}|${f || ""}|${sw || ""}|${ic || ""}` : f ? `${i}|${f}` : `${i}`;
   const parse = (k) => { const [i, f, sw, ic] = k.split("|"); return [+i, f || "", sw || "", ic || ""]; };
   const optsOf = (f, sw, ic) => [f, sw, ic].filter(Boolean);
-  const label = (i, f, sw, ic) => { const o = optsOf(f, sw, ic); return o.length ? `${MENU[i][1]} (${o.join(", ")})` : MENU[i][1]; };
+  const nameOf = (i, f) => MENU[i][5] && f ? `${f} ${MENU[i][1].split(" ").pop()}` : MENU[i][1]; // "Hazelnut Chocolate"
+  const label = (i, f, sw, ic) => { const o = optsOf("", sw, ic); return o.length ? `${nameOf(i, f)} (${o.join(", ")})` : nameOf(i, f); };
   const sumOf = (c) => Object.values(c).reduce((a, b) => a + b, 0);
   const count = () => sumOf(S.cart);
   const freeOf = (n) => Math.floor(n / 4);
@@ -906,9 +907,9 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   // ---- buy 3 free 1: the free cup is always the cheapest drink in the order ----
   // Prices per drink name in RM. Empty until the owner confirms them; then the app names the free drink itself.
   const PRICE = { // RM, from the printed menu (Dec 2026)
-    "Signature Amber Latte": 11.9, "Flavoured Latte": 10.9, "Mocha": 11.9, "Salted Caramel Macchiato": 11.9, "Spanish Latte": 9.9, "Cappuccino": 8.9, "Cafe Latte": 8.9, "Americano": 5.9,
+    "Signature Amber Latte": 11.9, "Caramel / Hazelnut / Vanilla Latte": 10.9, "Mocha": 11.9, "Salted Caramel Macchiato": 11.9, "Spanish Latte": 9.9, "Cappuccino": 8.9, "Cafe Latte": 8.9, "Americano": 5.9,
     "Honey Matcha Latte": 11.9, "Strawberry Matcha Latte": 11.9, "Matcha Latte": 9.9,
-    "Blackforest Chocolate": 11.9, "Strawberry Chocolate": 11.9, "Flavoured Chocolate": 8.9, "Signature Chocolate": 7.9, "Australian Chocolate": 6.9,
+    "Blackforest Chocolate": 11.9, "Strawberry Chocolate": 11.9, "Hazelnut / Caramel / Vanilla Chocolate": 8.9, "Signature Chocolate": 7.9, "Australian Chocolate": 6.9,
     "Strawberry Chocolate Frappe": 12.9, "Double Chocolate Frappe": 11.9, "Strawberry Matcha Frappe": 12.9,
     "Sparkling Honey Yuzu": 6.9, "Sparkling Mango": 6.9, "Sparkling Peach": 6.9, "Sparkling Strawberry Lychee": 6.9, "Sparkling Kiwi": 6.9
   };
