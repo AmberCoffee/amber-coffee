@@ -348,6 +348,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
 .code[aria-checked=true] .sw::after{transform:translateX(20px)}
 .game{position:fixed;inset:0;z-index:150;background:linear-gradient(180deg,#e35a1f,#d64614 60%,#b93a0e);display:flex;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none}
 .game[hidden]{display:none!important}
+.ingame .app>*:not(.game){visibility:hidden}.ingame .app *{animation-play-state:paused!important}.ingame .game *{animation-play-state:running!important}.ingame .top{-webkit-backdrop-filter:none;backdrop-filter:none}
 .game .box{position:relative;width:min(100%,460px);height:100%}
 .game canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ghud{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 12px) 16px 0;display:flex;align-items:center;gap:10px;color:#fff;z-index:2}
@@ -755,7 +756,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   // ---- sounds: made in the browser, short and soft ----
   // Sounds are built as tiny WAV clips and played with <audio>, which also works on iPhones with the silent switch on.
   const SR = 22050;
-  const wav = (parts) => {
+  const synth = (parts) => {
     const len = Math.ceil(SR * Math.max(...parts.map(p => p[5] + p[2])) + SR * 0.02), d = new Float32Array(len);
     for (const [f0, f1, dur, wave, vol, delay] of parts) {
       const s0 = Math.floor(delay * SR), n = Math.floor(dur * SR); let ph = 0;
@@ -766,6 +767,10 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
         d[s0 + k] += w * vol * env;
       }
     }
+    return d;
+  };
+  const wav = (parts) => {
+    const d = synth(parts), len = d.length;
     const b = new DataView(new ArrayBuffer(44 + len * 2)), str = (o, s) => [...s].forEach((c, k) => b.setUint8(o + k, c.charCodeAt(0)));
     str(0, "RIFF"); b.setUint32(4, 36 + len * 2, true); str(8, "WAVEfmt "); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
     b.setUint32(24, SR, true); b.setUint32(28, SR * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); str(36, "data"); b.setUint32(40, len * 2, true);
@@ -779,8 +784,21 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     tap: [[620, 700, 0.045, "sine", 0.45, 0], [1400, 1500, 0.025, "tri", 0.12, 0]]           // soft click for every button
   };
   const POOL = {};
+  // Web Audio first: <audio> clips stall the main thread on iPhone (the game stuttered on every bean). With
+  // audioSession "playback" Web Audio also plays with the silent switch on. <audio> stays as the fallback.
+  let AC = null; const BUF = {};
+  const acInit = () => {
+    if (AC) { if (AC.state !== "running") AC.resume().catch(() => {}); return; }
+    try {
+      const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      AC = new C(); Object.keys(SOUNDS).forEach(k => { const d = synth(SOUNDS[k]), b = AC.createBuffer(1, d.length, SR); b.getChannelData(0).set(d); BUF[k] = b; });
+      if (AC.state !== "running") AC.resume().catch(() => {});
+    } catch { AC = null; }
+  };
+  ["pointerdown", "touchend", "keydown"].forEach(ev => addEventListener(ev, acInit, { capture: true, passive: true }));
   const play = (name) => {
     if (S.mute) return;
+    if (AC && AC.state === "running" && BUF[name]) { try { const n = AC.createBufferSource(); n.buffer = BUF[name]; n.connect(AC.destination); n.start(); return; } catch {} }
     try {
       if (!POOL[name]) { const u = wav(SOUNDS[name]); POOL[name] = { i: 0, els: [0, 1, 2, 3].map(() => { const a = new Audio(u); a.preload = "auto"; return a; }) }; }
       const p = POOL[name], a = p.els[p.i++ % 4]; a.currentTime = 0; const r = a.play(); if (r && r.catch) r.catch(() => {});
@@ -1439,7 +1457,10 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const gc = $("gc"), gx = gc.getContext("2d");
   let GW = 0, GH = 0;
   const gSize = () => { const r = gc.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); GW = r.width; GH = r.height; gc.width = GW * d; gc.height = GH * d; gx.setTransform(d, 0, 0, d, 0, 0); };
-  const PICS = MENU.map(m => { const im = new Image(); im.src = `img/${m[0]}.webp`; return im; });
+  // drink pictures are drawn every frame: shrink each one once into a small canvas (scaling a 480x720 photo
+  // 60 times a second is what made the game lag on phones)
+  const PICS = MENU.map(m => { const im = new Image(), c = document.createElement("canvas"); c.width = 80; c.height = 96; c.ready = false;
+    im.onload = () => { c.getContext("2d").drawImage(im, 0, 0, 80, 96); c.ready = true; }; im.src = `img/${m[0]}.webp`; return c; });
   const FX = 92, GRAV = 2300, JUMP = 760, JUMP2 = 640;
   const ground = () => GH - Math.max(180, GH * .3);
   const drawBean = (x, y, r) => {
@@ -1506,7 +1527,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     gx.fillStyle = "#d64614"; const o2 = G.scroll % 36;
     for (let x = -o2, k = 0; x < GW + 36; x += 18, k++) { gx.fillRect(x, gy + (k % 2 ? 9 : 0), 18, 9); }
     gx.fillStyle = "rgba(214,70,20,.12)"; for (let y = gy + 30; y < GH; y += 18) for (let x = -o2 + ((y - gy) / 18 % 2) * 18; x < GW + 36; x += 36) gx.fillRect(x, y, 18, 18);
-    for (const b of G.beans) { if (b.g) { const im = PICS[b.p]; gx.fillStyle = "rgba(255,255,255,.4)"; gx.beginPath(); gx.arc(b.x, b.y, 22, 0, 7); gx.fill(); if (im.complete && im.naturalWidth) gx.drawImage(im, b.x - 20, b.y - 24, 40, 48); } else drawBean(b.x, b.y, 10); }
+    for (const b of G.beans) { if (b.g) { const im = PICS[b.p]; gx.fillStyle = "rgba(255,255,255,.4)"; gx.beginPath(); gx.arc(b.x, b.y, 22, 0, 7); gx.fill(); if (im.ready) gx.drawImage(im, b.x - 20, b.y - 24, 40, 48); } else drawBean(b.x, b.y, 10); }
     for (const o of G.obs) { for (let j = 0; j < o.n; j++) drawChili(o.x + j * 24 - (o.n - 1) * 12, gy - (o.t ? 0 : 0), o.t ? 1.9 : 1.25); if (o.t) drawChili(o.x, gy - 50, 1.3); }
     const cx = cupX(), near = G.obs.find(o => Math.abs(o.x - cx) < 40);
     runCup(cx, gy - (near ? 70 * (1 - Math.abs(near.x - cx) / 40) : 0));
@@ -1514,7 +1535,9 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     for (const f of G.fx) { gx.globalAlpha = Math.max(0, f.l); gx.fillStyle = f.c; gx.font = `900 ${f.s}px Figtree, sans-serif`; gx.textAlign = "center"; gx.fillText(f.t, f.x, f.y); }
     gx.globalAlpha = 1; gx.restore();
   };
+  let hudKey = "";
   const gHud = () => {
+    const hk = `${Math.ceil(G.gap)}|${G.lives}|${Math.round((1 - G.gap / START_GAP) * 200)}`; if (hk === hudKey) return; hudKey = hk; // touch the page only when a number changes
     $("gScore").textContent = Math.max(0, Math.ceil(G.gap)); $("gTime").textContent = "♥".repeat(G.lives) + "♡".repeat(LIVES - G.lives);
     $("gBar").style.width = `${Math.min(100, (1 - G.gap / START_GAP) * 100)}%`;
   };
@@ -1576,8 +1599,8 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const gReset = () => Object.assign(G, { gap: START_GAP, lives: LIVES, el: 0, y: 0, vy: 0, jumps: 0, obs: [], beans: [], fx: [], next: 500, nextB: 200, inv: 0, shake: 0, scroll: 0, sp: 300 });
   // one try per phone per day until you win (the 3 lives are the chances). Saved on the phone, so closing the app doesn't reset it.
   const gLockPanel = (lost) => gPanel(`<div style="width:110px;margin:-6px auto 6px">${MASCOT}</div><h2>${lost ? `Alamak, tak dapat!` : "Musang penat hari ni"}</h2>${lost ? `<p>Cawan tinggal ${Math.ceil(G.gap)} m lagi. Anda dah kejar ${pct()}% jalan.</p>` : ""}<p>Peluang hari ni dah habis. Musang nak rehat dulu, <b>cuba lagi esok</b>! Atau ajak kawan main kat telefon dia.</p>${S.bestRun ? `<p class="hs">Paling dekat anda: ${S.bestRun}%</p>` : ""}<button class="big" type="button" data-g="exit">Kembali order</button>`);
-  const gOpen = () => { $("game").hidden = false; document.body.style.overflow = "hidden"; gSize(); gReset(); gHud(); gDraw(); gLocked() ? gLockPanel(false) : gIntro(); };
-  const gClose = () => { G.on = false; $("game").hidden = true; document.body.style.overflow = ""; refresh(); };
+  const gOpen = () => { hudKey = ""; document.documentElement.classList.add("ingame"); $("game").hidden = false; document.body.style.overflow = "hidden"; gSize(); gReset(); gHud(); gDraw(); gLocked() ? gLockPanel(false) : gIntro(); };
+  const gClose = () => { G.on = false; document.documentElement.classList.remove("ingame"); $("game").hidden = true; document.body.style.overflow = ""; refresh(); };
   const gStart = () => { if (gLocked()) return gLockPanel(false); if (!S.reward) { S.gameDay = today(); save(); } $("gPanel").hidden = true; gReset(); G.on = true; G.last = performance.now(); gHud(); requestAnimationFrame(gLoop); };
   const newCode = () => { const A = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; let c = ""; for (let k = 0; k < 4; k++) c += A[Math.floor(Math.random() * A.length)]; return "MUSANG-" + c; };
   const gEnd = (won) => {
