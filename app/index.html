@@ -747,7 +747,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const count = () => sumOf(S.cart);
   const freeOf = (n) => Math.floor(n / 4);
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
-  const gLocked = () => !S.reward && S.gameDay === today();
+  const gLocked = () => S.gameDay === today() && S.wonDay !== today(); // one try a day for every phone (owner 17 Dis): pressing Start uses it, closing mid-game counts; only a win today allows replays
   const newId = () => "AMB-" + String(Date.now() % 100000).padStart(5, "0");
 
   let tt;
@@ -1601,18 +1601,18 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const gLockPanel = (lost) => gPanel(`<div style="width:110px;margin:-6px auto 6px">${MASCOT}</div><h2>${lost ? `Alamak, tak dapat!` : "Musang penat hari ni"}</h2>${lost ? `<p>Cawan tinggal ${Math.ceil(G.gap)} m lagi. Anda dah kejar ${pct()}% jalan.</p>` : ""}<p>Peluang hari ni dah habis. Musang nak rehat dulu, <b>cuba lagi esok</b>! Atau ajak kawan main kat telefon dia.</p>${S.bestRun ? `<p class="hs">Paling dekat anda: ${S.bestRun}%</p>` : ""}<button class="big" type="button" data-g="exit">Kembali order</button>`);
   const gOpen = () => { hudKey = ""; document.documentElement.classList.add("ingame"); $("game").hidden = false; document.body.style.overflow = "hidden"; gSize(); gReset(); gHud(); gDraw(); gLocked() ? gLockPanel(false) : gIntro(); };
   const gClose = () => { G.on = false; document.documentElement.classList.remove("ingame"); $("game").hidden = true; document.body.style.overflow = ""; refresh(); };
-  const gStart = () => { if (gLocked()) return gLockPanel(false); if (!S.reward) { S.gameDay = today(); save(); } $("gPanel").hidden = true; gReset(); G.on = true; G.last = performance.now(); gHud(); requestAnimationFrame(gLoop); };
+  const gStart = () => { if (gLocked()) return gLockPanel(false); S.gameDay = today(); save(); $("gPanel").hidden = true; gReset(); G.on = true; G.last = performance.now(); gHud(); requestAnimationFrame(gLoop); };
   const newCode = () => { const A = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; let c = ""; for (let k = 0; k < 4; k++) c += A[Math.floor(Math.random() * A.length)]; return "MUSANG-" + c; };
   const gEnd = (won) => {
     G.on = false; const p = pct(), best = p > (S.bestRun || 0); if (best) S.bestRun = p;
     if (won) {
-      confetti(); sfx.yay();
+      confetti(); sfx.yay(); S.wonDay = today();
       if (!S.reward) { S.reward = { code: newCode(), ts: Date.now(), used: false }; S.useCode = true; S.cute = false; save();
         gPanel(`<h2>Dapat pun!</h2><p>Musang berjaya tangkap cawan Amber. Ni kod diskaun 10% anda (sekali guna, satu telefon satu kod):</p><div class="won">${S.reward.code}</div><button class="big" type="button" data-g="use">Guna dalam bakul</button><button class="big ghost" type="button" data-g="start" style="margin-top:10px">Main lagi</button>`);
       } else { save(); gPanel(`<h2>Dapat lagi!</h2><p>${S.reward.used ? "Kod diskaun dah pernah digunakan di telefon ni." : `Kod anda masih ada: <b>${S.reward.code}</b>`} Hebat, main untuk suka-suka!</p><button class="big" type="button" data-g="start">Main lagi</button><button class="big ghost" type="button" data-g="exit" style="margin-top:10px">Kembali order</button>`); }
     } else {
-      sfx.down(); save();
-      if (!S.reward) gLockPanel(true); else gPanel(`<h2>${p >= 70 ? "Sikit lagi!" : "Alamak, pedas!"}</h2><p>Cawan tinggal ${Math.ceil(G.gap)} m lagi. Kod anda masih selamat, main untuk suka-suka.</p><button class="big" type="button" data-g="start">Kejar lagi</button><button class="big ghost" type="button" data-g="exit" style="margin-top:10px">Kembali order</button>`);
+      sfx.down(); S.wonDay = ""; save();
+      gLockPanel(true);
     }
   };
   $("gCard").addEventListener("click", (e) => { const b = e.target.closest("[data-g]"); if (!b) return; const a = b.dataset.g; if (a === "start") gStart(); if (a === "exit") gClose(); if (a === "use") { S.useCode = true; save(); gClose(); go(count() ? "bakul" : "menu"); toast(count() ? "Kod diskaun dimasukkan dalam order" : "Kod disimpan. Pilih air dulu ya!"); } });
