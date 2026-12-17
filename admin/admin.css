@@ -351,6 +351,9 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
   .phone{position:relative;top:0}
   .srow{grid-template-columns:minmax(180px,1.4fr) minmax(160px,1.6fr) 100px auto}
   .srow>.stc{display:none}
+  .seg.brs{display:none}
+  .brsel{display:block;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-weight:700;font-size:13px;flex:none}
+  .hero{grid-template-columns:1fr}.hero .acts{justify-content:flex-start}
 }
 @media (max-width:900px){
   .app{grid-template-columns:1fr}
