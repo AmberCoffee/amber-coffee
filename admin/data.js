@@ -9,38 +9,113 @@
     { id: "pa", name: "Puncak Alam", full: "UiTM Kampus Puncak Alam", color: "#7F9A1F", base: 145 }
   ];
 
-  // Ingredients, from stok/resepi-dan-stok-amber.xlsx (draft: owner still to confirm levels).
-  // [code, name BM, name EN, pack BM, pack EN, unit word BM, alert level (packs), full level (packs), group]
+  // STOCK MASTER (owner's sheet, UiTM Tapah, 17 Dec 2026): same item list for every branch.
+  // [code, name, category, pack as written in the sheet, min (packs), max (packs), cost per pack RM, Tapah stock 17 Dec,
+  //  recipe units in one pack, recipe unit]  -> min = alert level, max = full level ("isi sampai")
+  const CATS = [ // key, label, tone (icon colour), general expense?
+    ["cp", "Coffee & Powder", "kopi"], ["pk", "Packaging", "pek"], ["ds", "Dairy & Sweetener", "susu"], ["rtd", "Ready to Drink", "susu"],
+    ["sc", "Sauce", "sirap"], ["sy", "Syrup", "sirap"], ["fd", "Fruit Mix - Davinci", "serbuk"], ["fm", "Fruit Mix - Monin", "serbuk"],
+    ["hs", "Hygiene & Safety", "pek", 1], ["kb", "Kebersihan", "pek", 1], ["pa", "Packaging (am)", "pek", 1], ["ps", "POS & Stationary", "pek", 1]
+  ];
   const ITEMS = [
-    ["BJ-KOPI", "Biji kopi espresso", "Espresso beans", "Beg 1 kg", "1 kg bag", "beg", 2, 6, "kopi"],
-    ["SUSU-SEGAR", "Susu segar", "Fresh milk", "Kotak 1 L", "1 L carton", "kotak", 12, 36, "susu"],
-    ["SUSU-PEKAT", "Susu pekat manis", "Sweetened condensed milk", "Tin 500 g", "500 g tin", "tin", 3, 8, "susu"],
-    ["MADU", "Madu", "Honey", "Botol 1 kg", "1 kg bottle", "botol", 1, 3, "sirap"],
-    ["SY-CARAMEL", "Sirap caramel", "Caramel syrup", "Botol 750 ml", "750 ml bottle", "botol", 1, 3, "sirap"],
-    ["SY-HAZELNUT", "Sirap hazelnut", "Hazelnut syrup", "Botol 750 ml", "750 ml bottle", "botol", 1, 3, "sirap"],
-    ["SY-VANILLA", "Sirap vanilla", "Vanilla syrup", "Botol 750 ml", "750 ml bottle", "botol", 1, 3, "sirap"],
-    ["SOS-SCARAMEL", "Sos salted caramel", "Salted caramel sauce", "Botol 1 L", "1 L bottle", "botol", 1, 2, "sirap"],
-    ["SY-CHERRY", "Sirap cherry", "Cherry syrup", "Botol 750 ml", "750 ml bottle", "botol", 1, 2, "sirap"],
-    ["SERBUK-COKLAT", "Serbuk coklat premium", "Premium cocoa powder", "Pek 1 kg", "1 kg pack", "pek", 2, 6, "serbuk"],
-    ["SERBUK-COKLAT-AU", "Serbuk coklat Australia", "Australian cocoa powder", "Pek 1 kg", "1 kg pack", "pek", 1, 4, "serbuk"],
-    ["MATCHA", "Serbuk matcha", "Matcha powder", "Pek 100 g", "100 g pack", "pek", 3, 8, "serbuk"],
-    ["PURI-STRAWBERI", "Puri strawberi", "Strawberry purée", "Botol 1 kg", "1 kg bottle", "botol", 1, 3, "sirap"],
-    ["BASE-FRAPPE", "Serbuk asas frappe", "Frappe base powder", "Pek 1 kg", "1 kg pack", "pek", 1, 3, "serbuk"],
-    ["KRIM-PUTAR", "Krim putar", "Whipped cream", "Kotak 1 kg", "1 kg box", "kotak", 1, 3, "susu"],
-    ["AIR-SODA", "Air soda", "Soda water", "Botol 1.5 L", "1.5 L bottle", "botol", 4, 12, "sirap"],
-    ["SY-YUZU", "Sirap yuzu", "Yuzu syrup", "Botol 750 ml", "750 ml bottle", "botol", 1, 2, "sirap"],
-    ["SY-MANGO", "Sirap mangga", "Mango syrup", "Botol 750 ml", "750 ml bottle", "botol", 1, 2, "sirap"],
-    ["SY-PEACH", "Sirap pic", "Peach syrup", "Botol 750 ml", "750 ml bottle", "botol", 1, 2, "sirap"],
-    ["SY-STRAWBERI", "Sirap strawberi", "Strawberry syrup", "Botol 750 ml", "750 ml bottle", "botol", 1, 2, "sirap"],
-    ["SY-LAICI", "Sirap laici", "Lychee syrup", "Botol 750 ml", "750 ml bottle", "botol", 1, 2, "sirap"],
-    ["SY-KIWI", "Sirap kiwi", "Kiwi syrup", "Botol 750 ml", "750 ml bottle", "botol", 1, 2, "sirap"],
-    ["CAWAN-16", "Cawan plastik 16 oz", "16 oz plastic cups", "Pek 50", "Pack of 50", "pek", 4, 12, "pek"],
-    ["PENUTUP-RATA", "Penutup rata", "Flat lids", "Pek 50", "Pack of 50", "pek", 3, 8, "pek"],
-    ["PENUTUP-KUBAH", "Penutup kubah", "Dome lids", "Pek 50", "Pack of 50", "pek", 2, 5, "pek"],
-    ["STRAW", "Straw", "Straws", "Pek 100", "Pack of 100", "pek", 2, 6, "pek"]
-  ].map(([code, name, en, pack, packEn, unit, alert, full, group]) => ({ code, name, en, pack, packEn, unit, alert, full, group }));
+    ["BEAN", "Coffee Bean, Butter Creamy", "cp", "1 kg", 5, 20, 60.5, 6, 1000, "g"],
+    ["MATCHA-Y", "Matcha Yamama", "cp", "500 g", 2, 4, 148, 3, 500, "g"],
+    ["CHOC-B", "Chocolate Belagio Powder", "cp", "1 kg", 7, 15, 39.95, 8, 1000, "g"],
+    ["CHOC-C", "Chocolate Creme Powder", "cp", "1 kg", 5, 15, 39.95, 6, 1000, "g"],
+    ["MATCHA-P", "Matcha Powder", "cp", "1 kg", 5, 10, 41.65, 6, 1000, "g"],
+    ["CUP-PP", "Paper Cup Printing", "pk", "1000 pcs", 0, 1, 330, 0.5, 1000, "pcs"],
+    ["CUP-PL", "Plastic Cup Printing", "pk", "1000 pcs", 1, 3, 330, 2, 1000, "pcs"],
+    ["STRAW", "Straw", "pk", "100 pcs", 5, 15, 10, 6, 100, "pcs"],
+    ["LID-F", "Penutup Lid", "pk", "50 pcs", 10, 30, 0, 11, 50, "pcs"],
+    ["LID-D", "Penutup Dome", "pk", "50 pcs", 10, 30, 0, 11, 50, "pcs"],
+    ["MILK", "Fresh Milk (1Lx12)", "ds", "1 ctn", 2, 10, 67.5, 3, 12000, "ml"],
+    ["CONDENSED", "Condensed Milk - Gold Coin", "ds", "1 tin", 3, 10, 3.1, 4, 390, "ml"],
+    ["HONEY", "Honey CED", "ds", "500 ml", 5, 10, 12.9, 6, 500, "ml"],
+    ["SUGAR", "Tian Sugar", "ds", "3 L", 1, 3, 28.5, 2, 3000, "ml"],
+    ["FN-SPARK", "F&N Sparkling (325ml x24)", "rtd", "1 ctn", 3, 6, 35, 4, 7800, "ml"],
+    ["SPRITZER", "Mineral Spritzer (1Lx12)", "rtd", "1 ctn", 2, 3, 29.8, 3, 12000, "ml"],
+    ["SAUCE-SC", "Salted Caramel Drizzle", "sc", "2 L", 1, 2, 64.8, 2, 2000, "ml"],
+    ["SAUCE-CH", "Chocolate Sauce Cather", "sc", "2 L", 1, 3, 63, 2, 2000, "ml"],
+    ["SY-VANILLA", "Vanilla", "sy", "750 ml", 4, 8, 36, 5, 750, "ml"],
+    ["SY-CARAMEL", "Caramel", "sy", "750 ml", 3, 6, 36, 4, 750, "ml"],
+    ["SY-HAZELNUT", "Hazelnut", "sy", "750 ml", 3, 6, 36, 4, 750, "ml"],
+    ["SY-APPLE", "Green Apple", "sy", "750 ml", 3, 6, 36, 4, 750, "ml"],
+    ["SY-LYCHEE", "Lychee", "sy", "750 ml", 3, 6, 36, 4, 750, "ml"],
+    ["SY-MENTA", "Menta Cobana", "sy", "750 ml", 2, 4, 36, 3, 750, "ml"],
+    ["FD-STRAW", "Strawberry", "fd", "1 L", 12, 18, 51.8, 13, 1000, "ml"],
+    ["FD-MANGO", "Mango", "fd", "1 L", 6, 12, 51.8, 7, 1000, "ml"],
+    ["FD-BERRY", "Mixed Berry", "fd", "1 L", 1, 3, 51.8, 2, 1000, "ml"],
+    ["FM-KIWI", "Kiwi", "fm", "1 L", 2, 4, 57, 3, 1000, "ml"],
+    ["FM-YUZU", "Yuzu", "fm", "1 L", 2, 4, 71, 3, 1000, "ml"],
+    ["FM-PEACH", "Peach", "fm", "1 L", 2, 4, 57, 3, 1000, "ml"],
+    ["AM-MASK", "Face Mask - 50 pcs", "hs", "1 kotak", 2, 5, 9.3, 3],
+    ["AM-GLOVE", "Sarung Tangan - 100pcs", "hs", "1 kotak", 2, 5, 13.8, 3],
+    ["AM-SPONGE", "Sponge Pencuci", "kb", "1", 1, 2, 2, 2],
+    ["AM-SANI", "Hand Sanitizer", "kb", "1 botol", 2, 4, 0, 3],
+    ["AM-DISH", "Sabun basuh Pinggan Cecair - 800ml", "kb", "1 botol", 2, 4, 6.1, 3],
+    ["AM-HAND", "Sabun basuh Tangan - 500ml", "kb", "1 botol", 2, 4, 4.2, 3],
+    ["AM-BAGL", "Plastik Sampah Besar", "kb", "1 pack", 3, 6, 5.8, 4],
+    ["AM-BAGB", "Plastik Sampah Bean", "kb", "1 pack", 3, 6, 2.2, 4],
+    ["AM-SPRAYT", "Spray Meja", "kb", "2 botol", 2, 4, 14.9, 3],
+    ["AM-SPRAYS", "Spray Serai", "kb", "1 botol", 2, 3, 9.9, 3],
+    ["AM-FLOOR", "Sabun Lantai 3L", "kb", "1 botol", 2, 3, 18, 3],
+    ["AM-TISC", "Tissue customer premier", "kb", "4 kotak", 3, 6, 6.1, 4],
+    ["AM-TISS", "Tissue staff royal gold 500s", "kb", "1", 3, 6, 9.9, 4],
+    ["AM-CARRY", "Plastic Carrier", "pa", "160pcs", 6, 10, 3.9, 7],
+    ["AM-PDEL", "Paper Delivery", "pa", "500pcs", 2, 5, 8.1, 3],
+    ["AM-MARK", "Marker Pen Permanent", "ps", "1", 3, 5, 0, 4],
+    ["AM-TAPE", "Transparent Tape", "ps", "1", 1, 2, 0, 2],
+    ["AM-RUBBER", "Rubber Band", "ps", "1 set", 1, 2, 0, 2]
+  ].map(([code, name, cat, pack, min, max, cost, tp, size, ru]) => {
+    const c = CATS.find(x => x[0] === cat);
+    const unit = /ctn|kotak/.test(pack) ? "kotak" : /tin/.test(pack) ? "tin" : /ml|L$|botol/.test(pack) ? "botol" : /set/.test(pack) ? "set" : pack === "1" ? "unit" : "pek";
+    return { code, name, en: name, cat, group: cat, tone: c[2], am: !!c[3], pack, packEn: pack, unit, alert: min, full: max, cost, tp, size: size || 0, ru: ru || "" };
+  });
+  const GROUPS = Object.fromEntries(CATS.map(c => [c[0], c[1]]));
+  const CATINFO = Object.fromEntries(CATS.map(c => [c[0], { label: c[1], tone: c[2], am: !!c[3] }]));
 
-  const GROUPS = { kopi: "Kopi", susu: "Susu & krim", sirap: "Sirap & sos", serbuk: "Serbuk", pek: "Cawan & pembungkus" };
+  // RECIPES: ANGGARAN (estimates) for a 16 oz cup until the owner sends the drink SOPs. Editable in Admin (Resepi).
+  // drink -> [[item code, quantity in recipe units (g / ml / pcs)]]
+  const CUP = [["CUP-PL", 1], ["LID-F", 1], ["STRAW", 1]], CUPD = [["CUP-PL", 1], ["LID-D", 1], ["STRAW", 1]];
+  const RECIPES = {
+    "Signature Amber Latte": [["BEAN", 18], ["MILK", 200], ["HONEY", 15], ...CUP],
+    "Caramel Latte": [["BEAN", 18], ["MILK", 200], ["SY-CARAMEL", 20], ...CUP],
+    "Hazelnut Latte": [["BEAN", 18], ["MILK", 200], ["SY-HAZELNUT", 20], ...CUP],
+    "Vanilla Latte": [["BEAN", 18], ["MILK", 200], ["SY-VANILLA", 20], ...CUP],
+    "Mocha": [["BEAN", 18], ["CHOC-B", 20], ["MILK", 180], ...CUP],
+    "Salted Caramel Macchiato": [["BEAN", 18], ["MILK", 200], ["SAUCE-SC", 20], ...CUP],
+    "Spanish Latte": [["BEAN", 18], ["MILK", 170], ["CONDENSED", 30], ...CUP],
+    "Cappuccino": [["BEAN", 18], ["MILK", 180], ...CUP],
+    "Cafe Latte": [["BEAN", 18], ["MILK", 200], ...CUP],
+    "Americano": [["BEAN", 18], ["SPRITZER", 200], ...CUP],
+    "Honey Matcha Latte": [["MATCHA-Y", 4], ["MILK", 200], ["HONEY", 15], ...CUP],
+    "Matcha Latte": [["MATCHA-P", 20], ["MILK", 200], ...CUP],
+    "Strawberry Matcha Latte": [["MATCHA-P", 20], ["MILK", 180], ["FD-STRAW", 30], ...CUP],
+    "Signature Chocolate": [["CHOC-B", 30], ["MILK", 200], ...CUP],
+    "Australian Chocolate": [["CHOC-C", 30], ["MILK", 200], ...CUP],
+    "Hazelnut Chocolate": [["CHOC-B", 30], ["MILK", 180], ["SY-HAZELNUT", 20], ...CUP],
+    "Caramel Chocolate": [["CHOC-B", 30], ["MILK", 180], ["SY-CARAMEL", 20], ...CUP],
+    "Vanilla Chocolate": [["CHOC-B", 30], ["MILK", 180], ["SY-VANILLA", 20], ...CUP],
+    "Blackforest Chocolate": [["CHOC-B", 30], ["MILK", 180], ["FD-BERRY", 25], ...CUP],
+    "Strawberry Chocolate": [["CHOC-B", 30], ["MILK", 180], ["FD-STRAW", 30], ...CUP],
+    "Mocha Frappe": [["BEAN", 18], ["CHOC-B", 25], ["MILK", 150], ["SAUCE-CH", 10], ...CUPD],
+    "Matcha Frappe": [["MATCHA-P", 25], ["MILK", 150], ["SUGAR", 15], ...CUPD],
+    "Hazelnut Choc Frappe": [["CHOC-B", 25], ["SY-HAZELNUT", 20], ["MILK", 150], ["SAUCE-CH", 10], ...CUPD],
+    "Strawberry Chocolate Frappe": [["CHOC-B", 25], ["FD-STRAW", 30], ["MILK", 150], ["SAUCE-CH", 10], ...CUPD],
+    "Double Chocolate Frappe": [["CHOC-B", 25], ["CHOC-C", 15], ["MILK", 150], ["SAUCE-CH", 15], ...CUPD],
+    "Strawberry Matcha Frappe": [["MATCHA-P", 25], ["FD-STRAW", 30], ["MILK", 150], ...CUPD],
+    "Sparkling Honey Yuzu": [["FM-YUZU", 30], ["HONEY", 10], ["FN-SPARK", 200], ...CUP],
+    "Sparkling Mango": [["FD-MANGO", 35], ["FN-SPARK", 200], ...CUP],
+    "Sparkling Peach": [["FM-PEACH", 35], ["FN-SPARK", 200], ...CUP],
+    "Sparkling Strawberry Lychee": [["FD-STRAW", 20], ["SY-LYCHEE", 15], ["FN-SPARK", 200], ...CUP],
+    "Sparkling Kiwi": [["FM-KIWI", 35], ["FN-SPARK", 200], ...CUP]
+  };
+  const RCAT = { Kopi: ["Signature Amber Latte", "Caramel Latte", "Hazelnut Latte", "Vanilla Latte", "Mocha", "Salted Caramel Macchiato", "Spanish Latte", "Cappuccino", "Cafe Latte", "Americano"],
+    Matcha: ["Honey Matcha Latte", "Matcha Latte", "Strawberry Matcha Latte"],
+    Coklat: ["Signature Chocolate", "Australian Chocolate", "Hazelnut Chocolate", "Caramel Chocolate", "Vanilla Chocolate", "Blackforest Chocolate", "Strawberry Chocolate"],
+    Frappe: ["Mocha Frappe", "Matcha Frappe", "Hazelnut Choc Frappe", "Strawberry Chocolate Frappe", "Double Chocolate Frappe", "Strawberry Matcha Frappe"],
+    Sparkling: ["Sparkling Honey Yuzu", "Sparkling Mango", "Sparkling Peach", "Sparkling Strawberry Lychee", "Sparkling Kiwi"] };
+  const RW = { "Signature Amber Latte": 15, "Spanish Latte": 11, "Honey Matcha Latte": 9, "Strawberry Chocolate Frappe": 7, "Caramel Latte": 4, "Hazelnut Latte": 3, "Vanilla Latte": 2, "Mocha": 6, "Salted Caramel Macchiato": 6, "Matcha Latte": 6, "Signature Chocolate": 6, "Australian Chocolate": 5, "Sparkling Strawberry Lychee": 4, "Cafe Latte": 4, "Americano": 4, "Strawberry Matcha Latte": 4, "Sparkling Mango": 3, "Mocha Frappe": 3 };
 
   // Drinks (same names, photos and prices as the app).
   const DRINKS = [
@@ -85,12 +160,13 @@
     return (h - HOURS.open) / (close - HOURS.open);
   };
 
-  // SAMPLE starting stock (packs) per branch: some items low on purpose so the alerts can be seen
+  // Starting stock (packs) per branch: Tapah is REAL (17 Dec sheet); others SAMPLE, some low on purpose: some items low on purpose so the alerts can be seen
   const sampleStock = () => {
     const out = {};
     BRANCHES.forEach(b => {
       const r = rng(hash("stock-" + b.id)); out[b.id] = {};
       ITEMS.forEach((it, i) => {
+        if (b.id === "tp") { out[b.id][it.code] = it.tp; return; } // REAL: Tapah stock master 17 Dec
         const roll = r();
         let q;
         if (roll < 0.07) q = 0;
@@ -100,6 +176,14 @@
       });
     });
     return out;
+  };
+
+  // SAMPLE cups sold per recipe drink in a period, split from daySales by popularity
+  const sampleSold = (b, fromMs, toMs) => {
+    const r = rng(hash("sold" + b.id + fromMs)); let cups = 0;
+    for (let t = fromMs; t < toMs; t += 864e5) cups += daySales(b, new Date(t + 8 * 3600e3), Math.min(1, (toMs - t) / 864e5)).cups;
+    const names = Object.keys(RECIPES), w = names.map(n => (RW[n] || 1.5) * (0.7 + r() * 0.6)), tw = w.reduce((a, x) => a + x, 0);
+    return Object.fromEntries(names.map((n, i) => [n, Math.round(cups * w[i] / tw)]));
   };
 
   const NAMES = ["Aina", "Haziq", "Farah", "Danish", "Syafiq", "Nurul", "Irfan", "Balqis", "Hakim", "Sofea", "Amirah", "Luqman"];
@@ -117,10 +201,13 @@
     return out;
   };
 
-  window.AMBER_DATA = { BRANCHES, ITEMS, GROUPS, DRINKS, HOURS, myNow, dayKey, daySales, openFrac, sampleStock, sampleAppOrders, rng, hash };
+  window.AMBER_DATA = { BRANCHES, ITEMS, GROUPS, CATINFO, RECIPES, RCAT, sampleSold, DRINKS, HOURS, myNow, dayKey, daySales, openFrac, sampleStock, sampleAppOrders, rng, hash };
 
-  // English names for the ingredient + pack words (used by the BM/EN switch)
+  // English names for item / category / unit words (used by the BM/EN switch)
   const T = window.AMBER_T = window.AMBER_T || {};
-  ITEMS.forEach(it => { T[it.name] = it.en; T[it.pack] = it.packEn; });
-  Object.assign(T, { beg: "bags", kotak: "cartons", tin: "tins", botol: "bottles", pek: "packs" });
+  Object.assign(T, { beg: "bags", kotak: "boxes", tin: "tins", botol: "bottles", pek: "packs", set: "sets", unit: "units",
+    "Kebersihan": "Cleaning", "Packaging (am)": "Packaging (general)", "Penutup Lid": "Flat lid", "Penutup Dome": "Dome lid",
+    "Sarung Tangan - 100pcs": "Gloves - 100 pcs", "Sponge Pencuci": "Cleaning sponge", "Sabun basuh Pinggan Cecair - 800ml": "Dish soap - 800 ml",
+    "Sabun basuh Tangan - 500ml": "Hand soap - 500 ml", "Plastik Sampah Besar": "Large trash bags", "Plastik Sampah Bean": "Small trash bags",
+    "Spray Meja": "Table spray", "Spray Serai": "Lemongrass spray", "Sabun Lantai 3L": "Floor soap 3 L", "1 kotak": "1 box", "4 kotak": "4 boxes", "2 botol": "2 bottles", "1 botol": "1 bottle" });
 })();

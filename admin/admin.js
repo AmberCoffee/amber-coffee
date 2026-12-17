@@ -35,6 +35,7 @@
     store: "M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6",
     phone: "M8 2.5h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2zM11 18.5h2",
     cal: "M4 6h16v15H4zM4 10h16M8 3v4M16 3v4",
+    book: "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7",
     send: "M21 3 10 14M21 3l-6.5 18-4.5-7-7-4.5z",
     hist: "M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5M3.5 3.5v5h5M12 7.5V12l3 2",
     table: "M3 5h18v14H3zM3 10h18M3 15h18M9 5v14",
@@ -73,11 +74,10 @@
     const now = Date.now(), stock = D.sampleStock();
     return {
       stock, wa: CFG.SUPPLIER_WA || "", who: "", draft: null, hist: [],
-      log: [ // SAMPLE history
-        { t: now - 50 * 60e3, b: "sa", code: "SUSU-SEGAR", kind: "in", q: 24, by: "Amaan", note: "" },
-        { t: now - 3.2 * 3600e3, b: "pa", code: "CAWAN-16", kind: "in", q: 6, by: "Amirul", note: "" },
-        { t: now - 5 * 3600e3, b: "tp", code: "SY-CARAMEL", kind: "set", q: 1, by: "Syazwan", note: "Kira hujung minggu" },
-        { t: now - 26 * 3600e3, b: "sa", code: "BJ-KOPI", kind: "in", q: 4, by: "Akmal", note: "" }
+      log: [ // SAMPLE history (Tapah entries are not added: Tapah is real)
+        { t: now - 50 * 60e3, b: "sa", code: "MILK", kind: "in", q: 4, by: "Amaan", note: "" },
+        { t: now - 3.2 * 3600e3, b: "pa", code: "CUP-PL", kind: "in", q: 1, by: "Amirul", note: "" },
+        { t: now - 26 * 3600e3, b: "sa", code: "BEAN", kind: "in", q: 4, by: "Akmal", note: "" }
       ]
     };
   };
@@ -101,6 +101,28 @@
     S.used ||= [{ code: "MUSANG-7KQ2", t: now - 2.5 * 3600e3, b: "sa", by: "Amaan" }, { code: "MUSANG-H4ZP", t: now - 27 * 3600e3, b: "pa", by: "Izzah" }];
   };
   seedExtras();
+  // stock v2 (17 Dec): real stock master. Tapah = real numbers, others sample. Old item codes are dropped.
+  const seedStock2 = () => {
+    const now = Date.now(), cur = D.sampleStock();
+    S.stock = cur; S.draft = null; S.cdraft = {}; S.sold = {};
+    S.log = (S.log || []).filter(l => ITEM[l.code] && l.b !== "tp");
+    if (!S.log.length) S.log = fresh().log;
+    S.rcp = JSON.parse(JSON.stringify(D.RECIPES)); S.rok = {};
+    const t0 = Date.UTC(2026, 11, 17, 7, 0); // 17 Dec 3:00pm MY: owner's stock master
+    S.counts = [{ id: "tp-0", b: "tp", t: Math.min(t0, now - 60e3), by: "Akmal", src: "Stock master", q: Object.fromEntries(D.ITEMS.map(it => [it.code, it.tp])) }];
+    // SAMPLE pair of counts for Shah Alam so the tally screen can be seen working
+    const tA = now - 7 * 864e5, tB = now - 30 * 60e3, sold = D.sampleSold(BR.sa, tA, tB), used = {};
+    Object.entries(sold).forEach(([d, n]) => (S.rcp[d] || []).forEach(([c, q]) => { const it = ITEM[c]; if (it.size) used[c] = (used[c] || 0) + n * q / it.size; }));
+    const recv = {}; S.log.filter(l => l.b === "sa" && l.kind === "in" && l.t > tA && l.t <= tB).forEach(l => recv[l.code] = (recv[l.code] || 0) + l.q);
+    const off = { MILK: -1.5, "CHOC-B": -1, "FD-STRAW": 1, STRAW: -2, "SY-CARAMEL": 1 };
+    const qA = {}, qB = {};
+    D.ITEMS.forEach(it => { const c = it.code; qB[c] = cur.sa[c];
+      const need = Math.floor((cur.sa[c] + (used[c] || 0) - (recv[c] || 0) - (off[c] || 0)) * 2 + 1) / 2 + (it.am ? 1 : 0);
+      qA[c] = Math.max(0, need); });
+    S.counts.push({ id: "sa-a", b: "sa", t: tA, by: "Nadia", q: qA }, { id: "sa-b", b: "sa", t: tB, by: "Amaan", q: qB });
+    S.stockV = 2;
+  };
+  if (S.stockV !== 2) seedStock2();
   const act = (bm, en, k = "") => { S.act.unshift({ t: Date.now(), who: S.who || "Akmal", bm, en, k }); S.act = S.act.slice(0, 500); };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
   save();
@@ -145,7 +167,7 @@
   // ---------- shell ----------
   const NAV = [
     ["Utama", [["dashboard", "Dashboard", "dash"]]],
-    ["Operasi", [["stok", "Stok bahan", "box"], ["order", "Order CoffeeHub", "truck"]]],
+    ["Operasi", [["stok", "Stok bahan", "box"], ["kira", "Kira stok", "count"], ["tally", "Semak tally", "check"], ["resepi", "Resepi & kos", "book"], ["order", "Order CoffeeHub", "truck"]]],
     ["Kandungan", [["menu", "Menu, harga & promo", "cup", "20 Dis"]]],
     ["Staf", [["syif", "Jadual syif", "cal"], ["mohon", "Permohonan", "file"], ["hadir", "Kehadiran", "clock"], ["gaji", "Jam & gaji", "cash"], ["pasukan", "Senarai staf", "users"], ["umum", "Pengumuman", "bell"]]],
     ["Pelanggan", [["promo", "Promo & kod", "tag"]]],
@@ -345,7 +367,7 @@
         <div class="srow hd"><span>Bahan</span><span class="mt">Paras stok</span><span>Ada sekarang</span><span class="stc">Status</span><span></span></div>
         ${list.length ? Object.keys(D.GROUPS).filter(g => groups[g]).map(g => `<div class="grp">${D.GROUPS[g]}</div>` + groups[g].map(it => {
           const qv = stock[it.code] ?? 0, s = st(qv, it), max = Math.max(it.full, qv) * 1.08;
-          return `<div class="srow"><div class="it"><span class="ini" data-g="${it.group}">${esc(it.code.split("-").map(w => w[0]).join("").slice(0, 2))}</span><div><b>${esc(it.name)}</b><small>${esc(it.pack)}</small></div></div>
+          return `<div class="srow"><div class="it"><span class="ini" data-g="${it.tone}">${esc(it.code.split("-").map(w => w[0]).join("").slice(0, 2))}</span><div><b>${esc(it.name)}</b><small>${esc(it.pack)}</small></div></div>
           <div class="mt"><div class="meter ${s}"><i style="width:${Math.min(100, qv / max * 100)}%"></i><span class="tick" style="left:${it.alert / max * 100}%" data-l="${esc(L("amaran", "alert"))} ${pk(it.alert)}"></span></div><div class="mlab"><span>0</span><span>Penuh ${pk(it.full)}</span></div></div>
           <div class="qty"><b class="num">${pk(qv)}</b><small>${it.unit}</small></div><div class="stc">${chipSt(s)}</div>
           <div class="racts"><button class="btn sec sm" data-recv="set" data-code="${it.code}" title="Kira stok">${ic("count")}<span class="sr">Kira stok</span></button><button class="btn sec sm" data-recv="in" data-code="${it.code}">${ic("plus")}Terima</button></div></div>`; }).join("")).join("") : `<div class="empty">Tiada bahan dijumpai</div>`}
@@ -543,6 +565,119 @@
   };
 
 
+  // =================== STOCK COUNT, RECIPES, TALLY ===================
+  const sBr = () => V.branch === "all" ? (V.sb || "tp") : V.branch;
+  const sPick = () => V.branch === "all" ? `<div class="seg" role="group" aria-label="Cawangan">${D.BRANCHES.map(b => `<button data-sb="${b.id}" aria-pressed="${sBr() === b.id}"><i class="dot" style="--c:${b.color}"></i>${b.name}${b.id === "tp" ? `<span class="realtag">Sebenar</span>` : ""}</button>`).join("")}</div>` : "";
+  const r2 = (n) => Math.round(n * 100) / 100;
+  const isReal = (b) => b === "tp";
+  const RCODES = () => new Set(Object.values(S.rcp).flatMap(r => r.map(x => x[0])));
+  const costCup = (d) => (S.rcp[d] || []).reduce((a, [c, q]) => { const it = ITEM[c]; return a + (it && it.size ? q / it.size * it.cost : 0); }, 0);
+  const DPRICE = { "Caramel Latte": 10.9, "Hazelnut Latte": 10.9, "Vanilla Latte": 10.9, "Hazelnut Chocolate": 8.9, "Caramel Chocolate": 8.9, "Vanilla Chocolate": 8.9, "Signature Amber Latte": 11.9, "Mocha": 11.9, "Salted Caramel Macchiato": 11.9, "Spanish Latte": 9.9, "Cappuccino": 8.9, "Cafe Latte": 8.9, "Americano": 5.9, "Honey Matcha Latte": 11.9, "Strawberry Matcha Latte": 11.9, "Matcha Latte": 9.9, "Blackforest Chocolate": 11.9, "Strawberry Chocolate": 11.9, "Signature Chocolate": 7.9, "Australian Chocolate": 6.9, "Strawberry Chocolate Frappe": 12.9, "Double Chocolate Frappe": 11.9, "Mocha Frappe": 11.9, "Matcha Frappe": 11.9, "Hazelnut Choc Frappe": 11.9, "Strawberry Matcha Frappe": 12.9, "Sparkling Honey Yuzu": 6.9, "Sparkling Mango": 6.9, "Sparkling Peach": 6.9, "Sparkling Strawberry Lychee": 6.9, "Sparkling Kiwi": 6.9 };
+  const countsOf = (b) => S.counts.filter(c => c.b === b).sort((x, y) => x.t - y.t);
+  const soldFor = (b, base, toT) => S.sold[b]?.[base.id] || (isReal(b) ? {} : D.sampleSold(BR[b], base.t, toT));
+  const soldIsSample = (b, base) => !S.sold[b]?.[base.id] && !isReal(b);
+  const tally = (b, base, nxt) => {
+    const toT = nxt ? nxt.t : Date.now(), sold = soldFor(b, base, toT), rc = RCODES();
+    const used = {}; Object.entries(sold).forEach(([d, n]) => (S.rcp[d] || []).forEach(([c, q]) => { const it = ITEM[c]; if (it?.size) used[c] = (used[c] || 0) + n * q / it.size; }));
+    const recv = {}; S.log.filter(l => l.b === b && l.kind === "in" && l.t > base.t && l.t <= toT).forEach(l => recv[l.code] = (recv[l.code] || 0) + l.q);
+    const rows = D.ITEMS.map(it => {
+      const c = it.code, b0 = base.q[c] ?? 0, rv = recv[c] || 0, us = used[c] || 0, raw = b0 + rv - us, exp = Math.max(0, Math.floor(raw * 2 + 1e-9) / 2), cnt = nxt ? nxt.q[c] : undefined, has = rc.has(c);
+      // expected is rounded with the staff rule (half = 0.5, below half = 0) so both sides count the same way
+      const v = cnt == null ? null : cnt - exp;
+      const s = cnt == null ? "wait" : !has ? "man" : Math.abs(v) <= 0.5 ? "ok" : v < 0 ? "less" : "more";
+      return { it, b0, rv, us, raw, exp, cnt, v, rmv: v == null ? 0 : v * it.cost, s, has };
+    });
+    return { rows, sold, cups: Object.values(sold).reduce((a, n) => a + (+n || 0), 0), toT };
+  };
+  const TS = { ok: ["Tally", "Tally", "check", "ok"], less: ["Kurang", "Short", "down", "crit"], more: ["Lebih", "Over", "up", "warn"], man: ["Tiada resepi", "No recipe", "minus", "mute"], wait: ["Belum dikira", "Not counted", "clock", "mute"] };
+  const chipT = (s) => `<span class="chip ${TS[s][3]}">${ic(TS[s][2])}${TS[s][0]}</span>`;
+  const sgn = (n) => (n > 0 ? "+" : n < 0 ? "−" : "") + pk(Math.abs(n));
+  const cDate = (c) => { const d = new Date(c.t + 8 * 3600e3); return `${dShort(d)}, ${hm(c.t)}`; };
+
+  // ----- Kira stok (staff count, blind). Owner's rule: full = 1, half = 0.5, below half = 0 -----
+  const kVal = (x) => x == null || x.n === "" || x.n == null ? null : (+x.n || 0) + (x.o === "f" ? 1 : x.o === "h" ? 0.5 : 0);
+  const vKira = () => {
+    const b = sBr(), dr = (S.cdraft[b] ||= {}), list = D.ITEMS.filter(it => V.kam !== false || !it.am);
+    const isDone = (it) => kVal(dr[it.code]) != null;
+    const done = list.filter(isDone).length, last = countsOf(b).slice(-1)[0];
+    const cats = Object.keys(D.GROUPS).filter(g => list.some(it => it.cat === g));
+    const staff = window.AMBER_HR ? window.AMBER_HR.H.staff.filter(s => s.br === b).map(s => s.name) : [];
+    return `<div class="view kira"><div class="toolbar" style="margin-top:4px"><div><h2>Kira stok ${BR[b].name}</h2><p class="sub">Kira barang yang ada di kedai sekarang.</p></div><div class="grow"></div>${sPick()}</div>
+      <div class="kbar card"><div class="kprog"><b class="num">${done}/${list.length}</b><span>item dikira</span><div class="rbar"><i style="width:${list.length ? done / list.length * 100 : 0}%"></i></div></div>
+        <div class="krule"><div><b>Cara kira</b><span>Kira yang belum buka dulu. Untuk yang dah buka, pilih:</span></div><ul><li><b>Penuh</b> = 1</li><li><b>Separuh</b> = 0.5</li><li><b>Bawah separuh</b> = 0</li></ul></div>
+        <label class="ck"><input type="checkbox" data-kam ${V.kam !== false ? "checked" : ""}>Termasuk barang am (kebersihan, POS)</label>
+        <div class="note">${ic("lock")}<span>Kiraan buta: staf tak nampak angka sistem, supaya kiraan jujur. ${last ? `Kiraan lepas: <b>${tn(cDate(last), cDate(last))}</b> oleh <span translate="no">${esc(last.by)}</span>.` : ""}</span></div></div>
+      ${cats.map(g => `<section class="card kcat"><div class="kh"><span class="ini" data-g="${D.CATINFO[g].tone}">${esc(D.GROUPS[g].split(/[^A-Za-z]+/).filter(w => /^[A-Z]/.test(w) || w.length > 2).map(w => w[0].toUpperCase()).join("").slice(0, 2))}</span><h3>${esc(D.GROUPS[g])}</h3><small>${list.filter(it => it.cat === g && isDone(it)).length}/${list.filter(it => it.cat === g).length}</small></div>
+        ${list.filter(it => it.cat === g).map(it => { const x = dr[it.code] || {}, v = kVal(x); return `<div class="krow${v != null ? " done" : ""}"><div class="kn"><b>${esc(it.name)}</b><small>${esc(it.pack)}${v != null ? ` · <b class="num">= ${pk(v)}</b> ${it.unit}` : ""}</small></div>
+          <div class="kctl"><div class="kstep"><button class="ibtn" data-kq="${it.code}" data-d="-1" aria-label="Tolak 1">${ic("minus")}</button><input inputmode="numeric" data-kin="${it.code}" value="${x.n ?? ""}" placeholder="?" aria-label="${esc(it.name)}: belum buka"><button class="ibtn" data-kq="${it.code}" data-d="1" aria-label="Tambah 1">${ic("plus")}</button><span class="kl">belum buka</span></div>
+          <div class="kopen" role="group" aria-label="Yang dah buka">${[["f", "Penuh"], ["h", "Separuh"], ["b", "Bawah separuh"]].map(([k, t]) => `<button data-ko="${it.code}" data-o="${k}" aria-pressed="${x.o === k}">${t}</button>`).join("")}</div></div></div>`; }).join("")}</section>`).join("")}
+      <div class="ksave card"><div class="fld"><label for="kby">Siapa yang kira?</label>${staff.length ? `<select id="kby">${staff.map(n => `<option ${n === V.kby ? "selected" : ""}>${esc(n)}</option>`).join("")}<option ${V.kby === "Akmal" ? "selected" : ""}>Akmal</option></select>` : `<input id="kby" value="${esc(S.who || "")}">`}</div>
+        <button class="btn pri big" data-ksave>${ic("check")}Simpan kiraan (${done}/${list.length})</button>
+        ${done < list.length ? `<p class="sub">${list.length - done} item belum dikira. Isi 0 kalau habis.</p>` : `<p class="sub">Lepas simpan, sistem terus banding dengan jangkaan ikut resepi.</p>`}</div>
+    </div>`;
+  };
+
+  // ----- Semak tally -----
+  const vTally = () => {
+    const b = sBr(), cs = countsOf(b);
+    if (!cs.length) return `<div class="view"><div class="toolbar"><div><h2>Semak stok ${BR[b].name}</h2></div><div class="grow"></div>${sPick()}</div><div class="card empty">Belum ada kiraan. <a href="#kira">Kira stok dulu</a>.</div></div>`;
+    let ti = V.tTo ?? cs.length - 1; if (ti >= cs.length) ti = cs.length - 1;
+    let fi = V.tFrom ?? (ti === cs.length - 1 && cs.length > 1 ? cs.length - 2 : ti); if (fi > ti) fi = ti;
+    const base = cs[fi], nxt = ti > fi ? cs[ti] : null, T = tally(b, base, nxt), sample = soldIsSample(b, base);
+    const R = T.rows.filter(r => !r.it.am), A = T.rows.filter(r => r.it.am), RR = R.filter(r => r.has);
+    const n = (s) => RR.filter(r => r.s === s).length, net = RR.filter(r => r.s === "less" || r.s === "more").reduce((a, r) => a + r.rmv, 0), lossRM = RR.filter(r => r.s === "less").reduce((a, r) => a + r.rmv, 0);
+    const row = (r) => `<tr class="t-${r.s}"><td><b>${esc(r.it.name)}</b><small>${esc(r.it.pack)}</small></td><td class="n">${pk(r.b0)}</td><td class="n">${r.rv ? "+" + pk(r.rv) : "–"}</td><td class="n">${r.has ? (r.us ? "−" + pk(r.us) : "0") : "–"}</td><td class="n strong">${pk(r.exp)}${r.has && Math.abs(r.raw - r.exp) > 0.04 ? `<small>(${pk(r.raw)})</small>` : ""}</td><td class="n strong">${r.cnt == null ? "–" : pk(r.cnt)}</td>
+      <td class="n ${r.s === "less" ? "neg" : r.s === "more" ? "pos" : ""}">${r.v == null ? "–" : r.has ? sgn(r.v) : `<span class="mute">${r.v <= 0 ? `guna ${pk(Math.abs(r.v))}` : `+${pk(r.v)}`}</span>`}</td><td class="n">${r.v == null || !r.has || r.s === "ok" ? "–" : (r.rmv < 0 ? "−" : "+") + rm(Math.abs(r.rmv), 2)}</td><td>${r.it.am && r.s === "man" ? "" : chipT(r.s)}</td></tr>`;
+    const head = `<thead><tr><th>Barang</th><th class="n">Kiraan asas</th><th class="n">+ Terima</th><th class="n">− Guna ikut resepi</th><th class="n">= Jangkaan sistem</th><th class="n">Kiraan staf</th><th class="n">Beza</th><th class="n">Nilai beza</th><th>Status</th></tr></thead>`;
+    const opt = (i, sel) => `<option value="${i}" ${i === sel ? "selected" : ""}>${esc(cDate(cs[i]))} · ${esc(cs[i].by)}</option>`;
+    return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>Semak stok ${BR[b].name}</h2><p class="sub">Banding stok ikut sistem (resepi × jualan) dengan kiraan staf.</p></div><div class="grow"></div>${sPick()}</div>
+      ${isReal(b) ? "" : `<div class="note" style="margin-bottom:14px">${ic("alert")}<span>Cawangan ini guna data contoh. Stok sebenar setakat ini hanya Tapah.</span></div>`}
+      <div class="flow card"><div class="fs"><span>1</span><b>Kiraan asas</b><small>${tn(cDate(base), cDate(base))}</small></div><i>+</i><div class="fs"><span>2</span><b>Stok diterima</b><small>Terima stok</small></div><i>−</i><div class="fs"><span>3</span><b>Guna ikut resepi</b><small><b class="num">${int(T.cups)}</b> air dijual</small></div><i>=</i><div class="fs hi"><span>4</span><b>Jangkaan sistem</b><small>automatik</small></div><i>vs</i><div class="fs hi2"><span>5</span><b>Kiraan staf</b><small>${nxt ? tn(cDate(nxt), cDate(nxt)) : "belum"}</small></div></div>
+      <div class="tsel card"><div class="fld"><label for="tF">Dari kiraan</label><select id="tF">${cs.map((c, i) => opt(i, fi)).join("")}</select></div><div class="fld"><label for="tT">Hingga kiraan</label><select id="tT">${cs.map((c, i) => opt(i, ti)).join("")}</select></div>
+        <div class="grow"></div><button class="btn sec" data-sold>${ic("cup")}Jualan tempoh ini${sample ? ` <span class="chip mute">contoh</span>` : ""}</button><a class="btn pri" href="#kira">${ic("count")}Kira stok baru</a></div>
+      ${nxt ? `<div class="kpis tk">
+        <div class="card kpi"><span class="kl">Tally</span><b class="num">${n("ok")}<small>/${RR.length}</small></b><small>bahan ikut resepi</small></div>
+        <div class="card kpi"><span class="kl">Kurang dari jangkaan</span><b class="num neg">${n("less")}</b><small>${lossRM ? rm(Math.abs(lossRM), 2) + " hilang / terlebih guna" : "tiada"}</small></div>
+        <div class="card kpi"><span class="kl">Lebih dari jangkaan</span><b class="num">${n("more")}</b><small>resepi mungkin terlebih</small></div>
+        <div class="card kpi"><span class="kl">Beza bersih</span><b class="num ${net < -0.005 ? "neg" : ""}">${net < 0 ? "−" : ""}${rm(Math.abs(net), 2)}</b><small>bahan yang tak tally, ikut kos/pek</small></div></div>`
+      : `<div class="note" style="margin:14px 0">${ic("clock")}<span>Ini jangkaan sistem sekarang sejak kiraan ${tn(cDate(base), cDate(base))}. Minta staf <a href="#kira">kira stok</a> dan sistem terus banding.</span></div>`}
+      <section class="card ttab"><div class="ch"><div><h3>Bahan (tolak ikut resepi)</h3><p>Jangkaan dibundar ikut cara kira staf (separuh = 0.5, bawah separuh = 0). Tally = beza 0.5 atau kurang.</p></div></div><div class="tw"><table>${head}<tbody>${Object.keys(D.GROUPS).filter(g => R.some(r => r.it.cat === g)).map(g => `<tr class="tg"><td colspan="9">${esc(D.GROUPS[g])}</td></tr>` + R.filter(r => r.it.cat === g).map(row).join("")).join("")}</tbody></table></div></section>
+      <section class="card ttab"><div class="ch"><div><h3>Barang am</h3><p>Tiada resepi, jadi sistem kira berapa diguna: asas + terima − kiraan</p></div></div><div class="tw"><table>${head}<tbody>${A.map(row).join("")}</tbody></table></div></section>
+      <div class="grid2"><section class="card"><div class="ch"><div><h3>Kalau tak tally, semak ini</h3></div></div><div class="cb" style="display:flex;flex-direction:column;gap:10px">
+        <div class="note">${ic("cup")}<span><b>Jualan betul?</b> Nombor jualan mesti sama dengan laporan POS untuk tempoh yang sama.</span></div>
+        <div class="note">${ic("book")}<span><b>Resepi betul?</b> Kalau banyak bahan "Lebih", resepi mungkin letak terlalu banyak. Ubah di <a href="#resepi">Resepi & kos</a>.</span></div>
+        <div class="note">${ic("plus")}<span><b>Stok masuk direkod?</b> Barang sampai tapi tak tekan Terima stok akan nampak "Lebih".</span></div>
+        <div class="note">${ic("trash")}<span><b>Air dibuang / tumpah?</b> Akan nampak "Kurang". Rekod sisa datang 22 Dis.</span></div></div></section>
+        <section class="card"><div class="ch"><div><h3>Sejarah kiraan</h3><p>${cs.length} kiraan</p></div></div><div class="cb"><div class="log">${[...cs].reverse().slice(0, 8).map(c => `<div class="lg"><span class="li set">${ic("count")}</span><div><b>${Object.keys(c.q).length} item</b> · <span translate="no">${esc(c.by)}</span><small>${tn(cDate(c), cDate(c))}${c.src ? ` · ${esc(c.src)}` : ""}</small></div></div>`).join("")}</div></div></section></div>
+    </div>`;
+  };
+  const openSold = () => {
+    const b = sBr(), cs = countsOf(b); let ti = V.tTo ?? cs.length - 1; if (ti >= cs.length) ti = cs.length - 1; let fi = V.tFrom ?? (ti === cs.length - 1 && cs.length > 1 ? cs.length - 2 : ti); if (fi > ti) fi = ti;
+    const base = cs[fi], toT = ti > fi ? cs[ti].t : Date.now(), sold = soldFor(b, base, toT);
+    $("#sheet").innerHTML = `<div class="sh"><h3>Air dijual: ${BR[b].name}</h3><button class="ibtn" data-close aria-label="Tutup">${ic("x")}</button></div>
+      <div class="sb"><p class="sub" style="margin-bottom:12px">Dari ${tn(cDate(base), cDate(base))} hingga ${ti > fi ? tn(cDate(cs[ti]), cDate(cs[ti])) : "sekarang"}. Salin dari laporan jualan POS (Odoo: Point of Sale → Laporan → Jualan ikut produk). Bila Odoo disambung, ini diisi sendiri.</p>
+      ${Object.entries(D.RCAT).map(([g, ds]) => `<h4 class="mini">${g}</h4>` + ds.map(d => `<div class="srow2"><span translate="no">${esc(d)}</span><input type="number" inputmode="numeric" min="0" data-sold-d="${esc(d)}" value="${sold[d] || ""}" placeholder="0"></div>`).join("")).join("")}</div>
+      <div class="sf"><button class="btn sec" data-soldclear>Kosongkan</button><button class="btn pri" data-soldsave="${base.id}">${ic("check")}Simpan jualan</button></div>`;
+    $("#scrim").classList.add("on"); $("#sheet").classList.add("on");
+  };
+
+  // ----- Resepi & kos -----
+  const curRd = () => S.rcp[V.rd] ? V.rd : Object.values(D.RCAT).flat()[0];
+  const vResepi = () => {
+    const names = Object.values(D.RCAT).flat(), sel = S.rcp[V.rd] ? V.rd : names[0], rc = S.rcp[sel] || [], ok = Object.keys(S.rok || {}).length;
+    const ingr = D.ITEMS.filter(it => it.size);
+    return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>Resepi & kos setiap cawan</h2><p class="sub">Sistem guna resepi ini untuk tolak stok bila air dijual.</p></div><div class="grow"></div><span class="chip warn">${ic("alert")}Anggaran · ${ok}/${names.length} disahkan</span></div>
+      <div class="note" style="margin-bottom:16px">${ic("book")}<span>Kuantiti ini anggaran standard cawan 16 oz. Hantar SOP air sebenar, atau ubah sendiri di sini dan tekan <b>Sahkan</b>. Penutup lid dan dome belum ada harga dalam stock master, jadi kosnya RM0.</span></div>
+      <div class="rgrid"><section class="card rlist">${Object.entries(D.RCAT).map(([g, ds]) => `<div class="grp">${g}</div>` + ds.map(d => { const c = costCup(d), p = DPRICE[d]; return `<button class="rd${d === sel ? " on" : ""}" data-rd="${esc(d)}"><span translate="no">${esc(d)}</span>${S.rok?.[d] ? `<i class="okdot" title="Disahkan">${ic("check")}</i>` : ""}<small><b class="num">${rm(c, 2)}</b>${p ? ` · ${Math.round((1 - c / p) * 100)}%` : ""}</small></button>`; }).join("")).join("")}</section>
+        <section class="card redit"><div class="ch"><div><h3 translate="no">${esc(sel)}</h3><p>Harga jual ${DPRICE[sel] ? rm(DPRICE[sel], 2) : "–"} · kos bahan <b class="num">${rm(costCup(sel), 2)}</b>${DPRICE[sel] ? ` · untung kasar <b class="num">${rm(DPRICE[sel] - costCup(sel), 2)}</b> (${Math.round((1 - costCup(sel) / DPRICE[sel]) * 100)}%)` : ""}</p></div><div class="grow"></div>
+          <button class="btn ${S.rok?.[sel] ? "sec" : "pri"} sm" data-rok="${esc(sel)}">${ic("check")}${S.rok?.[sel] ? "Disahkan" : "Sahkan"}</button></div>
+          <div class="cb"><div class="rtab"><div class="rh"><span>Bahan</span><span>Kuantiti</span><span>Kos</span><span></span></div>
+          ${rc.map(([c, q], i) => { const it = ITEM[c]; return `<div class="rr"><select data-rc="${i}" aria-label="Bahan">${ingr.map(x => `<option value="${x.code}" ${x.code === c ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
+            <label class="rq"><input type="number" inputmode="decimal" min="0" step="any" data-rq="${i}" value="${q}"><span>${it?.ru || ""}</span></label><span class="num">${rm(it?.size ? q / it.size * it.cost : 0, 3)}</span><button class="xbtn" data-rdel="${i}" aria-label="Buang">${ic("x")}</button></div>`; }).join("")}
+          </div><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn sec sm" data-radd>${ic("plus")}Tambah bahan</button><div class="grow"></div><button class="btn ghost sm" data-rreset="${esc(sel)}">${ic("count")}Guna anggaran asal</button></div>
+          <p class="sub" style="margin-top:14px">Kos = kuantiti ÷ isi satu pek × harga pek (dari stock master). Contoh: 18 g kopi = 18 ÷ 1000 × RM60.50 = RM1.09.</p></div></section></div></div>`;
+  };
+
   // =================== STAFF (HR) ===================
   const HR = window.AMBER_HR;
   const hrBr = () => V.branch === "all" ? (V.hb || "sa") : V.branch;
@@ -729,12 +864,12 @@
   const render = () => {
     shell();
     const m = $("#content");
-    const html = V.route === "dashboard" ? vDashboard() : V.route === "stok" ? vStock() : V.route === "order" ? vOrder() : V.route === "tetapan" ? vSettings() : V.route === "umum" ? vAnn() : V.route === "syif" ? vRoster() : V.route === "mohon" ? vReq() : V.route === "hadir" ? vAtt() : V.route === "gaji" ? vPay() : V.route === "pasukan" ? vTeam() : V.route === "promo" ? vPromo() : V.route === "ringkasan" ? vNight() : V.route === "log" ? vLog() : SOON[V.route] ? vSoon(V.route) : vDashboard();
+    const html = V.route === "dashboard" ? vDashboard() : V.route === "stok" ? vStock() : V.route === "order" ? vOrder() : V.route === "tetapan" ? vSettings() : V.route === "umum" ? vAnn() : V.route === "syif" ? vRoster() : V.route === "mohon" ? vReq() : V.route === "hadir" ? vAtt() : V.route === "gaji" ? vPay() : V.route === "pasukan" ? vTeam() : V.route === "kira" ? vKira() : V.route === "tally" ? vTally() : V.route === "resepi" ? vResepi() : V.route === "promo" ? vPromo() : V.route === "ringkasan" ? vNight() : V.route === "log" ? vLog() : SOON[V.route] ? vSoon(V.route) : vDashboard();
     m.innerHTML = html;
     const c = $("#chart"); if (c) lineChart(c, V.period === 30 ? 30 : 14);
     document.title = `${(TITLES[V.route] || TITLES.dashboard)[0]} · Amber Admin`;
   };
-  const route = () => { const r = (location.hash || "#dashboard").slice(1).split("?")[0]; V.route = TITLES[r] ? r : "dashboard"; if (location.hash.includes("low")) V.filter = "warn"; $("#app").classList.remove("drawer"); render(); window.scrollTo({ top: 0 }); };
+  const route = () => { const r = (location.hash || "#dashboard").slice(1).split("?")[0]; { const m = location.hash.match(/[?&]b=(sa|tp|pa)/); if (m) V.sb = m[1]; } V.route = TITLES[r] ? r : "dashboard"; if (location.hash.includes("low")) V.filter = "warn"; $("#app").classList.remove("drawer"); render(); window.scrollTo({ top: 0 }); };
 
   // ---------- events ----------
   document.addEventListener("click", (e) => {
@@ -783,6 +918,24 @@
     if (t.matches("[data-copynight]")) { navigator.clipboard?.writeText(nightText()).then(() => toast(L("Teks disalin", "Text copied"))).catch(() => {}); return; }
     if (t.matches("[data-lf]")) { V.lf = t.dataset.lf; render(); return; }
     if (t.matches("[data-hb]")) { V.hb = t.dataset.hb; render(); return; }
+    if (t.matches("[data-sb]")) { V.sb = t.dataset.sb; V.tFrom = V.tTo = undefined; render(); return; }
+    if (t.matches("[data-kq]")) { const d = (S.cdraft[sBr()] ||= {}), x = (d[t.dataset.kq] ||= { n: "", o: "" }); x.n = Math.max(0, (+x.n || 0) + +t.dataset.d); save(); render(); return; }
+    if (t.matches("[data-ko]")) { const d = (S.cdraft[sBr()] ||= {}), x = (d[t.dataset.ko] ||= { n: "", o: "" }); x.o = x.o === t.dataset.o ? "" : t.dataset.o; if (x.n === "") x.n = 0; save(); render(); return; }
+    if (t.matches("[data-ksave]")) { const b = sBr(), d = S.cdraft[b] || {}, list = D.ITEMS.filter(it => V.kam !== false || !it.am), miss = list.filter(it => kVal(d[it.code]) == null);
+      if (miss.length) { toast(L(`${miss.length} item belum dikira. Isi 0 kalau habis.`, `${miss.length} items not counted yet. Enter 0 if empty.`), "alert"); const el = $(`[data-kin="${miss[0].code}"]`); el?.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => el?.focus(), 400); return; }
+      const by = $("#kby")?.value || S.who || "Staf"; V.kby = by; const q = {}; list.forEach(it => { q[it.code] = kVal(d[it.code]); S.stock[b][it.code] = q[it.code]; });
+      S.counts.push({ id: b + "-" + Date.now(), b, t: Date.now(), by, q }); S.cdraft[b] = {};
+      act(`Kira stok penuh ${BR[b].name}: ${list.length} item`, `Full stock count ${BR[b].name}: ${list.length} items`, "stock"); save();
+      V.tTo = V.tFrom = undefined; location.hash = "#tally"; toast(L("Kiraan disimpan. Ini perbandingan dengan sistem.", "Count saved. Here is the comparison with the system.")); return; }
+    if (t.matches("[data-sold]")) { openSold(); return; }
+    if (t.matches("[data-soldclear]")) { $$("[data-sold-d]").forEach(i => i.value = ""); return; }
+    if (t.matches("[data-soldsave]")) { const b = sBr(), o = {}; $$("[data-sold-d]").forEach(i => { const n = Math.max(0, Math.round(+i.value || 0)); if (n) o[i.dataset.soldD] = n; }); (S.sold[b] ||= {})[t.dataset.soldsave] = o;
+      act(`Masukkan jualan ${BR[b].name}: ${Object.values(o).reduce((a, n) => a + n, 0)} air`, `Entered sales ${BR[b].name}: ${Object.values(o).reduce((a, n) => a + n, 0)} drinks`, "stock"); save(); closeSheet(); render(); toast(L("Jualan disimpan", "Sales saved")); return; }
+    if (t.matches("[data-rd]")) { V.rd = t.dataset.rd; render(); if (innerWidth < 900) $(".redit")?.scrollIntoView({ behavior: "smooth" }); return; }
+    if (t.matches("[data-rok]")) { const d = t.dataset.rok; S.rok ||= {}; if (S.rok[d]) delete S.rok[d]; else S.rok[d] = Date.now(); act(`${S.rok[d] ? "Sahkan" : "Batal sah"} resepi ${d}`, `${S.rok[d] ? "Confirmed" : "Unconfirmed"} recipe ${d}`, "stock"); save(); render(); return; }
+    if (t.matches("[data-radd]")) { const d = curRd(); S.rcp[d].push(["MILK", 0]); save(); render(); return; }
+    if (t.matches("[data-rdel]")) { const d = curRd(); S.rcp[d].splice(+t.dataset.rdel, 1); delete S.rok[d]; save(); render(); return; }
+    if (t.matches("[data-rreset]")) { const d = t.dataset.rreset; S.rcp[d] = JSON.parse(JSON.stringify(D.RECIPES[d])); delete S.rok[d]; act(`Reset resepi ${d}`, `Reset recipe ${d}`, "stock"); save(); render(); return; }
     if (t.matches("[data-wo]")) { V.wo = t.dataset.wo === "0" ? 0 : (V.wo || 0) + +t.dataset.wo; render(); return; }
     if (t.matches("[data-dd]")) { V.dd = t.dataset.dd === "0" ? 0 : (V.dd || 0) + +t.dataset.dd; render(); return; }
     if (t.matches("[data-mo]")) { V.mo = (V.mo || 0) + +t.dataset.mo; render(); return; }
@@ -813,6 +966,12 @@
     else if (t.id === "shb") { SH.b = t.value; if (SH.kind === "set") SH.q = S.stock[SH.b][SH.code] ?? 0; drawSheet(); }
     else if (t.id === "shi") { SH.code = t.value; if (SH.kind === "set") SH.q = S.stock[SH.b][SH.code] ?? 0; drawSheet(); }
     else if (t.matches("[data-rate]")) { const s = HR.H.staff.find(x => x.id === t.dataset.rate); s.rate = Math.max(0, +t.value || 0); HR.save(); act(`Tukar kadar ${s.name}: RM${s.rate}/jam`, `Changed ${s.name}'s rate: RM${s.rate}/h`, "staf"); save(); render(); }
+    else if (t.matches("[data-kin]")) { const d = (S.cdraft[sBr()] ||= {}), x = (d[t.dataset.kin] ||= { n: "", o: "" }); const v = t.value.trim().replace(",", "."); x.n = v === "" ? "" : Math.max(0, Math.floor(+v || 0)); save(); render(); }
+    else if (t.matches("[data-kam]")) { V.kam = t.checked; render(); }
+    else if (t.id === "tF") { V.tFrom = +t.value; if ((V.tTo ?? 1e9) < V.tFrom) V.tTo = V.tFrom; render(); }
+    else if (t.id === "tT") { V.tTo = +t.value; if ((V.tFrom ?? 0) > V.tTo) V.tFrom = Math.max(0, V.tTo - 1); render(); }
+    else if (t.matches("[data-rc]")) { const d = curRd(); S.rcp[d][+t.dataset.rc][0] = t.value; delete S.rok[d]; save(); render(); }
+    else if (t.matches("[data-rq]")) { const d = curRd(); S.rcp[d][+t.dataset.rq][1] = Math.max(0, +t.value || 0); delete S.rok[d]; save(); render(); }
     else if (t.matches("[data-qty]")) { draft()[t.dataset.b][t.dataset.c] = Math.max(0, +t.value || 0); save(); render(); }
     else if (t.matches("[data-add]") && t.value) { const it = ITEM[t.value], have = S.stock[t.dataset.add][t.value] ?? 0; draft()[t.dataset.add][t.value] = Math.max(1, Math.ceil(it.full - have)); save(); render(); }
   });

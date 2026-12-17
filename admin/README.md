@@ -24,3 +24,10 @@ Kod cawangan: `sa` Shah Alam (Kolej Delima 3), `tp` Tapah, `pa` Puncak Alam.
 - `staf.html` + `staf.js` + `staf.css`: portal staf untuk telefon (syif saya, check-in QR, jadual kelas, minggu exam, minta tukar syif, cuti/MC/tuntutan).
 - Check-in: QR di admin (Kehadiran) buka `staf.html?ci=<cawangan>&k=<kod hari ini>`. Kod tukar setiap hari. Worker nanti perlu sahkan kod dan masa di server.
 - `vendor/qrcode.js`: qrcode-generator 1.4.4 (MIT, Kazuhiko Arase).
+
+## Stok sebenar, kiraan & tally (17 Dis)
+- `data.js` ITEMS = stock master Amber (sheet UiTM Tapah 17 Dis): 30 bahan + 18 barang am, min = paras amaran, max = paras penuh, kos/pek, isi satu pek (g/ml/pcs) untuk resepi. Tapah guna stok sebenar; Shah Alam & Puncak Alam masih contoh.
+- `RECIPES` = ANGGARAN untuk 31 air (16 oz). Boleh ubah dalam Admin (#resepi), simpan dalam peranti (S.rcp). Bila disahkan, guna untuk Kit BoM Odoo.
+- #kira: kiraan buta staf. Cara kira owner: penuh = 1, separuh = 0.5, bawah separuh = 0.
+- #tally: kiraan asas + terima − (jualan × resepi) = jangkaan (dibundar ke bawah ikut 0.5), banding dengan kiraan staf. Tally = beza ≤ 0.5.
+- Jualan untuk tempoh: masukkan dari laporan POS sehingga worker beri `/admin/sold?br=&from=&to=` → { "Nama air": cawan }.

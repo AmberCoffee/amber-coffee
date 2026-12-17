@@ -89,3 +89,4 @@ body.ps{background:var(--paper);padding-bottom:110px}
 .fld label.up{display:flex;margin:0;font:700 13.5px var(--bf);color:var(--ink2)}
 
 .chip.sv{background:#EFE7F6;color:#6B3E8E;margin-bottom:6px}.chip.sv svg{width:13px;height:13px}
+.pc-link{display:flex;align-items:center;gap:12px;padding:14px 16px;margin-bottom:14px;color:inherit;text-decoration:none}.pc-link>svg:first-child{width:22px;height:22px;color:var(--org)}.pc-link span{flex:1}.pc-link b{display:block;font:800 15px var(--hf)}.pc-link small{font-size:12px;color:var(--mute)}.pc-link>svg:last-child{width:18px;color:var(--faint)}
