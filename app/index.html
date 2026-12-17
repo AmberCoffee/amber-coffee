@@ -149,6 +149,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .it .opts .fs{margin-top:0;min-height:32px;font-size:12.5px;padding:0 4px}
 .it .fs{display:block;min-height:34px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);font:700 13px Manrope,sans-serif;padding:0 8px;color:var(--choc)}
 .notme{display:block;margin:-4px 0 10px auto;color:var(--org2);font-weight:700;font-size:13px;min-height:32px;text-decoration:underline}
+.it .ipr{display:block;color:var(--org2);font:800 14px Figtree,sans-serif;margin-top:2px}.it .ipr i{display:inline-block;white-space:nowrap;font:600 12px Manrope,sans-serif;font-style:normal;color:var(--soft);margin-left:6px}
 .it small{display:block;color:var(--soft);font-weight:600;font-size:12.5px;margin-top:2px}
 .qty{display:flex;align-items:center;gap:4px;flex:none;background:var(--paper);border-radius:99px;padding:3px}
 .qty button{width:34px;height:34px;border-radius:50%;background:#fff;font-weight:800;font-size:18px;box-shadow:0 1px 0 var(--line)}
@@ -1019,7 +1020,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const setSeg = (el, attr, val) => [...el.children].forEach(b => b.setAttribute("aria-pressed", b.dataset[attr] === String(val)));
   const drawItems = () => {
     items.innerHTML = Object.entries(S.cart).map(([k, q]) => { const [i, f, sw, ic] = parse(k); const sel = (name, list, val) => `<select class="fs" data-fk="${k}" data-o="${name}" aria-label="${name}">${list.map(([v, t]) => `<option value="${v}"${v === val ? " selected" : ""}>${t}</option>`).join("")}</select>`;
-      return `<div class="it"><img src="img/${MENU[i][0]}.webp" alt=""><div>${esc(MENU[i][1])}<div class="opts">${f ? sel("Perisa", FLAVS.map(x => [x, x]), f) : ""}${sel("Manis", SWEET.map(([v, t]) => [v, v ? v : "Manis biasa"]), sw)}${iced(i) ? sel("Ais", ICE.map(([v, t]) => [v, v ? v : "Ais biasa"]), ic) : ""}</div></div><div class="qty"><button type="button" data-k="${k}" data-d="-1" aria-label="Kurang">−</button><output>${q}</output><button type="button" data-k="${k}" data-d="1" aria-label="Tambah">+</button></div></div>`; }).join("");
+      return `<div class="it"><img src="img/${MENU[i][0]}.webp" alt=""><div>${esc(MENU[i][1])}${priceOf(i) !== null ? `<span class="ipr">${rm(priceOf(i) * q)}${q > 1 ? `<i>${q} × ${rm(priceOf(i))}</i>` : ""}</span>` : ""}<div class="opts">${f ? sel("Perisa", FLAVS.map(x => [x, x]), f) : ""}${sel("Manis", SWEET.map(([v, t]) => [v, v ? v : "Manis biasa"]), sw)}${iced(i) ? sel("Ais", ICE.map(([v, t]) => [v, v ? v : "Ais biasa"]), ic) : ""}</div></div><div class="qty"><button type="button" data-k="${k}" data-d="-1" aria-label="Kurang">−</button><output>${q}</output><button type="button" data-k="${k}" data-d="1" aria-label="Tambah">+</button></div></div>`; }).join("");
   };
   const whereOf = (o) => o.mode ? `Hantar ke: ${o.college}, ${o.addr.trim() || "(blok/bilik belum diisi)"}, UiTM ${BR[o.branch][0]}` : `Ambil sendiri di: Amber Coffee UiTM ${BR[o.branch][0]}`;
   const promoLines = (c, cute, code) => { const n = sumOf(c); return [freeOf(n) ? `Promo Beli 3 Percuma 1: ${freeOf(n)} air percuma (${freeTxt(freeOfCart(c))})` : "", cute ? "Promo Muka Comel: tuntut diskaun 10%" : "", code ? `Kod game Musang Kejar: ${code} (diskaun 10%)` : ""].filter(Boolean) };
