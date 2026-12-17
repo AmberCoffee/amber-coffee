@@ -16,6 +16,7 @@ window.AMBER_T = Object.assign({
   "Order app": "App orders", "Stok perlu order": "Stock to order", "item": "items", "Lihat": "View", "Tiada yang habis": "Nothing out of stock",
   "berbanding semalam, masa yang sama": "vs yesterday, same time", "Jualan ikut cawangan": "Sales by branch", "Jadual": "Table", "Carta": "Chart",
   "Air paling laris": "Best-selling drinks", "cawan": "cups", "Tutup": "Closed", "Buka": "Open", "hari ini": "today", "order app": "app orders", "stok rendah": "low stock",
+  "Aktif": "Active", "Tak aktif": "Off", "Hidupkan promo": "Turn promo on", "Padam promo": "Delete promo", "Promo dipadam": "Promo deleted", "Tekan sekali lagi untuk padam": "Tap again to delete",
   "Order app terkini": "Latest app orders", "Order dari app Amber, terus ke cawangan": "Orders from the Amber app, straight to the branch", "Tiada order lagi": "No orders yet",
   "Baru": "New", "Sedang buat": "Making", "Siap": "Ready", "Stok rendah": "Low stock", "Sampai paras amaran setiap bahan": "At or below each ingredient's alert level",
   "Buat order": "Make order", "Semua stok cukup": "All stock is fine", "Tarikh": "Date", "Jumlah": "Total", "Jualan harian ikut cawangan": "Daily sales by branch",
