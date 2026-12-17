@@ -286,7 +286,7 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
 .words span{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.16em;margin-bottom:-.1em}
 .words i{display:inline-block;font-style:normal;animation:wordUp .9s cubic-bezier(.2,.9,.2,1) both}
 .words span:nth-child(1) i{animation-delay:1.45s}.words span:nth-child(2) i{animation-delay:1.53s}.words span:nth-child(3) i{animation-delay:1.61s}.words span:nth-child(4) i{animation-delay:1.69s}.words span:nth-child(5) i{animation-delay:1.77s}
-.skip-intro .words i{animation-delay:.1s!important}
+.skip-intro .words i,.words[data-swapped] i{animation-delay:.1s!important}
 @keyframes wordUp{from{transform:translateY(105%)}to{transform:none}}
 .fan{transform:translateY(var(--py,0px))}
 .hero .mark{rotate:var(--rot,0deg)}
@@ -312,6 +312,14 @@ nav .links .navorder{background:#fff;color:var(--org);border-radius:999px;paddin
 nav.solid .links .navorder{background:var(--org);color:#fff}
 nav .links .navorder:hover{text-decoration:none}
 .links .m{display:none}
+.lang{display:inline-flex;border:1.5px solid rgba(255,255,255,.75);border-radius:999px;padding:2px;gap:2px;flex:none}
+.lang button{border:0;background:transparent;color:#fff;font:700 12.5px Figtree,sans-serif;letter-spacing:.04em;min-width:34px;height:30px;border-radius:999px;cursor:pointer;transition:background .25s,color .25s}
+.lang button[aria-pressed="true"]{background:#fff;color:var(--org)}
+nav .links{order:1}.lang{order:2}.burger{order:3}
+@media(max-width:1000px){nav .links{order:4}}
+nav.solid .lang,nav.open .lang{border-color:var(--ink)}
+nav.solid .lang button,nav.open .lang button{color:var(--ink)}
+nav.solid .lang button[aria-pressed="true"],nav.open .lang button[aria-pressed="true"]{background:var(--org);color:#fff}
 @media(max-width:1000px){
   .burger{display:grid}
   nav .links{display:none;width:100%;flex-direction:column;gap:0;padding:6px 0 12px}
@@ -473,6 +481,7 @@ nav .links .navorder:hover{text-decoration:none}
 <nav id="nav" aria-label="Utama">
   <div class="wrap">
     <a class="brand" href="#top" aria-label="Amber Coffee"><img class="w" src="img/logo-h-w.png" alt="Amber Coffee"><img class="o" src="img/logo-h-o.png" alt=""></a>
+    <div class="lang" role="group" aria-label="Bahasa / Language" translate="no"><button type="button" data-lang="ms" aria-pressed="true" title="Bahasa Melayu">BM</button><button type="button" data-lang="en" aria-pressed="false" title="English">EN</button></div>
     <button type="button" class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="navlinks"><i></i></button>
     <div class="links" id="navlinks">
       <a href="#tentang">Tentang</a>
@@ -494,7 +503,7 @@ nav .links .navorder:hover{text-decoration:none}
   <div class="wrap">
     <div class="text">
       <div class="status"><span class="dot" id="dot"></span><span id="statusText">Menyemak waktu buka…</span></div>
-      <h1 class="words"><span><i>Teman</i></span> <span><i>minum</i></span> <span><i>malam</i></span> <span><i>di</i></span> <span><i>kampus.</i></span></h1>
+      <h1 class="words" data-en="&lt;span&gt;&lt;i&gt;Your&lt;/i&gt;&lt;/span&gt; &lt;span&gt;&lt;i&gt;late-night&lt;/i&gt;&lt;/span&gt; &lt;span&gt;&lt;i&gt;drink&lt;/i&gt;&lt;/span&gt; &lt;span&gt;&lt;i&gt;on&lt;/i&gt;&lt;/span&gt; &lt;span&gt;&lt;i&gt;campus.&lt;/i&gt;&lt;/span&gt;"><span><i>Teman</i></span> <span><i>minum</i></span> <span><i>malam</i></span> <span><i>di</i></span> <span><i>kampus.</i></span></h1>
       <p class="lead">Amber Coffee ialah jenama minuman untuk pelajar universiti, dengan si musang amber sebagai maskot. Kopi, matcha, coklat dan refresher, dihidangkan di tiga kampus UiTM.</p>
       <div class="btns">
         <a class="pill white" href="#kisah">Kenali Amber</a>
@@ -602,7 +611,7 @@ nav .links .navorder:hover{text-decoration:none}
 <section class="band konsep" id="konsep">
   <div class="wrap">
     <div class="khead">
-      <h2>Model perniagaan <span>Amber.</span></h2>
+      <h2 data-en="The Amber &lt;span&gt;business model.&lt;/span&gt;">Model perniagaan <span>Amber.</span></h2>
       <p class="lead">Kafe kecil di dalam kampus, dibuka waktu petang hingga lewat malam, dengan order melalui app dan penghantaran terus ke kolej kediaman.</p>
     </div>
     <div class="stats">
@@ -633,7 +642,7 @@ nav .links .navorder:hover{text-decoration:none}
   <div class="wrap">
     <div class="menuhead">
       <div>
-        <h2 style="margin-bottom:8px">Menu <span>Amber</span></h2>
+        <h2 style="margin-bottom:8px" data-en="Amber &lt;span&gt;menu&lt;/span&gt;">Menu <span>Amber</span></h2>
         <p class="note">27 air, dari kopi sampai sparkling. Harga dalam RM.</p>
       </div>
       <div class="picks" id="filters" style="justify-content:flex-start"></div>
@@ -702,7 +711,7 @@ nav .links .navorder:hover{text-decoration:none}
 <section class="band" id="suasana" style="padding-inline:0">
   <div class="wrap menuhead" style="padding-inline:max(5vw,16px);margin-bottom:28px">
     <div>
-      <h2 style="margin-bottom:8px">Suasana <span>Amber</span></h2>
+      <h2 style="margin-bottom:8px" data-en="Inside &lt;span&gt;Amber&lt;/span&gt;">Suasana <span>Amber</span></h2>
       <p class="note" id="galNote">Tekan gambar untuk lihat besar.</p>
     </div>
     <div class="galnav"><button type="button" id="prev" aria-label="Sebelum">←</button><button type="button" id="next" aria-label="Seterusnya">→</button></div>
@@ -873,6 +882,7 @@ nav .links .navorder:hover{text-decoration:none}
   </div>
 </footer>
 
+<script src="lang.js"></script>
 <script>
 {
   const $ = (id) => document.getElementById(id);

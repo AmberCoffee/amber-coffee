@@ -36,12 +36,15 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .app{position:relative;max-width:460px;margin:0 auto;min-height:100dvh;background:var(--paper);padding-bottom:calc(var(--tabh) + env(safe-area-inset-bottom) + 20px)}
 .top{position:sticky;top:0;z-index:15;background:rgba(252,248,242,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:calc(env(safe-area-inset-top) + 10px) 18px 10px;display:flex;align-items:center;gap:10px}
 .top .logo{height:34px;width:auto;margin-right:auto}
+.top .logo-m{display:none;height:34px;width:auto;margin-right:auto}
+@media(max-width:400px){.top .logo{display:none}.top .logo-m{display:block}.top{gap:8px}}
 .status{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;background:#fff;border:1px solid var(--line);border-radius:99px;padding:7px 12px;white-space:nowrap}
 .dot{width:10px;height:10px;border-radius:50%;background:#e0352b;box-shadow:0 0 0 3px rgba(224,53,43,.18)}
 .dot.on{background:#2fb54f;box-shadow:none;animation:ping 2s infinite}
 @keyframes ping{0%{box-shadow:0 0 0 0 rgba(58,166,85,.5)}70%,100%{box-shadow:0 0 0 8px rgba(58,166,85,0)}}
 .snd{flex:none;width:38px;height:38px;border-radius:50%;background:#fff;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink)}
 .snd svg{width:20px;height:20px}
+.lng{flex:none;height:38px;min-width:38px;padding:0 9px;border-radius:99px;background:#fff;border:1px solid var(--line);color:var(--org);font:800 12.5px Figtree,sans-serif;letter-spacing:.04em}
 .strip{height:10px}
 .pad{padding:0 18px}
 .view{animation:fadeup .35s ease}
@@ -406,8 +409,9 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
 </div>
 <div class="app">
   <header class="top">
-    <img class="logo" src="img/logo-h-o.png" alt="Amber Coffee" width="91" height="34">
+    <img class="logo" src="img/logo-h-o.png" alt="Amber Coffee" width="91" height="34"><img class="logo-m" src="img/logo-mark-o.png" alt="" width="34" height="34">
     <div class="status"><span class="dot" id="dot"></span><span id="stat">...</span></div>
+    <button class="lng" type="button" data-lang="toggle" translate="no" aria-label="Switch to English">EN</button>
     <button class="snd" id="snd" type="button" aria-label="Bunyi" aria-pressed="true"></button>
   </header>
   <div class="strip check"></div>
@@ -498,7 +502,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
           <p class="lbl" style="margin:14px 0 8px">Hantar order kepada</p>
           <div class="seg" id="contact" style="flex-wrap:wrap"></div>
         </div>
-        <details class="peek" id="peek"><summary>Tengok mesej yang akan dihantar</summary><pre id="msg"></pre></details>
+        <details class="peek" id="peek"><summary>Tengok mesej yang akan dihantar</summary><pre id="msg" translate="no"></pre></details>
         <div class="send">
           <a class="big" id="sendBtn" href="#bakul" aria-disabled="true">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.3 0 .5l-.3.5-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3Z"/></svg>
@@ -620,6 +624,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   <div class="toast" id="toast" role="status"></div>
 </div>
 
+<script src="lang.js"></script>
 <script>
 {
   const $ = (id) => document.getElementById(id);
@@ -1530,7 +1535,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
       b.x -= G.sp * dt;
       if (!b.got && Math.abs(b.x - (FX + 10)) < 30 && Math.abs(b.y - (fy - 42)) < 46) {
         b.got = true; const d = b.g ? 5 : .7; G.gap -= d; (b.g ? sfx.yay : sfx.up)();
-        G.fx.push({ t: b.g ? "-5 m laju!" : "-0.7 m", x: b.x, y: b.y - 16, l: 1, c: "#fff", s: b.g ? 24 : 16 });
+        G.fx.push({ t: b.g ? (window.AmberLang ? AmberLang.t("-5 m laju!") : "-5 m laju!") : "-0.7 m", x: b.x, y: b.y - 16, l: 1, c: "#fff", s: b.g ? 24 : 16 });
       }
     }
     G.obs = G.obs.filter(o => o.x > -60); G.beans = G.beans.filter(b => !b.got && b.x > -40);
