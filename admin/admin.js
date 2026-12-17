@@ -446,14 +446,14 @@
 
 
   // ----- announcements -----
-  const staffOf = (brs) => brs.flatMap(b => window.AMBER_HR ? window.AMBER_HR.H.staff.filter(s => s.br === b).map(s => s.name) : (STAFF[b] || []));
-  const unread = () => S.ann.filter(a => staffOf(a.br).some(n => !a.reads[n])).length;
+  const staffOf = (brs, aud) => brs.flatMap(b => window.AMBER_HR ? window.AMBER_HR.H.staff.filter(s => s.br === b && (aud !== "sv" || s.role === "sv")).map(s => s.name) : (STAFF[b] || []).slice(0, aud === "sv" ? 1 : 99));
+  const unread = () => S.ann.filter(a => staffOf(a.br, a.aud).some(n => !a.reads[n])).length;
   const vAnn = () => {
     const list = [...S.ann].sort((a, b) => (b.pin - a.pin) || (b.t - a.t)).filter(a => V.branch === "all" || a.br.includes(V.branch));
     return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>Pengumuman staf</h2><p class="sub">Hantar notis ke cawangan. Staf tekan "Dah baca", boss nampak siapa belum.</p></div></div>
     <div class="ordgrid">
-      <div style="display:flex;flex-direction:column;gap:16px">${list.length ? list.map(a => { const st = staffOf(a.br), rd = st.filter(n => a.reads[n]);
-        return `<article class="card ann${a.pin ? " pin" : ""}"><div class="ch"><div style="flex:1;min-width:0">${a.pin ? `<span class="chip org" style="margin-bottom:8px">${ic("star")}Disematkan</span>` : ""}<h3 translate="no">${esc(a.title)}</h3><p>${a.br.map(b => BR[b].name).join(" · ")} · ${tn(ago(a.t), ago(a.t))}</p></div>
+      <div style="display:flex;flex-direction:column;gap:16px">${list.length ? list.map(a => { const st = staffOf(a.br, a.aud), rd = st.filter(n => a.reads[n]);
+        return `<article class="card ann${a.pin ? " pin" : ""}"><div class="ch"><div style="flex:1;min-width:0">${a.pin || a.aud === "sv" ? `<div class="annchips">${a.pin ? `<span class="chip org">${ic("star")}Disematkan</span>` : ""}${a.aud === "sv" ? `<span class="chip sv">${ic("lock")}Supervisor sahaja</span>` : ""}</div>` : ""}<h3 translate="no">${esc(a.title)}</h3><p>${a.br.map(b => BR[b].name).join(" · ")} · ${tn(ago(a.t), ago(a.t))}</p></div>
           <button class="btn ghost sm" data-pin="${a.id}">${ic("star")}${a.pin ? "Nyahsemat" : "Semat"}</button><button class="xbtn" data-delann="${a.id}" aria-label="Padam">${ic("trash")}</button></div>
           <div class="cb"><p class="annbody" translate="no">${esc(a.body)}</p>
           <div class="reads"><div class="rbar"><i style="width:${st.length ? rd.length / st.length * 100 : 0}%"></i></div><span><b class="num">${rd.length}/${st.length}</b> dah baca</span></div>
@@ -463,6 +463,7 @@
         <div class="fld"><label for="anT">Tajuk</label><input id="anT" placeholder="contoh Mesyuarat Isnin 3 ptg"></div>
         <div class="fld"><label for="anB">Mesej</label><textarea id="anB" placeholder="Tulis notis untuk staf..."></textarea></div>
         <div class="fld"><label>Hantar ke</label><div class="checks">${D.BRANCHES.map(b => `<label class="ck"><input type="checkbox" value="${b.id}" data-anbr ${V.branch === "all" || V.branch === b.id ? "checked" : ""}><i class="dot" style="--c:${b.color}"></i>${b.name}</label>`).join("")}</div></div>
+        <div class="fld"><label>Siapa boleh baca</label><div class="audseg" role="radiogroup"><label><input type="radio" name="anA" value="all" checked><span>${ic("users")}Semua staf</span></label><label><input type="radio" name="anA" value="sv"><span>${ic("lock")}Supervisor sahaja</span></label></div><small class="hint">Supervisor sahaja: untuk hal duit, disiplin atau perkara sulit.</small></div>
         <label class="ck"><input type="checkbox" id="anP">Sematkan di atas</label>
         <button class="btn pri" data-postann>${ic("send")}Hantar pengumuman</button>
         <p class="sub">Nama staf ialah contoh sehingga senarai sebenar dimasukkan.</p></div></section></aside>
@@ -770,7 +771,7 @@
     if (t.matches("[data-read]")) { const a = S.ann.find(x => String(x.id) === t.dataset.read), n = t.dataset.n; if (a.reads[n]) delete a.reads[n]; else a.reads[n] = Date.now(); save(); render(); return; }
     if (t.matches("[data-postann]")) { const ti = $("#anT").value.trim(), bo = $("#anB").value.trim(), br = $$("[data-anbr]:checked").map(x => x.value);
       if (!ti || !bo) return toast(L("Isi tajuk dan mesej dulu", "Fill in the title and message first"), "alert"); if (!br.length) return toast(L("Pilih sekurang-kurangnya satu cawangan", "Pick at least one branch"), "alert");
-      S.ann.unshift({ id: Date.now(), t: Date.now(), title: ti, body: bo, br, pin: $("#anP").checked, reads: {} }); act(`Hantar pengumuman "${ti}"`, `Posted announcement "${ti}"`, "ann"); save(); render(); toast(L("Pengumuman dihantar", "Announcement posted")); return; }
+      S.ann.unshift({ id: Date.now(), t: Date.now(), title: ti, body: bo, br, pin: $("#anP").checked, aud: $("[name=anA]:checked")?.value === "sv" ? "sv" : undefined, reads: {} }); act(`Hantar pengumuman "${ti}"`, `Posted announcement "${ti}"`, "ann"); save(); render(); toast(L("Pengumuman dihantar", "Announcement posted")); return; }
     if (t.matches("[data-verify]")) { verify(); return; }
     if (t.matches("[data-redeem]")) { const b = V.branch === "all" ? "sa" : V.branch; S.used.unshift({ code: CHK.code, t: Date.now(), b, by: S.who || "Staf" }); const p = S.promos.find(x => x.id === 2); if (p) p.uses++; act(`Guna kod ${CHK.code} (${BR[b].name})`, `Redeemed code ${CHK.code} (${BR[b].name})`, "promo"); CHK = { code: CHK.code, st: "done" }; save(); render(); return; }
     if (t.matches("[data-delpromo]")) { if (t.dataset.sure) { const p = S.promos.find(x => String(x.id) === t.dataset.delpromo); S.promos = S.promos.filter(x => x !== p); act(`Padam promo ${p.name}`, `Deleted promo ${p.name}`, "promo"); save(); render(); toast(L("Promo dipadam", "Promo deleted")); } else { t.dataset.sure = "1"; t.style.background = "var(--crit-bg)"; t.style.color = "var(--crit)"; toast(L("Tekan sekali lagi untuk padam", "Tap again to delete"), "alert"); } return; }

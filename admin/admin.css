@@ -545,3 +545,14 @@ i.cls{background:#9AA8B2}i.shf{background:var(--org);box-shadow:0 0 0 2px #fff}
 .lgd{display:inline-flex;align-items:center;gap:6px}.lgd i{width:14px;height:8px;border-radius:3px;display:inline-block}
 .exams{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px;font-weight:700;color:var(--ink2)}.exams svg{width:16px;color:var(--warn)}
 @media (max-width:900px){.sumrow.r3{grid-template-columns:1fr}.rk{grid-template-columns:110px 1fr auto}.hr{grid-template-columns:34px 1fr 60px}.hr .hbar{display:none}.qrc{position:relative;top:0}.team{grid-template-columns:1fr}}
+
+/* announcement audience */
+.annchips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.chip.sv{background:#EFE7F6;color:#6B3E8E}.chip.sv svg{width:13px;height:13px}
+.audseg{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:14px;background:var(--paper);border:1px solid var(--line)}
+.audseg label{display:block;cursor:pointer}.audseg input{position:absolute;opacity:0;pointer-events:none}
+.audseg span{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:6px 8px;border-radius:10px;font:700 13px var(--hf);color:var(--mute);text-align:center;transition:background .2s,color .2s}
+.audseg span svg{width:16px;height:16px;flex:none}
+.audseg input:checked+span{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(40,20,10,.12)}
+.audseg input:focus-visible+span{outline:2px solid var(--org);outline-offset:2px}
+.hint{display:block;font-size:12px;color:var(--mute);margin-top:6px}

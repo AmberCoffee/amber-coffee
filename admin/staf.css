@@ -87,3 +87,5 @@ body.ps{background:var(--paper);padding-bottom:110px}
 .ci-btn small span{all:unset}
 .fld label.pk{display:grid;margin:0;font:inherit;color:inherit;cursor:pointer}
 .fld label.up{display:flex;margin:0;font:700 13.5px var(--bf);color:var(--ink2)}
+
+.chip.sv{background:#EFE7F6;color:#6B3E8E;margin-bottom:6px}.chip.sv svg{width:13px;height:13px}
