@@ -83,6 +83,25 @@
   };
   let S; try { S = JSON.parse(localStorage.getItem(KEY) || "null"); } catch { S = null; }
   if (!S || !S.stock) S = fresh();
+  const STAFF = { sa: ["Amaan", "Aiman", "Nadia"], tp: ["Syazwan", "Hafiz"], pa: ["Amirul", "Izzah", "Farhan"] }; // SAMPLE staff list until the real one comes (21 Dis)
+  const seedExtras = () => {
+    const now = Date.now();
+    S.act ||= [
+      { t: now - 50 * 60e3, who: "Amaan", bm: "Terima +24 kotak Susu segar (Shah Alam)", en: "Received +24 cartons Fresh milk (Shah Alam)", k: "stock" },
+      { t: now - 3.2 * 3600e3, who: "Amirul", bm: "Terima +6 pek Cawan plastik 16 oz (Puncak Alam)", en: "Received +6 packs 16 oz plastic cups (Puncak Alam)", k: "stock" },
+      { t: now - 5 * 3600e3, who: "Syazwan", bm: "Kira stok Sirap caramel: 1 botol (Tapah)", en: "Counted Caramel syrup: 1 bottle (Tapah)", k: "stock" },
+      { t: now - 26 * 3600e3, who: "Akmal", bm: "Tukar promo Muka Comel: aktif", en: "Changed promo Cute Face: active", k: "promo" }
+    ];
+    S.ann ||= [{ id: now - 2, t: now - 20 * 3600e3, title: "Menu baru: Sparkling series", body: "Mulai minggu ni Sparkling Mango, Peach, Kiwi, Strawberry Lychee dan Honey Yuzu dah ada di semua cawangan. Sila semak resepi di kaunter.", br: ["sa", "tp", "pa"], pin: true, reads: { Amaan: now - 19 * 3600e3, Nadia: now - 18 * 3600e3, Syazwan: now - 17 * 3600e3, Amirul: now - 16 * 3600e3, Izzah: now - 10 * 3600e3 } }];
+    S.promos ||= [
+      { id: 1, name: "Beli 3 Percuma 1", code: "", kind: "free", val: 0, note: "Air paling murah percuma, automatik dalam app", br: ["sa", "tp", "pa"], on: true, uses: 214 },
+      { id: 2, name: "Kod game Musang Kejar", code: "MUSANG-XXXX", kind: "pct", val: 10, note: "Satu telefon satu kod, sekali guna", br: ["sa", "tp", "pa"], on: true, uses: 37 },
+      { id: 3, name: "Muka Comel", code: "", kind: "pct", val: 10, note: "Tunjuk muka comel di kaunter", br: ["sa", "tp", "pa"], on: true, uses: 58 }
+    ];
+    S.used ||= [{ code: "MUSANG-7KQ2", t: now - 2.5 * 3600e3, b: "sa", by: "Amaan" }, { code: "MUSANG-H4ZP", t: now - 27 * 3600e3, b: "pa", by: "Izzah" }];
+  };
+  seedExtras();
+  const act = (bm, en, k = "") => { S.act.unshift({ t: Date.now(), who: S.who || "Akmal", bm, en, k }); S.act = S.act.slice(0, 500); };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
   save();
 
@@ -128,17 +147,18 @@
     ["Utama", [["dashboard", "Dashboard", "dash"]]],
     ["Operasi", [["stok", "Stok bahan", "box"], ["order", "Order CoffeeHub", "truck"]]],
     ["Kandungan", [["menu", "Menu, harga & promo", "cup", "20 Dis"]]],
-    ["Staf", [["staf", "Portal staf", "users", "21 Dis"]]],
+    ["Staf", [["umum", "Pengumuman", "bell"], ["staf", "Portal staf", "users", "21 Dis"]]],
+    ["Pelanggan", [["promo", "Promo & kod", "tag"]]],
     ["Cawangan", [["checklist", "Buka & tutup kedai", "clip", "22 Dis"], ["tunai", "Tunai harian", "cash", "22 Dis"], ["sisa", "Rekod sisa", "trash", "22 Dis"], ["maklum", "Maklum balas", "msg", "22 Dis"]]],
-    ["Laporan", [["laporan", "Untung & kos", "chart", "19 Dis"]]],
-    ["Sistem", [["akses", "Akses & peranan", "lock", "19 Dis"], ["tetapan", "Tetapan", "gear"]]]
+    ["Laporan", [["ringkasan", "Ringkasan malam", "clock"], ["laporan", "Untung & kos", "chart", "19 Dis"]]],
+    ["Sistem", [["log", "Log aktiviti", "hist"], ["akses", "Akses & peranan", "lock", "19 Dis"], ["tetapan", "Tetapan", "gear"]]]
   ];
   const TITLES = Object.fromEntries(NAV.flatMap(([g, items]) => items.map(([id, t]) => [id, [t, g]])));
 
   const shell = () => {
     const low = lowList(D.BRANCHES.map(b => b.id)).length;
     $("#nav").innerHTML = NAV.map(([g, items]) => `<div class="ng">${g}</div>` + items.map(([id, t, i, soon]) =>
-      `<a class="nl${V.route === id ? " on" : ""}" href="#${id}">${ic(i)}<span>${t}</span>${id === "stok" && low ? `<span class="badge num">${low}</span>` : ""}${soon ? `<span class="soon">${soon}</span>` : ""}</a>`).join("")).join("");
+      `<a class="nl${V.route === id ? " on" : ""}" href="#${id}">${ic(i)}<span>${t}</span>${id === "stok" && low ? `<span class="badge num">${low}</span>` : ""}${id === "umum" && unread() ? `<span class="badge num">${unread()}</span>` : ""}${soon ? `<span class="soon">${soon}</span>` : ""}</a>`).join("")).join("");
     const [t, g] = TITLES[V.route] || TITLES.dashboard;
     $("#title").textContent = t; $("#crumb").textContent = g;
     $("#brs").innerHTML = `<button data-br="all" aria-pressed="${V.branch === "all"}">Semua cawangan</button>` + D.BRANCHES.map(b => `<button data-br="${b.id}" aria-pressed="${V.branch === b.id}"><i class="dot" style="--c:${b.color}"></i>${b.name}</button>`).join("");
@@ -424,6 +444,103 @@
     return `<div class="view"><div class="soonv" style="margin-top:4px"><section class="card soonhero"><img class="fox" src="../img/logo-mark-o.png" alt=""><div class="big">${ic(i)}</div><h2>${t}</h2><p>${desc}</p><div class="when"><span class="chip org">${ic("cal")}Siap ${d}</span></div></section>
       <section class="card"><div class="ch"><div><h3>Apa yang ada</h3></div></div><div class="cb"><div class="feat">${feats.map(([fi, ft, fd]) => `<div class="ft"><span class="fi">${ic(fi)}</span><div><b>${ft}</b><small>${fd}</small></div></div>`).join("")}</div></div></section></div></div>`; };
 
+
+  // ----- announcements -----
+  const staffOf = (brs) => brs.flatMap(b => STAFF[b] || []);
+  const unread = () => S.ann.filter(a => staffOf(a.br).some(n => !a.reads[n])).length;
+  const vAnn = () => {
+    const list = [...S.ann].sort((a, b) => (b.pin - a.pin) || (b.t - a.t)).filter(a => V.branch === "all" || a.br.includes(V.branch));
+    return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>Pengumuman staf</h2><p class="sub">Hantar notis ke cawangan. Staf tekan "Dah baca", boss nampak siapa belum.</p></div></div>
+    <div class="ordgrid">
+      <div style="display:flex;flex-direction:column;gap:16px">${list.length ? list.map(a => { const st = staffOf(a.br), rd = st.filter(n => a.reads[n]);
+        return `<article class="card ann${a.pin ? " pin" : ""}"><div class="ch"><div style="flex:1;min-width:0">${a.pin ? `<span class="chip org" style="margin-bottom:8px">${ic("star")}Disematkan</span>` : ""}<h3 translate="no">${esc(a.title)}</h3><p>${a.br.map(b => BR[b].name).join(" · ")} · ${tn(ago(a.t), ago(a.t))}</p></div>
+          <button class="btn ghost sm" data-pin="${a.id}">${ic("star")}${a.pin ? "Nyahsemat" : "Semat"}</button><button class="xbtn" data-delann="${a.id}" aria-label="Padam">${ic("trash")}</button></div>
+          <div class="cb"><p class="annbody" translate="no">${esc(a.body)}</p>
+          <div class="reads"><div class="rbar"><i style="width:${st.length ? rd.length / st.length * 100 : 0}%"></i></div><span><b class="num">${rd.length}/${st.length}</b> dah baca</span></div>
+          <div class="who">${st.map(n => `<button class="pp${a.reads[n] ? " ok" : ""}" data-read="${a.id}" data-n="${esc(n)}" title="${a.reads[n] ? esc(L("Dah baca", "Read")) : esc(L("Belum baca", "Not read yet"))}">${a.reads[n] ? ic("check") : ""}<span translate="no">${esc(n)}</span></button>`).join("")}</div></div></article>`; }).join("") : `<div class="card empty">Tiada pengumuman</div>`}
+      </div>
+      <aside><section class="card"><div class="ch"><div><h3>Pengumuman baru</h3><p>Terus nampak di portal staf</p></div></div><div class="cb" style="display:flex;flex-direction:column;gap:14px">
+        <div class="fld"><label for="anT">Tajuk</label><input id="anT" placeholder="contoh Mesyuarat Isnin 3 ptg"></div>
+        <div class="fld"><label for="anB">Mesej</label><textarea id="anB" placeholder="Tulis notis untuk staf..."></textarea></div>
+        <div class="fld"><label>Hantar ke</label><div class="checks">${D.BRANCHES.map(b => `<label class="ck"><input type="checkbox" value="${b.id}" data-anbr ${V.branch === "all" || V.branch === b.id ? "checked" : ""}><i class="dot" style="--c:${b.color}"></i>${b.name}</label>`).join("")}</div></div>
+        <label class="ck"><input type="checkbox" id="anP">Sematkan di atas</label>
+        <button class="btn pri" data-postann>${ic("send")}Hantar pengumuman</button>
+        <p class="sub">Contoh nama staf dipaparkan. Senarai sebenar masuk bila portal staf siap (21 Dis).</p></div></section></aside>
+    </div></div>`;
+  };
+
+  // ----- promos & game codes -----
+  const CODE_RE = /^MUSANG-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4}$/;
+  let CHK = null;
+  const vPromo = () => `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>Promo & kod</h2><p class="sub">Semak kod game di kaunter dan urus promo.</p></div></div>
+    <div class="grid2" style="margin-top:0">
+      <section class="card verify"><div class="ch"><span class="vi">${ic("tag")}</span><div><h3>Semak kod Musang Kejar</h3><p>Pelanggan tunjuk kod dari app. Setiap kod hanya boleh guna sekali.</p></div></div>
+        <div class="cb"><div class="vrow"><input id="vc" placeholder="MUSANG-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(CHK?.code || "")}"><button class="btn pri" data-verify>${ic("search")}Semak</button></div>
+        ${CHK ? CHK.st === "ok" ? `<div class="vres ok">${ic("check")}<div><b>Kod sah. Diskaun 10% untuk harga air.</b><small>Belum pernah digunakan.</small></div><button class="btn pri sm" data-redeem>${ic("check")}Tanda sudah guna</button></div>`
+          : CHK.st === "used" ? `<div class="vres crit">${ic("x")}<div><b>Kod sudah digunakan</b><small>${BR[CHK.u.b]?.name || ""} · <span translate="no">${esc(CHK.u.by || "")}</span> · ${tn(ago(CHK.u.t), ago(CHK.u.t))}</small></div></div>`
+          : CHK.st === "done" ? `<div class="vres ok">${ic("check")}<div><b>Siap. Kod ditanda sudah guna.</b><small>Beri diskaun 10% di POS.</small></div></div>`
+          : `<div class="vres warn">${ic("alert")}<div><b>Format kod salah</b><small>Kod betul nampak macam MUSANG-7KQ2.</small></div></div>` : ""}
+        <div class="note" style="margin-top:14px">${ic("lock")}<span>Sekarang senarai kod yang dah guna disimpan dalam peranti ini. Bila Odoo disambung, ia dikongsi semua cawangan supaya kod tak boleh guna dua kali di cawangan lain.</span></div>
+        <h4 class="mini">Kod terkini digunakan</h4><div class="log">${S.used.slice(0, 5).map(u => `<div class="lg"><span class="li in">${ic("tag")}</span><div><b translate="no">${esc(u.code)}</b><small>${BR[u.b]?.name || ""} · <span translate="no">${esc(u.by || "Staf")}</span></small></div><small>${tn(ago(u.t), ago(u.t))}</small></div>`).join("") || `<div class="empty">Belum ada</div>`}</div></div></section>
+      <section class="card"><div class="ch"><div><h3>Promo aktif</h3><p>Hidupkan atau tutup promo</p></div><div class="grow"></div><button class="btn sec sm" data-newpromo>${ic("plus")}Promo baru</button></div>
+        <div class="cb"><div class="plist">${S.promos.map(p => `<div class="pr${p.on ? "" : " off"}"><span class="pv">${p.kind === "free" ? ic("cup") : p.kind === "rm" ? `RM${p.val}` : `${p.val}%`}</span><div><b translate="no">${esc(p.name)}</b><small>${p.code ? `<span translate="no" class="kod">${esc(p.code)}</span> · ` : ""}<span translate="no">${esc(p.note || "")}</span></small><small><b class="num">${p.uses}</b> kali digunakan · ${p.br.length === 3 ? "Semua cawangan" : p.br.map(b => BR[b].name).join(", ")}</small></div>
+          <button class="tog" role="switch" aria-checked="${p.on}" data-tog="${p.id}" aria-label="${esc(L("Aktif", "Active"))}"><i></i></button></div>`).join("")}</div>
+        <div class="note" style="margin-top:12px">${ic("phone")}<span>Promo baru akan keluar dalam app bila menu dikongsi siap (20 Dis).</span></div></div></section>
+    </div></div>`;
+  const openPromo = () => {
+    $("#sheet").innerHTML = `<div class="sh"><h3>Promo baru</h3><button class="ibtn" data-close aria-label="Tutup">${ic("x")}</button></div>
+      <div class="sb"><div class="fld"><label for="pN">Nama promo</label><input id="pN" placeholder="contoh Diskaun Minggu Peperiksaan"></div>
+      <div class="fld"><label for="pC">Kod (pilihan)</label><input id="pC" placeholder="contoh EXAM10" autocapitalize="characters"></div>
+      <div class="fld"><label for="pK">Jenis</label><select id="pK"><option value="pct">Diskaun %</option><option value="rm">Diskaun RM</option></select></div>
+      <div class="fld"><label for="pV">Nilai</label><input id="pV" type="number" inputmode="decimal" min="0" value="10"></div>
+      <div class="fld"><label for="pT">Nota untuk staf</label><input id="pT" placeholder="contoh Tunjuk kad matrik"></div>
+      <div class="fld"><label>Cawangan</label><div class="checks">${D.BRANCHES.map(b => `<label class="ck"><input type="checkbox" value="${b.id}" data-pbr checked><i class="dot" style="--c:${b.color}"></i>${b.name}</label>`).join("")}</div></div></div>
+      <div class="sf"><button class="btn sec" data-close>Batal</button><button class="btn pri" data-savepromo>${ic("check")}Simpan</button></div>`;
+    $("#scrim").classList.add("on"); $("#sheet").classList.add("on"); setTimeout(() => $("#pN")?.focus(), 350);
+  };
+
+  // ----- nightly summary -----
+  const nightText = () => {
+    const now = D.myNow(), lines = [];
+    let tot = 0, cups = 0, app = 0;
+    D.BRANCHES.forEach(b => { const x = SALES[b.id].at(-1), full = V.live ? x : D.daySales(b, now, 1); tot += full.rm; cups += full.cups; app += full.app; lines.push(`• ${b.name}: ${rm(full.rm)} (${int(full.cups)} cawan)`); });
+    const low = lowList(D.BRANCHES.map(b => b.id)), crit = low.filter(x => x.s === "crit");
+    const topD = [...D.DRINKS].sort((a, b) => b.w - a.w)[0];
+    return `🦊 *Ringkasan Amber, ${dLongBM(now)}*\n\n💰 *Jualan: ${rm(tot)}*\n${lines.join("\n")}\n\n☕ ${int(cups)} cawan · 📱 ${int(app)} order app\n🏆 Paling laris: ${topD.name}\n\n` +
+      (low.length ? `⚠️ *Stok perlu order: ${low.length} item*${crit.length ? ` (${crit.length} habis)` : ""}\n` + low.slice(0, 5).map(x => `• ${x.it.name}, ${BR[x.b].name}: tinggal ${pk(x.q)} ${x.it.unit}`).join("\n") + (low.length > 5 ? `\n• +${low.length - 5} lagi` : "") : "✅ Semua stok cukup") +
+      `\n\nBuka admin: ambercoffee.github.io/amber-coffee/admin/`;
+  };
+  const vNight = () => `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>Ringkasan malam</h2><p class="sub">Setiap malam selepas kedai tutup, boss dapat ringkasan ini di telefon.</p></div></div>
+    <div class="ordgrid">
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <section class="card"><div class="ch"><div><h3>Bila dan ke mana</h3></div></div><div class="cb" style="display:flex;flex-direction:column;gap:12px">
+          <div class="kv"><span>${ic("clock")}Masa hantar</span><b>${tn("11:45 malam (Sabtu & Ahad 12:15 pagi)", "11:45 pm (Sat & Sun 12:15 am)")}</b></div>
+          <div class="kv"><span>${ic("send")}Saluran</span><b>Telegram ${tn("(cadangan, menunggu jawapan)", "(recommended, waiting for your answer)")}</b></div>
+          <div class="kv"><span>${ic("users")}Penerima</span><b>Boss${tn(", boleh tambah supervisor", ", supervisors can be added")}</b></div>
+          <div class="kv"><span>${ic("link")}Status</span><span class="chip warn">${ic("clock")}Mula bila worker live (18 Dis)</span></div>
+        </div></section>
+        <section class="card"><div class="ch"><div><h3>Apa yang ada dalam ringkasan</h3></div></div><div class="cb"><div class="feat">
+          ${[["cash", "Jualan setiap cawangan", "Jumlah RM dan cawan hari ini."], ["phone", "Order app", "Berapa order masuk dari app."], ["star", "Air paling laris", "Air nombor satu hari ini."], ["alert", "Stok perlu order", "Bahan yang sampai paras amaran, ikut cawangan."], ["clip", "Checklist tutup kedai", "Cawangan mana belum tutup dengan betul (lepas 22 Dis)."]].map(([i, t, d]) => `<div class="ft"><span class="fi">${ic(i)}</span><div><b>${t}</b><small>${d}</small></div></div>`).join("")}
+        </div></div></section>
+      </div>
+      <aside><div class="phone tg"><div class="wa-head"><span class="wav" style="background:linear-gradient(135deg,#E8662F,#A9330B)">🦊</span><div><b>Amber Bot</b><small>Pratonton malam ini (data contoh)</small></div></div>
+        <div class="wa-body"><div class="bubble in" translate="no">${esc(nightText()).replace(/\*(.+?)\*/g, "<b>$1</b>")}<span class="tm">11:45 ${en() ? "pm" : "mlm"}</span></div></div></div>
+        <div class="sendbar"><button class="btn sec" data-copynight>${ic("file")}Salin teks</button></div></aside>
+    </div></div>`;
+
+  // ----- activity log -----
+  const vLog = () => {
+    const kinds = { "": "Semua", stock: "Stok", order: "Order", promo: "Promo", ann: "Pengumuman", set: "Tetapan" };
+    const f = V.lf || "", list = S.act.filter(a => !f || a.k === f);
+    const ico = { stock: "box", order: "truck", promo: "tag", ann: "bell", set: "gear" };
+    let last = "";
+    return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>Log aktiviti</h2><p class="sub">Siapa ubah stok, order, promo atau tetapan, dan bila.</p></div><div class="grow"></div>
+      <div class="seg" role="group" aria-label="Jenis">${Object.entries(kinds).map(([k, t]) => `<button data-lf="${k}" aria-pressed="${f === k}">${t}</button>`).join("")}</div></div>
+      <section class="card"><div class="cb"><div class="tl">${list.length ? list.slice(0, 120).map(a => { const d = dLong(new Date(a.t + 8 * 3600e3)); const head = d !== last ? `<div class="tday">${tn(d, d)}</div>` : ""; last = d;
+        return head + `<div class="tli"><span class="ti">${ic(ico[a.k] || "edit")}</span><div><b>${tn(a.bm, a.en)}</b><small><span translate="no">${esc(a.who)}</span> · ${tn(hm(a.t), hm(a.t))}</small></div></div>`; }).join("") : `<div class="empty">Belum ada aktiviti</div>`}</div></div></section>
+      <div class="note" style="margin-top:14px">${ic("lock")}<span>Log ini tak boleh dipadam oleh staf. Bila log masuk siap (19 Dis), setiap rekod ikut e-mel orang yang buat.</span></div></div>`;
+  };
+
   // ---------- receive / count sheet ----------
   let SH = null;
   const openSheet = (kind, code) => {
@@ -457,7 +574,11 @@
     const have = S.stock[SH.b][SH.code] ?? 0;
     S.stock[SH.b][SH.code] = SH.kind === "in" ? have + q : q;
     S.log.unshift({ t: Date.now(), b: SH.b, code: SH.code, kind: SH.kind, q, by, note }); S.log = S.log.slice(0, 200);
-    S.draft = null; save();
+    S.draft = null;
+    const bn = BR[SH.b].name, un = window.AMBER_T[it.unit] || it.unit;
+    if (SH.kind === "in") act(`Terima +${pk(q)} ${it.unit} ${it.name} (${bn})`, `Received +${pk(q)} ${un} ${it.en} (${bn})`, "stock");
+    else act(`Kira stok ${it.name}: ${pk(q)} ${it.unit} (${bn})`, `Counted ${it.en}: ${pk(q)} ${un} (${bn})`, "stock");
+    save();
     if (API) fetch(API + "/admin/stock/" + (SH.kind === "in" ? "receive" : "count"), { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ branch: SH.b, code: SH.code, qty: q, by, note }) }).catch(() => {});
     closeSheet(); render();
     toast(SH.kind === "in" ? L(`+${pk(q)} ${it.unit} ${it.name} direkod`, `+${pk(q)} ${window.AMBER_T[it.unit] || it.unit} ${it.en} recorded`) : L(`${it.name}: ${pk(q)} ${it.unit} disimpan`, `${it.en}: ${pk(q)} ${window.AMBER_T[it.unit] || it.unit} saved`));
@@ -478,7 +599,7 @@
   const render = () => {
     shell();
     const m = $("#content");
-    const html = V.route === "dashboard" ? vDashboard() : V.route === "stok" ? vStock() : V.route === "order" ? vOrder() : V.route === "tetapan" ? vSettings() : SOON[V.route] ? vSoon(V.route) : vDashboard();
+    const html = V.route === "dashboard" ? vDashboard() : V.route === "stok" ? vStock() : V.route === "order" ? vOrder() : V.route === "tetapan" ? vSettings() : V.route === "umum" ? vAnn() : V.route === "promo" ? vPromo() : V.route === "ringkasan" ? vNight() : V.route === "log" ? vLog() : SOON[V.route] ? vSoon(V.route) : vDashboard();
     m.innerHTML = html;
     const c = $("#chart"); if (c) lineChart(c, V.period === 30 ? 30 : 14);
     document.title = `${(TITLES[V.route] || TITLES.dashboard)[0]} · Amber Admin`;
@@ -503,18 +624,38 @@
     if (t.matches("[data-clear]")) { draft()[t.dataset.clear] = {}; save(); render(); return; }
     if (t.matches("[data-resuggest]")) { S.draft = suggest(); save(); render(); toast(L("Cadangan dikira semula ikut stok terkini", "Suggestions recalculated from current stock")); return; }
     if (t.matches("[data-setwa]")) { openWa(); return; }
-    if (t.matches("[data-savewa]")) { S.wa = $("#wa2").value.trim(); save(); closeSheet(); render(); toast(L("Nombor disimpan", "Number saved")); return; }
+    if (t.matches("[data-savewa]")) { S.wa = $("#wa2").value.trim(); act(`Tukar nombor WhatsApp ${supplierName()}`, `Changed ${supplierName()} WhatsApp number`, "set"); save(); closeSheet(); render(); toast(L("Nombor disimpan", "Number saved")); return; }
     if (t.matches("[data-send]")) {
       const num = waNum(S.wa); if (!num) { openWa(); return; }
       const txt = msgText(); if (!txt) return;
       const bs = branches().filter(b => Object.keys(draft()[b.id] || {}).length);
-      S.hist.unshift({ t: Date.now(), n: bs.reduce((a, b) => a + Object.keys(draft()[b.id]).length, 0), br: bs.map(b => b.id), text: txt }); S.hist = S.hist.slice(0, 50); save();
+      S.hist.unshift({ t: Date.now(), n: bs.reduce((a, b) => a + Object.keys(draft()[b.id]).length, 0), br: bs.map(b => b.id), text: txt }); S.hist = S.hist.slice(0, 50);
+      { const n = S.hist[0].n, names = bs.map(b => b.name).join(", "); act(`Hantar order ${n} item ke ${supplierName()} (${names})`, `Sent a ${n}-item order to ${supplierName()} (${names})`, "order"); }
+      save();
       window.open(`https://wa.me/${num}?text=${encodeURIComponent(txt)}`, "_blank", "noopener"); render(); return;
     }
     if (t.matches("[data-resend]")) { const h = S.hist.find(x => String(x.t) === t.dataset.resend); const num = waNum(S.wa); if (!h) return; if (!num) { openWa(); return; } window.open(`https://wa.me/${num}?text=${encodeURIComponent(h.text)}`, "_blank", "noopener"); return; }
-    if (t.matches("[data-savesettings]")) { S.wa = $("#wa").value.trim(); S.who = $("#who").value.trim(); save(); render(); toast(L("Tetapan disimpan", "Settings saved")); return; }
-    if (t.matches("[data-reset]")) { if (t.dataset.sure) { const wa = S.wa, who = S.who; S = fresh(); S.wa = wa; S.who = who; save(); render(); toast(L("Data contoh diset semula", "Sample data reset")); } else { t.dataset.sure = "1"; t.lastChild.textContent = L("Tekan sekali lagi untuk sahkan", "Tap again to confirm"); } return; }
+    if (t.matches("[data-savesettings]")) { S.wa = $("#wa").value.trim(); S.who = $("#who").value.trim(); act("Simpan tetapan", "Saved settings", "set"); save(); render(); toast(L("Tetapan disimpan", "Settings saved")); return; }
+    if (t.matches("[data-pin]")) { const a = S.ann.find(x => String(x.id) === t.dataset.pin); a.pin = !a.pin; save(); render(); return; }
+    if (t.matches("[data-delann]")) { if (t.dataset.sure) { const a = S.ann.find(x => String(x.id) === t.dataset.delann); S.ann = S.ann.filter(x => x !== a); act(`Padam pengumuman "${a.title}"`, `Deleted announcement "${a.title}"`, "ann"); save(); render(); } else { t.dataset.sure = "1"; t.style.background = "var(--crit-bg)"; t.style.color = "var(--crit)"; toast(L("Tekan sekali lagi untuk padam", "Tap again to delete"), "alert"); } return; }
+    if (t.matches("[data-read]")) { const a = S.ann.find(x => String(x.id) === t.dataset.read), n = t.dataset.n; if (a.reads[n]) delete a.reads[n]; else a.reads[n] = Date.now(); save(); render(); return; }
+    if (t.matches("[data-postann]")) { const ti = $("#anT").value.trim(), bo = $("#anB").value.trim(), br = $$("[data-anbr]:checked").map(x => x.value);
+      if (!ti || !bo) return toast(L("Isi tajuk dan mesej dulu", "Fill in the title and message first"), "alert"); if (!br.length) return toast(L("Pilih sekurang-kurangnya satu cawangan", "Pick at least one branch"), "alert");
+      S.ann.unshift({ id: Date.now(), t: Date.now(), title: ti, body: bo, br, pin: $("#anP").checked, reads: {} }); act(`Hantar pengumuman "${ti}"`, `Posted announcement "${ti}"`, "ann"); save(); render(); toast(L("Pengumuman dihantar", "Announcement posted")); return; }
+    if (t.matches("[data-verify]")) { verify(); return; }
+    if (t.matches("[data-redeem]")) { const b = V.branch === "all" ? "sa" : V.branch; S.used.unshift({ code: CHK.code, t: Date.now(), b, by: S.who || "Staf" }); const p = S.promos.find(x => x.id === 2); if (p) p.uses++; act(`Guna kod ${CHK.code} (${BR[b].name})`, `Redeemed code ${CHK.code} (${BR[b].name})`, "promo"); CHK = { code: CHK.code, st: "done" }; save(); render(); return; }
+    if (t.matches("[data-tog]")) { const p = S.promos.find(x => String(x.id) === t.dataset.tog); p.on = !p.on; act(`Tukar promo ${p.name}: ${p.on ? "aktif" : "tutup"}`, `Changed promo ${p.name}: ${p.on ? "active" : "off"}`, "promo"); save(); render(); return; }
+    if (t.matches("[data-newpromo]")) { openPromo(); return; }
+    if (t.matches("[data-savepromo]")) { const name = $("#pN").value.trim(), val = +$("#pV").value || 0, br = $$("[data-pbr]:checked").map(x => x.value);
+      if (!name || !val || !br.length) return toast(L("Isi nama, nilai dan cawangan", "Fill in name, value and branch"), "alert");
+      S.promos.push({ id: Date.now(), name, code: $("#pC").value.trim().toUpperCase(), kind: $("#pK").value, val, note: $("#pT").value.trim(), br, on: true, uses: 0 }); act(`Buat promo ${name}`, `Created promo ${name}`, "promo"); save(); closeSheet(); render(); toast(L("Promo disimpan", "Promo saved")); return; }
+    if (t.matches("[data-copynight]")) { navigator.clipboard?.writeText(nightText()).then(() => toast(L("Teks disalin", "Text copied"))).catch(() => {}); return; }
+    if (t.matches("[data-lf]")) { V.lf = t.dataset.lf; render(); return; }
+    if (t.matches("[data-reset]")) { if (t.dataset.sure) { const wa = S.wa, who = S.who; S = fresh(); S.wa = wa; S.who = who; seedExtras(); save(); render(); toast(L("Data contoh diset semula", "Sample data reset")); } else { t.dataset.sure = "1"; t.lastChild.textContent = L("Tekan sekali lagi untuk sahkan", "Tap again to confirm"); } return; }
   });
+  const verify = () => { const c = ($("#vc")?.value || "").trim().toUpperCase().replace(/\s+/g, "").replace(/^MUSANG(?!-)/, "MUSANG-"); if (!c) return;
+    const u = S.used.find(x => x.code === c); CHK = { code: c, st: !CODE_RE.test(c) ? "bad" : u ? "used" : "ok", u }; render(); };
+  document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "vc") verify(); });
   $("#scrim").addEventListener("click", () => { closeSheet(); $("#app").classList.remove("drawer"); $("#scrim").classList.remove("on"); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeSheet(); $("#app").classList.remove("drawer"); } });
   document.addEventListener("change", (e) => {
