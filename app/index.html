@@ -150,6 +150,11 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .it .fs{display:block;min-height:34px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);font:700 13px Manrope,sans-serif;padding:0 8px;color:var(--choc)}
 .notme{display:block;margin:-4px 0 10px auto;color:var(--org2);font-weight:700;font-size:13px;min-height:32px;text-decoration:underline}
 .it .ipr{display:block;color:var(--org2);font:800 14px Figtree,sans-serif;margin-top:2px}.it .ipr i{display:inline-block;white-space:nowrap;font:600 12px Manrope,sans-serif;font-style:normal;color:var(--soft);margin-left:6px}
+.it .shot{display:inline-flex;align-items:center;gap:4px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);padding:2px 4px 2px 8px;font:700 12.5px Manrope,sans-serif;color:var(--choc);min-height:32px;flex:none}
+.it .shot button{width:24px;height:24px;border-radius:50%;background:#fff;font:800 15px Figtree,sans-serif;color:var(--org)}
+.it .shot b{min-width:14px;text-align:center}
+.it .shot small{display:inline;margin:0 2px 0 2px;font-size:11px}
+.qrow b small{display:block;font:600 12px Manrope,sans-serif;color:var(--soft)}
 .it small{display:block;color:var(--soft);font-weight:600;font-size:12.5px;margin-top:2px}
 .qty{display:flex;align-items:center;gap:4px;flex:none;background:var(--paper);border-radius:99px;padding:3px}
 .qty button{width:34px;height:34px;border-radius:50%;background:#fff;font-weight:800;font-size:18px;box-shadow:0 1px 0 var(--line)}
@@ -559,6 +564,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     <div id="dFlav"><p class="lbl">Pilih perisa</p><div class="seg fill" id="flav"></div></div>
     <p class="lbl">Tahap manis</p><div class="seg fill" id="sweet"></div>
     <div id="dIce"><p class="lbl">Ais</p><div class="seg fill" id="ice"></div></div>
+    <div class="qrow" id="dShot"><b>Extra shot<small>RM2 satu shot</small></b><div class="qty"><button type="button" id="dShMinus" aria-label="Kurang shot">−</button><output id="dSh">0</output><button type="button" id="dShPlus" aria-label="Tambah shot">+</button></div></div>
     <div class="qrow"><b>Berapa cawan?</b><div class="qty"><button type="button" id="dMinus" aria-label="Kurang">−</button><output id="dQty">1</output><button type="button" id="dPlus" aria-label="Tambah">+</button></div></div>
     <button class="big" type="button" id="dAdd">Masuk bakul</button>
   </div></div>
@@ -727,11 +733,15 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     if (Date.now() - lastSeen > CART_TTL && Object.keys(S.cart).length) { S.cart = {}; S.pid = ""; S.edit = ""; S.cute = false; save(); drawGrid(); refresh(); toast("Bakul dikosongkan untuk order baru"); }
   });
   // cart key: "i", "i|flavour" or "i|flavour|sweet|ice" (empty part = default)
-  const keyOf = (i, f, sw, ic) => (sw || ic) ? `${i}|${f || ""}|${sw || ""}|${ic || ""}` : f ? `${i}|${f}` : `${i}`;
-  const parse = (k) => { const [i, f, sw, ic] = k.split("|"); return [+i, f || "", sw || "", ic || ""]; };
+  // cart key: "i", "i|flav", "i|flav|sweet|ice" or "i|flav|sweet|ice|shots" (extra espresso shots, RM2 each)
+  const SHOT_RM = 2, SHOT_MAX = 9;
+  const shotOk = (i) => MENU[i][2] === "Kopi" || MENU[i][1] === "Mocha Frappe"; // coffee drinks only
+  const keyOf = (i, f, sw, ic, sh) => sh > 0 ? `${i}|${f || ""}|${sw || ""}|${ic || ""}|${sh}` : (sw || ic) ? `${i}|${f || ""}|${sw || ""}|${ic || ""}` : f ? `${i}|${f}` : `${i}`;
+  const parse = (k) => { const [i, f, sw, ic, sh] = k.split("|"); return [+i, f || "", sw || "", ic || "", Math.max(0, Math.min(SHOT_MAX, +sh || 0))]; };
+  const shotTxt = (sh) => sh ? `+${sh} extra shot` : "";
   const optsOf = (f, sw, ic) => [f, sw, ic].filter(Boolean);
   const nameOf = (i, f) => MENU[i][5] && f ? `${f} ${MENU[i][1].split(" ").pop()}` : MENU[i][1]; // "Hazelnut Chocolate"
-  const label = (i, f, sw, ic) => { const o = optsOf("", sw, ic); return o.length ? `${nameOf(i, f)} (${o.join(", ")})` : nameOf(i, f); };
+  const label = (i, f, sw, ic, sh) => { const o = [...optsOf("", sw, ic), shotTxt(sh)].filter(Boolean); return o.length ? `${nameOf(i, f)} (${o.join(", ")})` : nameOf(i, f); };
   const sumOf = (c) => Object.values(c).reduce((a, b) => a + b, 0);
   const count = () => sumOf(S.cart);
   const freeOf = (n) => Math.floor(n / 4);
@@ -783,7 +793,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   // every other button gets the soft click (buttons with their own sound are skipped)
   document.addEventListener("click", (e) => {
     const b = e.target.closest("button, a, [role=switch], .drink .ph, .drink h3");
-    if (!b || b.closest(".ctl, .it .qty, #cute, #codeT, #snd, #sendBtn, #promo2, #dAdd, .game")) return;
+    if (!b || b.closest(".ctl, .it .qty, .it .shot, #dShot, #cute, #codeT, #snd, #sendBtn, #promo2, #dAdd, .game")) return;
     sfx.tap();
   }, true);
   const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/>';
@@ -920,6 +930,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     "Sparkling Honey Yuzu": 6.9, "Sparkling Mango": 6.9, "Sparkling Peach": 6.9, "Sparkling Strawberry Lychee": 6.9, "Sparkling Kiwi": 6.9
   };
   const priceOf = (i) => { const v = PRICE[MENU[i][1]]; return typeof v === "number" ? v : null; };
+  const unitOf = (i, sh) => priceOf(i) === null ? null : priceOf(i) + SHOT_RM * (sh || 0); // drink + extra shots
   const freeOfCart = (c) => { // -> { n, items: [[label, qty]], known }
     const cups = Object.entries(c).flatMap(([k, q]) => { const [i, f, sw, ic] = parse(k); return Array(q).fill([i, label(i, f, sw, ic), priceOf(i)]); });
     const n = freeOf(cups.length); if (!n) return { n: 0, items: [], known: true };
@@ -943,11 +954,11 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     if (now > freeOf(before)) { setTimeout(() => { confetti(); sfx.yay(); freePop(freeOfCart(S.cart)); }, 450); return true; }
     return false;
   };
-  const addItem = (i, f, q, from, silent, sw = "", ic = "") => {
-    const before = count(), k = keyOf(i, f, sw, ic);
+  const addItem = (i, f, q, from, silent, sw = "", ic = "", sh = 0) => {
+    const before = count(), k = keyOf(i, f, sw, ic, sh);
     S.cart[k] = Math.min(20, (S.cart[k] || 0) + q); if (!S.pid) S.pid = newId(); save();
     fly(from); buzz(); sfx.up(); updCard(i, 1); refresh(true);
-    if (!changed(before) && !silent) toast(`${q} ${label(i, f, sw, ic)} masuk bakul`);
+    if (!changed(before) && !silent) toast(`${q} ${label(i, f, sw, ic, sh)} masuk bakul`);
   };
   const removeOne = (i) => { // takes one away from the latest line of this drink
     const ks = Object.keys(S.cart).filter(k => parse(k)[0] === i); if (!ks.length) return;
@@ -956,27 +967,29 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   };
 
   // drink sheet
-  let cur = 0, dq = 1, flav = FLAVS[0], dSw = "", dIc = "";
+  let cur = 0, dq = 1, flav = FLAVS[0], dSw = "", dIc = "", dSh = 0;
   const chips = (el, list, val, attr) => { el.innerHTML = list.map(([v, t]) => `<button class="chip" type="button" data-${attr}="${v}" aria-pressed="${v === val}">${t}</button>`).join(""); };
   const dv = $("dv");
   const openSheet = (v) => { v.classList.add("open"); const b = v.querySelector(".big:not([hidden])"); if (b) b.focus({ preventScroll: true }); };
   const closeSheet = (v) => v.classList.remove("open");
   const openDrink = (i) => {
-    cur = i; dq = 1; flav = FLAVS[0]; dSw = ""; dIc = "";
+    cur = i; dq = 1; flav = FLAVS[0]; dSw = ""; dIc = ""; dSh = 0;
     const [f, n, t, desc] = MENU[i];
     $("dImg").src = `img/${f}.webp`; $("dImg").alt = n;
     $("dName").textContent = n; $("dDesc").textContent = `${priceOf(i) !== null ? rm(priceOf(i)) + " · " : ""}${t} · ${desc}`;
     $("dFlav").hidden = !MENU[i][5];
     $("flav").innerHTML = FLAVS.map(x => `<button class="chip" type="button" data-f="${x}" aria-pressed="${x === flav}">${x}</button>`).join("");
     chips($("sweet"), SWEET, dSw, "s"); chips($("ice"), ICE, dIc, "c"); $("dIce").hidden = !iced(i);
-    $("dQty").textContent = dq; openSheet(dv);
+    $("dQty").textContent = dq; $("dShot").hidden = !shotOk(i); $("dSh").textContent = 0; openSheet(dv);
   };
   $("sweet").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; dSw = b.dataset.s; setSeg($("sweet"), "s", dSw); });
   $("ice").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; dIc = b.dataset.c; setSeg($("ice"), "c", dIc); });
   $("flav").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; flav = b.dataset.f; [...$("flav").children].forEach(x => x.setAttribute("aria-pressed", x === b)); });
   $("dMinus").addEventListener("click", () => { dq = Math.max(1, dq - 1); $("dQty").textContent = dq; });
   $("dPlus").addEventListener("click", () => { dq = Math.min(20, dq + 1); $("dQty").textContent = dq; });
-  $("dAdd").addEventListener("click", (e) => { if (MENU[cur][5]) { S.flav = { ...(S.flav || {}), [cur]: flav }; } addItem(cur, MENU[cur][5] ? flav : "", dq, e.currentTarget, false, dSw, iced(cur) ? dIc : ""); closeSheet(dv); });
+  $("dAdd").addEventListener("click", (e) => { if (MENU[cur][5]) { S.flav = { ...(S.flav || {}), [cur]: flav }; } addItem(cur, MENU[cur][5] ? flav : "", dq, e.currentTarget, false, dSw, iced(cur) ? dIc : "", shotOk(cur) ? dSh : 0); closeSheet(dv); });
+  $("dShMinus").addEventListener("click", () => { dSh = Math.max(0, dSh - 1); $("dSh").textContent = dSh; });
+  $("dShPlus").addEventListener("click", () => { dSh = Math.min(SHOT_MAX, dSh + 1); $("dSh").textContent = dSh; });
   grid.addEventListener("click", (e) => {
     const b = e.target.closest(".ctl button");
     if (b) {
@@ -1019,8 +1032,8 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const timeTxt = () => time.value || (time.options[0] ? time.options[0].text : "Secepat mungkin");
   const setSeg = (el, attr, val) => [...el.children].forEach(b => b.setAttribute("aria-pressed", b.dataset[attr] === String(val)));
   const drawItems = () => {
-    items.innerHTML = Object.entries(S.cart).map(([k, q]) => { const [i, f, sw, ic] = parse(k); const sel = (name, list, val) => `<select class="fs" data-fk="${k}" data-o="${name}" aria-label="${name}">${list.map(([v, t]) => `<option value="${v}"${v === val ? " selected" : ""}>${t}</option>`).join("")}</select>`;
-      return `<div class="it"><img src="img/${MENU[i][0]}.webp" alt=""><div>${esc(MENU[i][1])}${priceOf(i) !== null ? `<span class="ipr">${rm(priceOf(i) * q)}${q > 1 ? `<i>${q} × ${rm(priceOf(i))}</i>` : ""}</span>` : ""}<div class="opts">${f ? sel("Perisa", FLAVS.map(x => [x, x]), f) : ""}${sel("Manis", SWEET.map(([v, t]) => [v, v ? v : "Manis biasa"]), sw)}${iced(i) ? sel("Ais", ICE.map(([v, t]) => [v, v ? v : "Ais biasa"]), ic) : ""}</div></div><div class="qty"><button type="button" data-k="${k}" data-d="-1" aria-label="Kurang">−</button><output>${q}</output><button type="button" data-k="${k}" data-d="1" aria-label="Tambah">+</button></div></div>`; }).join("");
+    items.innerHTML = Object.entries(S.cart).map(([k, q]) => { const [i, f, sw, ic, sh] = parse(k); const sel = (name, list, val) => `<select class="fs" data-fk="${k}" data-o="${name}" aria-label="${name}">${list.map(([v, t]) => `<option value="${v}"${v === val ? " selected" : ""}>${t}</option>`).join("")}</select>`;
+      return `<div class="it"><img src="img/${MENU[i][0]}.webp" alt=""><div>${esc(MENU[i][1])}${unitOf(i, sh) !== null ? `<span class="ipr">${rm(unitOf(i, sh) * q)}${q > 1 ? `<i>${q} × ${rm(unitOf(i, sh))}</i>` : ""}</span>` : ""}<div class="opts">${f ? sel("Perisa", FLAVS.map(x => [x, x]), f) : ""}${sel("Manis", SWEET.map(([v, t]) => [v, v ? v : "Manis biasa"]), sw)}${iced(i) ? sel("Ais", ICE.map(([v, t]) => [v, v ? v : "Ais biasa"]), ic) : ""}${shotOk(i) ? `<span class="shot"><span>Extra shot</span><button type="button" data-sk="${k}" data-sd="-1" aria-label="Kurang shot">−</button><b>${sh}</b><button type="button" data-sk="${k}" data-sd="1" aria-label="Tambah shot">+</button><small>RM2 satu</small></span>` : ""}</div></div><div class="qty"><button type="button" data-k="${k}" data-d="-1" aria-label="Kurang">−</button><output>${q}</output><button type="button" data-k="${k}" data-d="1" aria-label="Tambah">+</button></div></div>`; }).join("");
   };
   const whereOf = (o) => o.mode ? `Hantar ke: ${o.college}, ${o.addr.trim() || "(blok/bilik belum diisi)"}, UiTM ${BR[o.branch][0]}` : `Ambil sendiri di: Amber Coffee UiTM ${BR[o.branch][0]}`;
   const promoLines = (c, cute, code) => { const n = sumOf(c); return [freeOf(n) ? `Promo Beli 3 Percuma 1: ${freeOf(n)} air percuma (${freeTxt(freeOfCart(c))})` : "", cute ? "Promo Muka Comel: tuntut diskaun 10%" : "", code ? `Kod game Musang Kejar: ${code} (diskaun 10%)` : ""].filter(Boolean) };
@@ -1029,7 +1042,8 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const totalOf = (c, code) => { // drinks minus the free cheapest cups, then 10% code; null if any price is missing
     const cups = Object.entries(c).flatMap(([k, q]) => Array(q).fill(priceOf(parse(k)[0])));
     if (!cups.length || cups.some(v => v === null)) return null;
-    const sub = cups.reduce((a, b) => a + b, 0), fr = [...cups].sort((a, b) => a - b).slice(0, freeOf(cups.length)).reduce((a, b) => a + b, 0);
+    const shots = Object.entries(c).reduce((a, [k, q]) => a + SHOT_RM * parse(k)[4] * q, 0); // extra shots are always paid, also on a free cup
+    const sub = cups.reduce((a, b) => a + b, 0) + shots, fr = [...cups].sort((a, b) => a - b).slice(0, freeOf(cups.length)).reduce((a, b) => a + b, 0);
     const disc = code ? Math.round((sub - fr) * 10) / 100 : 0;
     return { sub, fr, disc, total: sub - fr - disc };
   };
@@ -1037,7 +1051,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   // ---- WhatsApp messages, laid out like a receipt (WhatsApp shows *bold* and _italic_) ----
   const HR = "━━━━━━━━━━━━━━━", PAYLINE = "Online (FPX/kad) · bayar sebelum hantar";
   const rcpt = (...blocks) => blocks.filter(b => b && b.length).map(b => (Array.isArray(b) ? b.filter(Boolean) : [b]).join("\n")).join(`\n${HR}\n`);
-  const itemLines = (c) => Object.entries(c).map(([k, q]) => { const [i, f, sw, ic] = parse(k), o = [sw, ic].filter(Boolean).join(", "); return `• ${q}x ${label(i, f)}` + (o ? `\n   _${o}_` : ""); });
+  const itemLines = (c) => Object.entries(c).map(([k, q]) => { const [i, f, sw, ic, sh] = parse(k), o = [sw, ic, sh ? `+${sh} extra shot (${rm(SHOT_RM * sh)} secawan)` : ""].filter(Boolean).join(", "); return `• ${q}x ${label(i, f)}` + (o ? `\n   _${o}_` : ""); });
   const msg = () => {
     const n = count(), fr = freeOfCart(S.cart), code = codeOn() ? S.reward.code : "";
     const tag = S.edit ? `✏️ *TUKAR ORDER* · ganti order ${S.edit}` : !openNow() ? `⏰ *PRA-ORDER* · sila proses bila kedai buka (${nextOpen()})` : "";
@@ -1099,7 +1113,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     $("msg").textContent = msg();
     $("notme").hidden = !(S.name || S.phone || S.addr);
     const L = S.last; $("again").hidden = !L || !!n;
-    if (L) $("againTxt").textContent = Object.entries(L).map(([k, q]) => { const [i, f, sw, ic] = parse(k); return `${q}x ${label(i, f, sw, ic)}`; }).join(", ");
+    if (L) $("againTxt").textContent = Object.entries(L).map(([k, q]) => { const [i, f, sw, ic, sh] = parse(k); return `${q}x ${label(i, f, sw, ic, sh)}`; }).join(", ");
   };
   $("qrbox").innerHTML = `<div class="amt" id="amt"></div>` + qrCard() + (QR_IMAGE ? "" : `<p>QR di atas cuma contoh, QR sebenar akan dimasukkan nanti.</p>`) +
     `<label class="proof" id="proofBox"><input type="file" accept="image/*" id="proofIn" hidden><span class="ic" id="proofIc">📎</span><span id="proofTxt"></span></label>
@@ -1134,10 +1148,17 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     if (q <= 0) delete S.cart[k]; else S.cart[k] = Math.min(20, q);
     save(); buzz(); (+b.dataset.d > 0 ? sfx.up : sfx.down)(); drawGrid(); refresh(); changed(before);
   });
+  items.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-sk]"); if (!b) return;
+    const k = b.dataset.sk, [i, f, sw, ic, sh] = parse(k), ns = Math.max(0, Math.min(SHOT_MAX, sh + +b.dataset.sd)); if (ns === sh) return;
+    const nk = keyOf(i, f, sw, ic, ns), q = S.cart[k], ks = Object.keys(S.cart), at = ks.indexOf(k), next = {};
+    ks.forEach((x, j) => { if (j === at) next[nk] = Math.min(20, (S.cart[nk] && nk !== x ? S.cart[nk] : 0) + q); else if (x !== nk) next[x] = S.cart[x]; });
+    S.cart = next; save(); buzz(); (ns > sh ? sfx.up : sfx.down)(); drawGrid(); refresh();
+  });
   items.addEventListener("change", (e) => {
     const sel = e.target.closest("select[data-fk]"); if (!sel) return;
-    const k = sel.dataset.fk, [i, f, sw, ic] = parse(k), o = sel.dataset.o, v = sel.value;
-    const nk = keyOf(i, o === "Perisa" ? v : f, o === "Manis" ? v : sw, o === "Ais" ? v : ic); if (nk === k) return;
+    const k = sel.dataset.fk, [i, f, sw, ic, sh] = parse(k), o = sel.dataset.o, v = sel.value;
+    const nk = keyOf(i, o === "Perisa" ? v : f, o === "Manis" ? v : sw, o === "Ais" ? v : ic, sh); if (nk === k) return;
     const q = S.cart[k], ks = Object.keys(S.cart), at = ks.indexOf(k), next = {}; // keep the line in place
     ks.forEach((x, j) => { if (j === at) next[nk] = Math.min(20, (S.cart[nk] && nk !== x ? S.cart[nk] : 0) + q); else if (x !== nk) next[x] = S.cart[x]; });
     S.cart = next;
@@ -1159,9 +1180,9 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   let lastProof = null;
   const PKEY = "amberPay1";
   const payOnline = async () => { // make a toyyibPay bill for this cart, keep the order on the phone, go and pay
-    const agg = {}; Object.entries(S.cart).forEach(([k, q]) => { const n = MENU[parse(k)[0]][1]; agg[n] = (agg[n] || 0) + q; });
+    const agg = {}, shots = Object.entries(S.cart).reduce((a, [k, q]) => a + parse(k)[4] * q, 0); Object.entries(S.cart).forEach(([k, q]) => { const n = MENU[parse(k)[0]][1]; agg[n] = (agg[n] || 0) + q; });
     const id = S.pid || newId(); S.pid = id; save();
-    const body = { id, name: S.name.trim(), phone: S.phone.trim(), mode: S.mode, college: S.college, code: codeOn(), items: Object.entries(agg).map(([name, qty]) => ({ name, qty })) };
+    const body = { id, name: S.name.trim(), phone: S.phone.trim(), mode: S.mode, college: S.college, code: codeOn(), shots, items: Object.entries(agg).map(([name, qty]) => ({ name, qty })) };
     toast("Sedang sediakan bayaran...");
     try {
       const r = await fetch(`${PAY_API}/bill`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -1237,7 +1258,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
       return `<div class="ord"><div class="hd"><b>${esc(o.id)}</b>${stChip(o)}</div>
       <p class="meta">${when(o.ts)} · UiTM ${BR[o.branch][0]} · ${o.mode ? "Hantar" : "Ambil sendiri"}</p>
       <div class="pics">${ks.slice(0, 5).map(k => `<img src="img/${MENU[parse(k)[0]][0]}.webp" alt="">`).join("")}</div>
-      <p class="sum">${ks.map(k => { const [i, f, sw, ic] = parse(k); return `${o.cart[k]}x ${esc(label(i, f, sw, ic))}`; }).join(", ")}</p>
+      <p class="sum">${ks.map(k => { const [i, f, sw, ic, sh] = parse(k); return `${o.cart[k]}x ${esc(label(i, f, sw, ic, sh))}`; }).join(", ")}</p>
       ${o.cancel ? "" : `<div class="track"><i class="on"></i><span class="${o.paid || o.done ? "on" : ""}"></span><i class="${o.paid || o.done ? "on" : ""}"></i><span class="${o.done ? "on" : ""}"></span><i class="${o.done ? "on" : ""}"></i></div>
       <div class="tl"><span>Dihantar</span><span>Dah bayar</span><span>Dapat air</span></div>`}
       <div class="acts"><button class="pill o" type="button" data-rc="${esc(o.id)}">Resit</button><button class="pill" type="button" data-re="${esc(o.id)}">Order lagi</button>${o.done || o.cancel ? "" : `${o.paid ? "" : `<button class="pill" type="button" data-pd="${esc(o.id)}">Dah bayar</button>`}<button class="pill" type="button" data-dn="${esc(o.id)}">Dah dapat air</button>${o.paid ? "" : `<button class="pill" type="button" data-ed="${esc(o.id)}">Tukar</button><button class="pill d" type="button" data-cx="${esc(o.id)}">Batal</button>`}`}</div>${!o.done && !o.cancel && o.paid ? `<p class="meta" style="margin-top:8px">Dah bayar. Nak tukar atau batal? WhatsApp ${esc(CONTACTS[o.contact][0])}.</p>` : ""}</div>`;
@@ -1289,7 +1310,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     });
     const n = sumOf(o.cart), pr = promoLines(o.cart, o.cute, o.code);
     $("rcBody").innerHTML = `<div class="rc"><img class="logo" src="img/logo-h-o.png" alt="Amber Coffee"><div class="c"><div class="no">${esc(o.id)}</div><div style="color:var(--soft)">${when(o.ts)}</div><span style="display:inline-block;margin-top:8px">${stChip(o)}</span>${o.pre ? `<div style="margin-top:6px;font-weight:800;color:var(--org2)">PRA-ORDER</div>` : ""}</div><hr>
-      ${Object.keys(o.cart).map(k => { const [i, f, sw, ic] = parse(k); return `<div class="ln"><span>${esc(label(i, f, sw, ic))}</span><span>x${o.cart[k]}</span></div>`; }).join("")}
+      ${Object.keys(o.cart).map(k => { const [i, f, sw, ic, sh] = parse(k); return `<div class="ln"><span>${esc(label(i, f, sw, ic, sh))}</span><span>x${o.cart[k]}</span></div>`; }).join("")}
       <hr><div class="ln"><span>Jumlah</span><span>${n} cawan</span></div>${pr.map(p => { const [a, b] = p.split(": "); return `<div class="ln pr"><span>${esc(a)}</span><span>${esc(b)}</span></div>`; }).join("")}
       <hr><div class="ln"><span>Cawangan</span><span>UiTM ${BR[o.branch][0]}</span></div><div class="ln"><span>${o.mode ? "Hantar ke" : "Cara"}</span><span>${o.mode ? esc(`${o.college}, ${o.addr}`) : "Ambil sendiri"}</span></div>
       <div class="ln"><span>Masa</span><span>${esc(o.time)}</span></div>${o.mode ? `<div class="ln"><span>Caj hantar</span><span>${FEE}</span></div>` : ""}<div class="ln"><span>Bayaran</span><span>${o.pay === "QR" && o.paid ? "QR · Sudah bayar (bukti dilampirkan)" : o.pay === "Online" && o.paid ? `Online · Sudah bayar${o.payRef ? ` (${esc(o.payRef)})` : ""}` : o.pay}</span></div>${typeof o.amount === "number" ? `<div class="ln"><span>Jumlah</span><span>${rm(o.amount)}</span></div>` : ""}${o.proof ? `<div class="c" style="margin-top:8px"><img src="${o.proof}" alt="Screenshot bayaran" style="max-height:140px;border-radius:10px;display:inline-block"></div>` : ""}${o.name ? `<div class="ln"><span>Nama</span><span>${esc(o.name)}</span></div>` : ""}
