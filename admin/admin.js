@@ -130,7 +130,8 @@
     ["Kandungan", [["menu", "Menu, harga & promo", "cup", "20 Dis"]]],
     ["Staf", [["staf", "Portal staf", "users", "21 Dis"]]],
     ["Cawangan", [["checklist", "Buka & tutup kedai", "clip", "22 Dis"], ["tunai", "Tunai harian", "cash", "22 Dis"], ["sisa", "Rekod sisa", "trash", "22 Dis"], ["maklum", "Maklum balas", "msg", "22 Dis"]]],
-    ["Sistem", [["tetapan", "Tetapan", "gear"]]]
+    ["Laporan", [["laporan", "Untung & kos", "chart", "19 Dis"]]],
+    ["Sistem", [["akses", "Akses & peranan", "lock", "19 Dis"], ["tetapan", "Tetapan", "gear"]]]
   ];
   const TITLES = Object.fromEntries(NAV.flatMap(([g, items]) => items.map(([id, t]) => [id, [t, g]])));
 
@@ -415,6 +416,8 @@
     checklist: ["clip", "Buka & tutup kedai", "22 Dis", "Senarai semak harian untuk setiap cawangan, dengan gambar dan masa.", [["check", "Senarai buka kedai", "Mesin, peti sejuk, kebersihan, stok awal."], ["lock", "Senarai tutup kedai", "Cuci mesin, kunci, buang sampah."], ["img", "Bukti gambar", "Staf ambil gambar, owner nampak terus."]]],
     tunai: ["cash", "Tunai harian", "22 Dis", "Kira duit laci setiap malam dan bandingkan dengan jualan POS.", [["cash", "Kira tunai", "Masukkan jumlah duit kertas dan syiling."], ["chart", "Beza dengan POS", "Kurang atau lebih terus nampak."], ["hist", "Sejarah", "Semua kiraan disimpan ikut cawangan."]]],
     sisa: ["trash", "Rekod sisa", "22 Dis", "Rekod air yang dibuang atau bahan rosak, supaya kos sebenar nampak.", [["trash", "Air dibuang", "Pilih air dan sebab (salah buat, tumpah)."], ["leaf", "Bahan rosak", "Susu basi, bahan tamat tempoh: tolak dari stok."], ["chart", "Laporan bulanan", "Kos sisa setiap cawangan."]]],
+    laporan: ["chart", "Untung & kos", "19 Dis", "Berapa untung sebenar setiap cawan, setiap cawangan, setiap bulan.", [["cup", "Kos setiap cawan", "Dikira dari resepi dan harga pek setiap bahan."], ["cash", "Untung kasar", "Jualan tolak kos bahan, ikut cawangan dan air."], ["chart", "Bulan ke bulan", "Bandingkan jualan, cawan dan untung dengan bulan lepas."], ["star", "Air paling untung", "Bukan sahaja paling laris, tapi paling banyak untung."]]],
+    akses: ["lock", "Akses & peranan", "19 Dis", "Log masuk dengan e-mel dan kod sekali guna. Setiap orang nampak apa yang perlu sahaja.", [["star", "Boss", "Nampak semua: jualan, laporan untung, order pembekal, tetapan."], ["users", "Supervisor", "Urus cawangan sendiri: stok, checklist, lulus syif."], ["cup", "Staf", "Terima stok, checklist, mohon cuti dan MC."], ["x", "Buang akses", "Staf berhenti? Buang e-mel, akses terus tamat."]]],
     maklum: ["msg", "Maklum balas", "22 Dis", "Komen dan rating pelanggan dari app, ikut cawangan.", [["star", "Rating", "Purata bintang setiap cawangan."], ["msg", "Komen", "Baca dan tanda sudah diselesaikan."]]]
   };
   const vSoon = (id) => { const [i, t, d, desc, feats] = SOON[id];

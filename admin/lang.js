@@ -71,6 +71,17 @@ window.AMBER_T = Object.assign({
   "Laporan bulanan": "Monthly report", "Kos sisa setiap cawangan.": "Waste cost per branch.",
   "Komen dan rating pelanggan dari app, ikut cawangan.": "Customer comments and ratings from the app, by branch.", "Rating": "Ratings",
   "Purata bintang setiap cawangan.": "Average stars per branch.", "Komen": "Comments", "Baca dan tanda sudah diselesaikan.": "Read them and mark them as resolved.",
+  "Laporan": "Reports", "Untung & kos": "Profit & cost", "Akses & peranan": "Access & roles",
+  "Berapa untung sebenar setiap cawan, setiap cawangan, setiap bulan.": "Your real profit per cup, per branch, per month.",
+  "Kos setiap cawan": "Cost per cup", "Dikira dari resepi dan harga pek setiap bahan.": "Worked out from the recipes and each ingredient's pack price.",
+  "Untung kasar": "Gross profit", "Jualan tolak kos bahan, ikut cawangan dan air.": "Sales minus ingredient cost, by branch and drink.",
+  "Bulan ke bulan": "Month on month", "Bandingkan jualan, cawan dan untung dengan bulan lepas.": "Compare sales, cups and profit with last month.",
+  "Air paling untung": "Most profitable drinks", "Bukan sahaja paling laris, tapi paling banyak untung.": "Not just the best sellers, but the ones that earn the most.",
+  "Log masuk dengan e-mel dan kod sekali guna. Setiap orang nampak apa yang perlu sahaja.": "Sign in with email and a one-time code. Everyone sees only what they need.",
+  "Boss": "Boss", "Nampak semua: jualan, laporan untung, order pembekal, tetapan.": "Sees everything: sales, profit reports, supplier orders, settings.",
+  "Supervisor": "Supervisor", "Urus cawangan sendiri: stok, checklist, lulus syif.": "Runs their own branch: stock, checklists, shift approvals.",
+  "Terima stok, checklist, mohon cuti dan MC.": "Receive stock, checklists, apply for leave and MC.",
+  "Buang akses": "Remove access", "Staf berhenti? Buang e-mel, akses terus tamat.": "Staff member left? Remove their email and access ends at once.",
   // toasts and short words
   "baru tadi": "just now"
 }, window.AMBER_T || {});
