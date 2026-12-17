@@ -1,0 +1,536 @@
+/* Amber Admin: screens. Plain JS, no build step. */
+(() => {
+  const D = window.AMBER_DATA, CFG = window.AMBER_ADMIN || {};
+  const API = (CFG.ODOO_API || "").replace(/\/+$/, "");
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const en = () => window.AmberLang && window.AmberLang.lang === "en";
+  const L = (bm, e) => en() ? e : bm; // for text built here in both languages
+  const tn = (bm, e) => `<span translate="no">${esc(L(bm, e))}</span>`;
+  const BR = Object.fromEntries(D.BRANCHES.map(b => [b.id, b]));
+  const ITEM = Object.fromEntries(D.ITEMS.map(i => [i.code, i]));
+
+  // ---------- icons ----------
+  const P = {
+    dash: "M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z",
+    box: "M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8",
+    truck: "M2 6h12v10H2zM14 9h4l3 3v4h-7M6.5 19.5a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6zM17.5 19.5a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6z",
+    cup: "M6 8h12l-1.3 11.2a2 2 0 0 1-2 1.8H9.3a2 2 0 0 1-2-1.8zM4.5 8h15M8 8l1-4h6l1 4",
+    users: "M16 20v-1.5A3.5 3.5 0 0 0 12.5 15h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.15a3.5 3.5 0 0 1 0 6.7",
+    check: "M5 12.5l4.5 4.5L19 7",
+    clip: "M9 3.5h6v3H9zM7 5H5v16h14V5h-2M9 13.5l2 2 4-4",
+    cash: "M3 6h18v12H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6.5 9.5v.01M17.5 14.5v.01",
+    trash: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
+    msg: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z",
+    bell: "M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0",
+    search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",
+    plus: "M12 5v14M5 12h14", minus: "M5 12h14", x: "M6 6l12 12M18 6 6 18",
+    alert: "M12 3.5 2.5 20h19zM12 10v4M12 17h.01",
+    up: "M7 14l5-5 5 5", down: "M7 10l5 5 5-5", right: "M5 12h14M13 6l6 6-6 6", back: "M19 12H5M11 6l-6 6 6 6",
+    gear: "M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4",
+    clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
+    menu: "M4 7h16M4 12h16M4 17h16",
+    edit: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
+    count: "M20 11a8 8 0 0 0-14.9-3.5M4 4v4h4M4 13a8 8 0 0 0 14.9 3.5M20 20v-4h-4",
+    store: "M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6",
+    phone: "M8 2.5h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2zM11 18.5h2",
+    cal: "M4 6h16v15H4zM4 10h16M8 3v4M16 3v4",
+    send: "M21 3 10 14M21 3l-6.5 18-4.5-7-7-4.5z",
+    hist: "M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5M3.5 3.5v5h5M12 7.5V12l3 2",
+    table: "M3 5h18v14H3zM3 10h18M3 15h18M9 5v14",
+    chart: "M4 20V11M10 20V5M16 20v-6M21 20H3",
+    tag: "M3 12V4h8l10 10-8 8zM7.5 8.5h.01",
+    img: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9.5h.01",
+    leaf: "M5 19c0-8 5-14 15-14 0 10-6 15-14 15M5 19l7-7",
+    star: "M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z",
+    swap: "M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7",
+    file: "M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6",
+    lock: "M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
+    link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
+    more: "M5 12h.01M12 12h.01M19 12h.01",
+    pin: "M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+    app: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 12.5l2.5 2.5 4.5-5"
+  };
+  const ic = (n, c = "") => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n] || ""}"/></svg>`;
+
+  // ---------- formatting ----------
+  const MON = ["Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ogo", "Sep", "Okt", "Nov", "Dis"];
+  const MON_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const DAY = ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu"];
+  const DAY_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const dShort = (d) => `${d.getUTCDate()} ${(en() ? MON_EN : MON)[d.getUTCMonth()]}`;
+  const dLong = (d) => `${(en() ? DAY_EN : DAY)[d.getUTCDay()]}, ${dShort(d)} ${d.getUTCFullYear()}`;
+  const dLongBM = (d) => `${DAY[d.getUTCDay()]}, ${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  const hm = (ms) => { const d = new Date(ms + 8 * 3600e3); let h = d.getUTCHours(); const m = String(d.getUTCMinutes()).padStart(2, "0"); const pm = h >= 12; h = h % 12 || 12; return `${h}:${m} ${en() ? (pm ? "pm" : "am") : (pm ? "ptg" : "pg")}`; };
+  const ago = (ms) => { const m = Math.round((Date.now() - ms) / 60e3); if (m < 1) return L("baru tadi", "just now"); if (m < 60) return L(`${m} min lalu`, `${m} min ago`); const h = Math.floor(m / 60); if (h < 24) return L(`${h} jam lalu`, `${h} h ago`); return dShort(new Date(ms + 8 * 3600e3)); };
+  const rm = (n, dp = 0) => "RM " + Number(n).toLocaleString("en-MY", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  const int = (n) => Math.round(n).toLocaleString("en-MY");
+  const pk = (q) => (Math.round(q * 10) / 10).toLocaleString("en-MY", { maximumFractionDigits: 1 });
+
+  // ---------- state ----------
+  const KEY = "amber-admin-v1";
+  const fresh = () => {
+    const now = Date.now(), stock = D.sampleStock();
+    return {
+      stock, wa: CFG.SUPPLIER_WA || "", who: "", draft: null, hist: [],
+      log: [ // SAMPLE history
+        { t: now - 50 * 60e3, b: "sa", code: "SUSU-SEGAR", kind: "in", q: 24, by: "Amaan", note: "" },
+        { t: now - 3.2 * 3600e3, b: "pa", code: "CAWAN-16", kind: "in", q: 6, by: "Amirul", note: "" },
+        { t: now - 5 * 3600e3, b: "tp", code: "SY-CARAMEL", kind: "set", q: 1, by: "Syazwan", note: "Kira hujung minggu" },
+        { t: now - 26 * 3600e3, b: "sa", code: "BJ-KOPI", kind: "in", q: 4, by: "Akmal", note: "" }
+      ]
+    };
+  };
+  let S; try { S = JSON.parse(localStorage.getItem(KEY) || "null"); } catch { S = null; }
+  if (!S || !S.stock) S = fresh();
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+  save();
+
+  const V = { route: "dashboard", branch: localStorage.getItem("amber-admin-br") || "all", period: 7, filter: "all", q: "", table: false, live: false, err: "" };
+  const branches = () => V.branch === "all" ? D.BRANCHES : [BR[V.branch]];
+
+  // ---------- data (sample now, Odoo worker later) ----------
+  let SALES = null, ORDERS = null;
+  const buildSample = () => {
+    const now = D.myNow(), frac = D.openFrac(now);
+    SALES = {}; D.BRANCHES.forEach(b => {
+      SALES[b.id] = [];
+      for (let i = 60; i >= 0; i--) { const d = new Date(now.getTime() - i * 864e5); SALES[b.id].push({ d, ...D.daySales(b, d, i === 0 ? frac : 1) }); }
+    });
+    // "today so far" vs "yesterday at the same time"
+    SALES._yNow = {}; D.BRANCHES.forEach(b => { SALES._yNow[b.id] = D.daySales(b, new Date(now.getTime() - 864e5), frac); });
+    ORDERS = D.sampleAppOrders(now);
+  };
+  const loadLive = async () => {
+    if (!API) return;
+    try {
+      const get = async (p) => { const r = await fetch(API + p, { credentials: "include" }); if (!r.ok) throw new Error(p + " " + r.status); return r.json(); };
+      const [sales, stock, orders] = await Promise.all([get("/admin/sales?days=61"), get("/admin/stock"), get("/admin/orders?limit=12")]);
+      // expected: sales = { sa: [{date:"2026-12-17", rm, cups, app, appRm}], ... }, stock = { sa: { CODE: packs } }, orders = [{id,name,branch,items:[[q,name]],total,pay,time,status}]
+      Object.keys(sales).forEach(b => { if (BR[b]) SALES[b] = sales[b].map(x => ({ ...x, d: new Date(x.date + "T00:00:00Z") })); });
+      SALES._yNow = null;
+      Object.keys(stock).forEach(b => { if (BR[b]) S.stock[b] = { ...S.stock[b], ...stock[b] }; });
+      ORDERS = orders; V.live = true; V.err = ""; render();
+    } catch (e) { V.live = false; V.err = String(e.message || e); render(); }
+  };
+
+  const st = (q, it) => q <= 0 ? "crit" : q <= it.alert ? "warn" : "ok";
+  const ST = { ok: ["Cukup", "OK", "check"], warn: ["Rendah", "Low", "alert"], crit: ["Habis", "Out", "x"] };
+  const chipSt = (s) => `<span class="chip ${s}">${ic(ST[s][2])}${ST[s][0]}</span>`;
+  const lowList = (bids = branches().map(b => b.id)) => {
+    const out = [];
+    bids.forEach(b => D.ITEMS.forEach(it => { const q = S.stock[b][it.code] ?? 0; if (q <= it.alert) out.push({ b, it, q, s: st(q, it) }); }));
+    return out.sort((a, b) => (a.q / a.it.alert) - (b.q / b.it.alert));
+  };
+
+  // ---------- shell ----------
+  const NAV = [
+    ["Utama", [["dashboard", "Dashboard", "dash"]]],
+    ["Operasi", [["stok", "Stok bahan", "box"], ["order", "Order CoffeeHub", "truck"]]],
+    ["Kandungan", [["menu", "Menu, harga & promo", "cup", "20 Dis"]]],
+    ["Staf", [["staf", "Portal staf", "users", "21 Dis"]]],
+    ["Cawangan", [["checklist", "Buka & tutup kedai", "clip", "22 Dis"], ["tunai", "Tunai harian", "cash", "22 Dis"], ["sisa", "Rekod sisa", "trash", "22 Dis"], ["maklum", "Maklum balas", "msg", "22 Dis"]]],
+    ["Sistem", [["tetapan", "Tetapan", "gear"]]]
+  ];
+  const TITLES = Object.fromEntries(NAV.flatMap(([g, items]) => items.map(([id, t]) => [id, [t, g]])));
+
+  const shell = () => {
+    const low = lowList(D.BRANCHES.map(b => b.id)).length;
+    $("#nav").innerHTML = NAV.map(([g, items]) => `<div class="ng">${g}</div>` + items.map(([id, t, i, soon]) =>
+      `<a class="nl${V.route === id ? " on" : ""}" href="#${id}">${ic(i)}<span>${t}</span>${id === "stok" && low ? `<span class="badge num">${low}</span>` : ""}${soon ? `<span class="soon">${soon}</span>` : ""}</a>`).join("")).join("");
+    const [t, g] = TITLES[V.route] || TITLES.dashboard;
+    $("#title").textContent = t; $("#crumb").textContent = g;
+    $("#brs").innerHTML = `<button data-br="all" aria-pressed="${V.branch === "all"}">Semua cawangan</button>` + D.BRANCHES.map(b => `<button data-br="${b.id}" aria-pressed="${V.branch === b.id}"><i class="dot" style="--c:${b.color}"></i>${b.name}</button>`).join("");
+    $("#brsel").innerHTML = `<option value="all">Semua cawangan</option>` + D.BRANCHES.map(b => `<option value="${b.id}"${V.branch === b.id ? " selected" : ""}>${b.name}</option>`).join("");
+    $("#brsel").value = V.branch;
+    $("#bellpip").textContent = low; $("#bellpip").hidden = !low;
+    $("#tabbar").innerHTML = [["dashboard", "Dashboard", "dash"], ["stok", "Stok", "box"], ["order", "Order", "truck"]].map(([id, t, i]) =>
+      `<a href="#${id}" class="${V.route === id ? "on" : ""}">${ic(i)}<span>${t}</span>${id === "stok" && low ? `<span class="pip num">${low}</span>` : ""}</a>`).join("") + `<button data-drawer>${ic("menu")}<span>Lagi</span></button>`;
+    const rb = $("#ribbon");
+    if (V.live) { rb.className = "ribbon live"; rb.innerHTML = `<i class="pulse"></i><span><b>Live dari Odoo.</b> Data dikemas kini terus dari sistem.</span>`; }
+    else if (API && V.err) { rb.className = "ribbon"; rb.innerHTML = `<i class="pulse"></i><span><b>Odoo tak dapat dihubungi.</b> Sekarang tunjuk data contoh.</span>`; }
+    else { rb.className = "ribbon"; rb.innerHTML = `<i class="pulse"></i><span><b>Data contoh.</b> Nombor jualan dan order di sini belum sebenar. Ia akan jadi live bila Odoo disambung.</span>`; }
+  };
+
+  // ---------- charts ----------
+  const spark = (vals, color = "var(--org)") => {
+    const w = 96, h = 36, mx = Math.max(...vals), mn = Math.min(...vals), sp = mx - mn || 1;
+    const pts = vals.map((v, i) => [i / (vals.length - 1) * w, h - 4 - (v - mn) / sp * (h - 8)]);
+    const d = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join("");
+    const last = pts[pts.length - 1];
+    return `<svg class="spark" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${d}L${w} ${h}L0 ${h}Z" fill="${color}" opacity=".08"/><path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${last[0]}" cy="${last[1]}" r="3.2" fill="${color}" stroke="#fff" stroke-width="1.5"/></svg>`;
+  };
+  const niceMax = (v) => { const p = Math.pow(10, Math.floor(Math.log10(v || 1))); for (const m of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * p >= v) return m * p; return 10 * p; };
+
+  const lineChart = (el, days) => {
+    const bs = branches(), W = el.clientWidth || 800, H = el.querySelector("svg") ? 0 : 0;
+    const h = window.innerWidth < 560 ? 220 : 280, pad = { l: 52, r: 96, t: 14, b: 30 };
+    if (W < 600) pad.r = 14;
+    const n = days, series = bs.map(b => ({ b, v: SALES[b.id].slice(0, -1).slice(-n) }));
+    const max = niceMax(Math.max(...series.flatMap(s => s.v.map(x => x.rm))) * 1.05);
+    const x = (i) => pad.l + i / (n - 1) * (W - pad.l - pad.r), y = (v) => pad.t + (1 - v / max) * (h - pad.t - pad.b);
+    const ticks = [0, .25, .5, .75, 1].map(f => f * max);
+    const dates = series[0].v.map(x => x.d);
+    const every = n > 14 ? (W < 600 ? 7 : 4) : (W < 600 ? 3 : 2);
+    let svg = `<svg viewBox="0 0 ${W} ${h}" role="img" aria-label="${esc(L("Jualan harian ikut cawangan", "Daily sales by branch"))}">`;
+    svg += ticks.map(t => `<line class="gl" x1="${pad.l}" x2="${W - pad.r}" y1="${y(t)}" y2="${y(t)}"/><text class="ax" x="${pad.l - 10}" y="${y(t) + 4}" text-anchor="end">${t >= 1000 ? (t / 1000).toLocaleString("en-MY", { maximumFractionDigits: 1 }) + "k" : int(t)}</text>`).join("");
+    svg += dates.map((d, i) => (n - 1 - i) % every === 0 ? `<text class="ax" x="${x(i)}" y="${h - 8}" text-anchor="middle">${i === n - 1 ? L("Semalam", "Yesterday") : dShort(d)}</text>` : "").join("");
+    // lines
+    const ends = [];
+    series.forEach(({ b, v }) => {
+      const d = v.map((p, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(p.rm).toFixed(1)).join("");
+      if (bs.length === 1) svg += `<path class="ar" d="${d}L${x(n - 1)} ${y(0)}L${x(0)} ${y(0)}Z" fill="${b.color}"/>`;
+      svg += `<path class="ln" d="${d}" stroke="${b.color}"/><circle cx="${x(n - 1)}" cy="${y(v[n - 1].rm)}" r="4" fill="${b.color}" stroke="#fff" stroke-width="2"/>`;
+      ends.push({ b, y: y(v[n - 1].rm) });
+    });
+    if (W >= 600) { // direct labels at the line ends, pushed apart so they don't overlap
+      ends.sort((a, b) => a.y - b.y); for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 15) ends[i].y = ends[i - 1].y + 15;
+      ends.forEach(e => { svg += `<text class="end" x="${x(n - 1) + 10}" y="${e.y + 4}" fill="var(--ink2)">${esc(e.b.name)}</text>`; });
+    }
+    svg += `<line class="xh" x1="0" x2="0" y1="${pad.t}" y2="${h - pad.b}"/>`;
+    series.forEach(({ b }) => { svg += `<circle class="mk" r="5" fill="${b.color}" data-b="${b.id}"/>`; });
+    svg += `<rect x="${pad.l}" y="0" width="${W - pad.l - pad.r}" height="${h}" fill="transparent" class="hit"/></svg><div class="tip" role="status"></div>`;
+    el.innerHTML = svg;
+    const s = $("svg", el), tip = $(".tip", el), hit = $(".hit", el), xh = $(".xh", el);
+    const show = (cx) => {
+      const r = s.getBoundingClientRect(), px = (cx - r.left) * W / r.width;
+      const i = Math.max(0, Math.min(n - 1, Math.round((px - pad.l) / (W - pad.l - pad.r) * (n - 1))));
+      el.classList.add("hov"); xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i));
+      let tot = 0;
+      tip.innerHTML = `<b>${esc(dLong(dates[i]))}</b>` + series.map(({ b, v }) => { tot += v[i].rm; $(`.mk[data-b="${b.id}"]`, el).setAttribute("cx", x(i)); $(`.mk[data-b="${b.id}"]`, el).setAttribute("cy", y(v[i].rm)); return `<div><span><i class="dot" style="--c:${b.color}"></i>${esc(b.name)}</span><span class="num">${rm(v[i].rm)}</span></div>`; }).join("") + (series.length > 1 ? `<div class="tot"><span>${esc(L("Jumlah", "Total"))}</span><span class="num">${rm(tot)}</span></div>` : "");
+      tip.setAttribute("translate", "no");
+      const tx = x(i) / W * r.width, tw = tip.offsetWidth;
+      tip.style.left = Math.min(Math.max(tx + 14, 0), r.width - tw - 4) + (tx + 14 + tw > r.width ? -(tw + 28) * 0 : 0) + "px";
+      if (tx + 14 + tw > r.width) tip.style.left = Math.max(0, tx - tw - 14) + "px";
+      tip.style.top = "6px"; tip.classList.add("on");
+    };
+    hit.addEventListener("pointermove", e => show(e.clientX));
+    hit.addEventListener("pointerdown", e => show(e.clientX));
+    hit.addEventListener("pointerleave", () => { el.classList.remove("hov"); tip.classList.remove("on"); });
+  };
+
+  // ---------- views ----------
+  const sum = (arr, k) => arr.reduce((a, x) => a + x[k], 0);
+  const periodStats = (p) => {
+    const bs = branches(); const cur = { rm: 0, cups: 0, app: 0, appRm: 0 }, prev = { rm: 0, cups: 0, app: 0, appRm: 0 };
+    bs.forEach(b => {
+      const s = SALES[b.id];
+      if (p === 1) { ["rm", "cups", "app", "appRm"].forEach(k => { cur[k] += s.at(-1)[k]; prev[k] += SALES._yNow ? SALES._yNow[b.id][k] : s.at(-2)[k]; }); }
+      else { const c = s.slice(0, -1); c.slice(-p).forEach(x => ["rm", "cups", "app", "appRm"].forEach(k => cur[k] += x[k])); c.slice(-2 * p, -p).forEach(x => ["rm", "cups", "app", "appRm"].forEach(k => prev[k] += x[k])); }
+    });
+    return { cur, prev };
+  };
+  const delta = (c, p) => { if (!p) return ""; const d = (c - p) / p * 100; const up = d >= 0; return `<span class="delta ${up ? "up" : "dn"}">${ic(up ? "up" : "down")}${Math.abs(d).toFixed(1)}%</span>`; };
+  const daily = (k, n = 14) => { const out = Array(n).fill(0); branches().forEach(b => SALES[b.id].slice(0, -1).slice(-n).forEach((x, i) => out[i] += x[k])); return out; };
+
+  const isOpen = (now = D.myNow()) => { const h = now.getUTCHours() + now.getUTCMinutes() / 60, wd = now.getUTCDay(); const close = wd === 0 || wd === 6 ? D.HOURS.closeWeekend : D.HOURS.close; return h >= D.HOURS.open && h < close; };
+  const greet = () => { const h = D.myNow().getUTCHours(); return h < 12 ? "Selamat pagi" : h < 14 ? "Selamat tengah hari" : h < 19 ? "Selamat petang" : "Selamat malam"; };
+
+  const vDashboard = () => {
+    const now = D.myNow(), open = isOpen(now), p = V.period, { cur, prev } = periodStats(p);
+    const low = lowList(); const crit = low.filter(x => x.s === "crit").length;
+    const prevLbl = p === 1 ? "berbanding semalam, masa yang sama" : `berbanding ${p} hari sebelumnya`;
+    const span = (b) => p === 1 ? [SALES[b.id].at(-1)] : SALES[b.id].slice(0, -1).slice(-p);
+    const bs = branches(), tot = D.BRANCHES.reduce((a, b) => a + sum(span(b), "rm"), 0) || 1;
+    const orders = ORDERS.filter(o => V.branch === "all" || o.branch === V.branch);
+    // top drinks (SAMPLE split of cups by weight)
+    const r = D.rng(D.hash("top" + V.branch + p)); const wsum = D.DRINKS.reduce((a, d) => a + d.w, 0);
+    const top = D.DRINKS.map(d => ({ ...d, q: Math.round(cur.cups * d.w / wsum * (0.85 + r() * 0.3)) })).sort((a, b) => b.q - a.q).slice(0, 6);
+    const topMax = top[0]?.q || 1;
+    return `<div class="view">
+    <section class="hero">
+      <img class="fox" src="../img/logo-mark-w.png" alt="">
+      <div style="position:relative">
+        <div class="hi">${tn(dLong(now), dLong(now))}</div>
+        <h2>${greet()}, Akmal</h2>
+        <p>${open ? "Semua cawangan sedang buka. Ini ringkasan jualan, order app dan stok." : "Kedai belum buka sekarang. Ini ringkasan jualan, order app dan stok anda."}</p>
+        <div class="st">${D.BRANCHES.map(b => `<span><i class="${open ? "on" : ""}"></i>${b.name} · ${open ? "Buka" : "Tutup"}</span>`).join("")}<span>${ic("clock")}${tn(open ? "Tutup 11:00 mlm" : "Buka 4:30 ptg", open ? "Closes 11:00 pm" : "Opens 4:30 pm")}</span></div>
+      </div>
+      <div class="acts">
+        <a class="btn t" href="#stok">${ic("plus")}Terima stok</a>
+        <a class="btn w" href="#order">${ic("truck")}Order CoffeeHub${low.length ? ` <span class="chip org num">${low.length}</span>` : ""}</a>
+      </div>
+    </section>
+
+    <div class="toolbar"><h2>Prestasi</h2><div class="grow"></div>
+      <div class="seg" role="group" aria-label="Tempoh">${[[1, "Hari ini"], [7, "7 hari"], [30, "30 hari"]].map(([v, t]) => `<button data-period="${v}" aria-pressed="${p === v}">${t}</button>`).join("")}</div>
+    </div>
+    <div class="kpis">
+      <div class="card kpi"><div class="lab"><span class="ic">${ic("chart")}</span>Jualan</div>${spark(daily("rm"))}<div class="val num">${rm(cur.rm)}</div><div class="foot">${delta(cur.rm, prev.rm)}<span>${prevLbl}</span></div></div>
+      <div class="card kpi"><div class="lab"><span class="ic">${ic("cup")}</span>Cawan dijual</div>${spark(daily("cups"))}<div class="val num">${int(cur.cups)}</div><div class="foot">${delta(cur.cups, prev.cups)}<span>${prevLbl}</span></div></div>
+      <div class="card kpi"><div class="lab"><span class="ic">${ic("phone")}</span>Order app</div>${spark(daily("app"))}<div class="val num">${int(cur.app)}</div><div class="foot">${delta(cur.app, prev.app)}<span class="num">${rm(cur.appRm)}</span></div></div>
+      <a href="#stok" class="card kpi${low.length ? " alert" : ""}"><div class="lab"><span class="ic">${ic("alert")}</span>Stok perlu order</div><div class="val num">${low.length}<small style="margin-left:6px">item</small></div><div class="foot">${crit ? `<span class="chip crit">${ic("x")}${crit} habis</span>` : `<span class="chip ok">${ic("check")}Tiada yang habis</span>`}<span class="link">Lihat ${ic("right")}</span></div></a>
+    </div>
+
+    <div class="grid2">
+      <section class="card">
+        <div class="ch"><div><h3>Jualan ikut cawangan</h3><p>${p === 30 ? "30 hari terakhir" : "14 hari terakhir"}, RM sehari, sampai semalam.</p></div><div class="grow"></div>
+          <button class="btn ghost sm" data-table>${ic(V.table ? "chart" : "table")}${V.table ? "Carta" : "Jadual"}</button></div>
+        <div class="cb" style="padding-bottom:6px">${bs.length > 1 ? `<div class="legend">${bs.map(b => `<span><i style="--c:${b.color}"></i>${b.name}</span>`).join("")}</div>` : ""}</div>
+        ${V.table ? salesTable(p === 30 ? 30 : 14) : `<div class="chart" id="chart"></div>`}
+      </section>
+      <section class="card">
+        <div class="ch"><div><h3>Air paling laris</h3><p>${p === 1 ? "Hari ini" : `${p} hari terakhir`}</p></div></div>
+        <div class="cb"><div class="drinks">${top.map((d, i) => `<div class="drk"><span class="rk">${i + 1}</span><span class="ph"><img src="../img/sm/${d.img}.webp" alt="" loading="lazy"></span><div><div class="nm" translate="no">${esc(d.name)}</div><div class="bar"><i style="width:${d.q / topMax * 100}%"></i></div></div><div class="q num">${int(d.q)}<small>cawan</small></div></div>`).join("")}</div></div>
+      </section>
+    </div>
+
+    <div class="grid3">${D.BRANCHES.map(b => {
+      const sp = span(b), v = { rm: sum(sp, "rm"), cups: sum(sp, "cups"), app: sum(sp, "app") };
+      const lw = lowList([b.id]).length, dim = V.branch !== "all" && V.branch !== b.id;
+      return `<button class="card branch" style="--c:${b.color};text-align:left;${dim ? "opacity:.5" : ""}" data-br="${b.id}">
+        <div class="bh"><div><h4>${b.name}</h4><div class="addr">${esc(b.full)}</div></div><span class="chip ${open ? "ok" : "mute"}">${open ? "Buka" : "Tutup"}</span></div>
+        <div class="bv"><b class="num">${rm(v.rm)}</b><span>${p === 1 ? "hari ini" : `${p} hari`}</span></div>
+        ${V.branch === "all" ? `<div class="share"><i style="width:${v.rm / tot * 100}%"></i></div>` : `<div class="share"><i style="width:100%"></i></div>`}
+        <div class="bf"><span>${ic("cup")}<b class="num">${int(v.cups)}</b> cawan</span><span>${ic("phone")}<b class="num">${int(v.app)}</b> order app</span><span style="color:${lw ? "var(--crit)" : "var(--ok)"}">${ic(lw ? "alert" : "check")}<b class="num">${lw}</b> stok rendah</span></div>
+      </button>`; }).join("")}</div>
+
+    <div class="grid2">
+      <section class="card">
+        <div class="ch"><div><h3>Order app terkini</h3><p>Order dari app Amber, terus ke cawangan</p></div></div>
+        <div class="cb"><div class="orders">${orders.length ? orders.slice(0, 7).map(o => { const b = BR[o.branch]; const sc = { baru: ["org", "Baru"], buat: ["warn", "Sedang buat"], siap: ["ok", "Siap"] }[o.status] || ["mute", o.status];
+          return `<div class="ord"><span class="oa" style="--c:${b.color}">${esc(o.name[0])}</span><div><div class="on"><span translate="no">${esc(o.name)}</span><em translate="no">${esc(o.id)}</em><span class="chip ${sc[0]}">${sc[1]}</span></div><div class="oi" translate="no">${esc(o.items.map(([q, n]) => `${q}× ${n}`).join(", "))}</div></div><div class="ot"><b class="num">${rm(o.total, 2)}</b><small>${esc(b.name)} · ${tn(ago(o.time), ago(o.time))}</small></div></div>`; }).join("") : `<div class="empty">Tiada order lagi</div>`}</div></div>
+      </section>
+      <section class="card">
+        <div class="ch"><div><h3>Stok rendah</h3><p>Sampai paras amaran setiap bahan</p></div><div class="grow"></div><a class="link" href="#order">Buat order ${ic("right")}</a></div>
+        <div class="cb"><div class="low">${low.length ? low.slice(0, 6).map(x => `<div class="lw"><div><b>${esc(x.it.name)}</b><small><i class="dot" style="--c:${BR[x.b].color}"></i>${BR[x.b].name} · tinggal <b class="num">${pk(x.q)}</b> ${x.it.unit} · amaran ${pk(x.it.alert)}</small></div>${chipSt(x.s)}</div>`).join("") + (low.length > 6 ? `<a class="link" href="#stok" style="margin-top:4px">+${low.length - 6} lagi ${ic("right")}</a>` : "") : `<div class="empty"><img src="../img/logo-mark-o.png" alt="">Semua stok cukup</div>`}</div></div>
+      </section>
+    </div></div>`;
+  };
+  const salesTable = (n) => {
+    const bs = branches(), col = (b) => SALES[b.id].slice(0, -1).slice(-n), rows = col(bs[0]).map((x, i) => i).reverse();
+    return `<div class="cb" style="max-height:320px;overflow:auto;padding-top:0"><table class="t"><thead><tr><th>Tarikh</th>${bs.map(b => `<th class="r">${b.name}</th>`).join("")}${bs.length > 1 ? `<th class="r">Jumlah</th>` : ""}</tr></thead><tbody>${rows.map(i => { const v = bs.map(b => col(b)[i].rm); const d = col(bs[0])[i].d; return `<tr><td>${tn(dLong(d), dLong(d))}</td>${v.map(x => `<td class="r num">${rm(x)}</td>`).join("")}${bs.length > 1 ? `<td class="r num"><b>${rm(v.reduce((a, c) => a + c, 0))}</b></td>` : ""}</tr>`; }).join("")}</tbody></table></div>`;
+  };
+
+  // ----- stock -----
+  const vStock = () => {
+    if (V.branch === "all") return vStockAll();
+    const b = BR[V.branch], stock = S.stock[b.id];
+    const counts = { all: D.ITEMS.length, ok: 0, warn: 0, crit: 0 };
+    D.ITEMS.forEach(it => counts[st(stock[it.code] ?? 0, it)]++);
+    const q = V.q.trim().toLowerCase();
+    const list = D.ITEMS.filter(it => (V.filter === "all" || st(stock[it.code] ?? 0, it) === V.filter || (V.filter === "low" && st(stock[it.code] ?? 0, it) !== "ok")) && (!q || (it.name + " " + it.en + " " + it.code).toLowerCase().includes(q)));
+    const groups = {}; list.forEach(it => (groups[it.group] ||= []).push(it));
+    const logs = S.log.filter(l => l.b === b.id).slice(0, 8);
+    return `<div class="view">
+      <div class="toolbar" style="margin-top:4px"><div><h2 style="display:flex;align-items:center;gap:10px"><i class="dot" style="--c:${b.color};width:12px;height:12px"></i>Stok ${b.name}</h2><p style="color:var(--mute);font-size:13px;margin-top:4px">${esc(b.full)} · kiraan dalam pek / botol / kotak</p></div><div class="grow"></div>
+        <button class="btn sec" data-recv="set">${ic("count")}Kira stok</button><button class="btn pri" data-recv="in">${ic("plus")}Terima stok</button></div>
+      <div class="sumrow">
+        ${[["all", "Semua bahan", "box", "var(--paper2)", "var(--ink2)"], ["ok", "Cukup", "check", "var(--ok-bg)", "var(--ok)"], ["warn", "Rendah", "alert", "var(--warn-bg)", "var(--warn)"], ["crit", "Habis", "x", "var(--crit-bg)", "var(--crit)"]].map(([k, t, i, bg, c]) =>
+          `<button class="card sum" data-filter="${k}" aria-pressed="${V.filter === k}"><span class="si" style="background:${bg};color:${c}">${ic(i)}</span><div style="text-align:left"><b class="num">${counts[k]}</b><span>${t}</span></div></button>`).join("")}
+      </div>
+      <div class="filters"><label class="search">${ic("search")}<input id="q" type="search" placeholder="Cari bahan..." value="${esc(V.q)}" autocomplete="off"></label></div>
+      <section class="card stk">
+        <div class="srow hd"><span>Bahan</span><span class="mt">Paras stok</span><span>Ada sekarang</span><span class="stc">Status</span><span></span></div>
+        ${list.length ? Object.keys(D.GROUPS).filter(g => groups[g]).map(g => `<div class="grp">${D.GROUPS[g]}</div>` + groups[g].map(it => {
+          const qv = stock[it.code] ?? 0, s = st(qv, it), max = Math.max(it.full, qv) * 1.08;
+          return `<div class="srow"><div class="it"><span class="ini" data-g="${it.group}">${esc(it.code.split("-").map(w => w[0]).join("").slice(0, 2))}</span><div><b>${esc(it.name)}</b><small>${esc(it.pack)}</small></div></div>
+          <div class="mt"><div class="meter ${s}"><i style="width:${Math.min(100, qv / max * 100)}%"></i><span class="tick" style="left:${it.alert / max * 100}%" data-l="${esc(L("amaran", "alert"))} ${pk(it.alert)}"></span></div><div class="mlab"><span>0</span><span>Penuh ${pk(it.full)}</span></div></div>
+          <div class="qty"><b class="num">${pk(qv)}</b><small>${it.unit}</small></div><div class="stc">${chipSt(s)}</div>
+          <div class="racts"><button class="btn sec sm" data-recv="set" data-code="${it.code}" title="Kira stok">${ic("count")}<span class="sr">Kira stok</span></button><button class="btn sec sm" data-recv="in" data-code="${it.code}">${ic("plus")}Terima</button></div></div>`; }).join("")).join("") : `<div class="empty">Tiada bahan dijumpai</div>`}
+      </section>
+      <div class="grid2">
+        <section class="card"><div class="ch"><div><h3>Rekod stok terkini</h3><p>Stok masuk dan kiraan oleh staf</p></div></div>
+          <div class="cb"><div class="log">${logs.length ? logs.map(logRow).join("") : `<div class="empty">Belum ada rekod</div>`}</div></div></section>
+        <section class="card"><div class="ch"><div><h3>Cara ia berfungsi</h3></div></div><div class="cb" style="display:flex;flex-direction:column;gap:10px">
+          <div class="note">${ic("plus")}<span><b>Terima stok:</b> bila barang sampai, tekan Terima dan masukkan berapa (contoh +10 botol).</span></div>
+          <div class="note">${ic("alert")}<span><b>Amaran:</b> setiap bahan ada paras sendiri. Bila stok sampai paras itu, ia masuk senarai order.</span></div>
+          <div class="note">${ic("cup")}<span><b>Tolak automatik:</b> bila Odoo disambung, setiap air yang dijual akan tolak bahan ikut resepi.</span></div>
+        </div></section>
+      </div></div>`;
+  };
+  const logRow = (l) => { const it = ITEM[l.code]; if (!it) return ""; const k = l.kind;
+    return `<div class="lg"><span class="li ${k}">${ic(k === "in" ? "plus" : k === "set" ? "count" : "minus")}</span><div><b>${k === "in" ? `+${pk(l.q)} ${it.unit}` : k === "set" ? `Kira: ${pk(l.q)} ${it.unit}` : `-${pk(l.q)} ${it.unit}`}</b> · ${esc(it.name)}<small><span translate="no">${esc(l.by || "Staf")}</span> · ${BR[l.b].name}${l.note ? ` · <span translate="no">${esc(l.note)}</span>` : ""}</small></div><small>${tn(ago(l.t), ago(l.t))}</small></div>`; };
+
+  const vStockAll = () => {
+    const q = V.q.trim().toLowerCase();
+    const list = D.ITEMS.filter(it => !q || (it.name + " " + it.en + " " + it.code).toLowerCase().includes(q)).filter(it => V.filter === "all" || D.BRANCHES.some(b => { const s = st(S.stock[b.id][it.code] ?? 0, it); return V.filter === s; }));
+    const counts = { all: D.ITEMS.length * 3, ok: 0, warn: 0, crit: 0 };
+    D.BRANCHES.forEach(b => D.ITEMS.forEach(it => counts[st(S.stock[b.id][it.code] ?? 0, it)]++));
+    return `<div class="view">
+      <div class="toolbar" style="margin-top:4px"><div><h2>Stok semua cawangan</h2><p style="color:var(--mute);font-size:13px;margin-top:4px">Tekan satu cawangan untuk terima atau kira stok.</p></div><div class="grow"></div><button class="btn pri" data-recv="in">${ic("plus")}Terima stok</button></div>
+      <div class="sumrow">${[["all", "Semua (3 cawangan)", "box", "var(--paper2)", "var(--ink2)"], ["ok", "Cukup", "check", "var(--ok-bg)", "var(--ok)"], ["warn", "Rendah", "alert", "var(--warn-bg)", "var(--warn)"], ["crit", "Habis", "x", "var(--crit-bg)", "var(--crit)"]].map(([k, t, i, bg, c]) =>
+        `<button class="card sum" data-filter="${k}" aria-pressed="${V.filter === k}"><span class="si" style="background:${bg};color:${c}">${ic(i)}</span><div style="text-align:left"><b class="num">${counts[k]}</b><span>${t}</span></div></button>`).join("")}</div>
+      <div class="filters"><label class="search">${ic("search")}<input id="q" type="search" placeholder="Cari bahan..." value="${esc(V.q)}" autocomplete="off"></label></div>
+      <section class="card" style="overflow:auto"><table class="t mx"><thead><tr><th>Bahan</th>${D.BRANCHES.map(b => `<th><button data-br="${b.id}" style="display:inline-flex;align-items:center;gap:7px;font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--ink2)"><i class="dot" style="--c:${b.color}"></i>${b.name} ${ic("right")}</button></th>`).join("")}</tr></thead>
+      <tbody>${list.map(it => `<tr><td><b style="font-weight:700">${esc(it.name)}</b><div style="font-size:12px;color:var(--mute)">${esc(it.pack)} · amaran ${pk(it.alert)} · penuh ${pk(it.full)}</div></td>${D.BRANCHES.map(b => { const qv = S.stock[b.id][it.code] ?? 0, s = st(qv, it), max = Math.max(it.full, qv);
+        return `<td style="min-width:150px"><div style="display:flex;align-items:center;gap:10px"><b class="num" style="font:800 16px var(--hf);min-width:30px">${pk(qv)}</b><div class="meter ${s}" style="flex:1;height:7px"><i style="width:${Math.min(100, qv / max * 100)}%"></i></div>${s === "ok" ? "" : chipSt(s)}</div></td>`; }).join("")}</tr>`).join("")}</tbody></table></section></div>`;
+  };
+
+  // ----- supplier order -----
+  const suggest = () => { const d = {}; D.BRANCHES.forEach(b => { d[b.id] = {}; D.ITEMS.forEach(it => { const q = S.stock[b.id][it.code] ?? 0; if (q <= it.alert) d[b.id][it.code] = Math.max(1, Math.ceil(it.full - q)); }); }); return d; };
+  const draft = () => { if (!S.draft) { S.draft = suggest(); save(); } return S.draft; };
+  const supplierName = () => CFG.SUPPLIER_NAME || "CoffeeHub";
+  const waNum = (s) => { let d = String(s || "").replace(/\D/g, ""); if (!d) return ""; if (d.startsWith("0")) d = "6" + d; if (!d.startsWith("6")) d = "60" + d; return d; };
+  const msgText = () => {
+    const dr = draft(), now = D.myNow();
+    const parts = branches().filter(b => Object.keys(dr[b.id] || {}).length).map(b => `*${b.name}* (${b.full})\n` + Object.entries(dr[b.id]).map(([c, q]) => `• ${ITEM[c].name} (${ITEM[c].pack}): ${pk(q)}`).join("\n"));
+    if (!parts.length) return "";
+    const n = branches().reduce((a, b) => a + Object.keys(dr[b.id] || {}).length, 0);
+    return `Assalamualaikum ${supplierName()},\nIni order stok Amber Coffee, ${dLongBM(now)}:\n\n${parts.join("\n\n")}\n\nJumlah: ${n} item, ${parts.length} cawangan.\nMohon sahkan harga dan tarikh hantar. Terima kasih!\n\nAkmal, Amber Coffee`;
+  };
+  const vOrder = () => {
+    const dr = draft(), bs = branches(), txt = msgText(), num = waNum(S.wa);
+    const n = bs.reduce((a, b) => a + Object.keys(dr[b.id] || {}).length, 0);
+    return `<div class="view">
+      <div class="toolbar" style="margin-top:4px"><div><h2>Order stok ke ${esc(supplierName())}</h2><p style="color:var(--mute);font-size:13px;margin-top:4px">Senarai dibuat sendiri dari stok yang rendah. Ubah kuantiti, kemudian hantar terus ke WhatsApp pembekal.</p></div><div class="grow"></div>
+        <button class="btn sec" data-resuggest>${ic("count")}Kira semula cadangan</button></div>
+      <div class="ordgrid">
+        <div style="display:flex;flex-direction:column;gap:16px">
+        ${bs.map(b => { const lines = Object.entries(dr[b.id] || {}); const notIn = D.ITEMS.filter(it => !(it.code in (dr[b.id] || {})));
+          return `<section class="card" style="overflow:hidden"><div class="bhead"><i class="dot" style="--c:${b.color};width:11px;height:11px"></i><h4>${b.name}</h4><span class="chip mute num">${lines.length} item</span><div class="grow"></div>${lines.length ? `<button class="btn ghost sm" data-clear="${b.id}">Kosongkan</button>` : ""}</div>
+          ${lines.length ? lines.map(([c, q]) => { const it = ITEM[c], have = S.stock[b.id][c] ?? 0, s = st(have, it);
+            return `<div class="oline"><div><b style="font-weight:700">${esc(it.name)}</b><div class="why">${chipSt(s)}<span>${esc(it.pack)} · ada <b class="num">${pk(have)}</b> · penuh ${pk(it.full)}</span></div></div>
+            <div class="step"><button data-step="-1" data-b="${b.id}" data-c="${c}" aria-label="Kurang">${ic("minus")}</button><input type="number" min="0" step="1" inputmode="decimal" value="${pk(q)}" data-qty data-b="${b.id}" data-c="${c}" aria-label="Kuantiti ${esc(it.name)}"><button data-step="1" data-b="${b.id}" data-c="${c}" aria-label="Tambah">${ic("plus")}</button></div>
+            <button class="xbtn" data-del data-b="${b.id}" data-c="${c}" aria-label="Buang">${ic("x")}</button></div>`; }).join("") : `<div class="empty" style="padding:22px">Tiada bahan rendah di cawangan ini.</div>`}
+          <div class="addrow"><select data-add="${b.id}" aria-label="Tambah bahan"><option value="">+ Tambah bahan lain...</option>${notIn.map(it => `<option value="${it.code}">${esc(it.name)} (${esc(it.pack)})</option>`).join("")}</select></div></section>`; }).join("")}
+        <section class="card"><div class="ch"><div><h3>Order yang sudah dihantar</h3><p>Disimpan dalam peranti ini</p></div></div><div class="cb"><div class="hist">${S.hist.length ? S.hist.slice(0, 6).map(h => `<div class="hs"><div><b>${h.n} item · ${h.br.map(x => BR[x]?.name).join(", ")}</b><small>${tn(ago(h.t), ago(h.t))} · ${esc(supplierName())}</small></div><button class="btn ghost sm" data-resend="${h.t}">${ic("send")}Hantar semula</button></div>`).join("") : `<div class="empty" style="padding:18px">Belum ada order dihantar</div>`}</div></div></section>
+        </div>
+        <aside>
+          <div class="supp"><span class="av" style="background:linear-gradient(135deg,#6E4B3F,#3C2A23)">CH</span><div class="grow"><b translate="no">${esc(supplierName())}</b><small>${num ? `<span translate="no">+${esc(num)}</span>` : "Nombor WhatsApp belum diisi"}</small></div><button class="btn sec sm" data-setwa>${ic("edit")}${num ? "Tukar" : "Isi nombor"}</button></div>
+          <div class="phone"><div class="wa-head"><span class="wav">CH</span><div><b translate="no">${esc(supplierName())}</b><small>Pratonton mesej WhatsApp</small></div></div>
+            <div class="wa-body">${txt ? `<div class="bubble" translate="no">${esc(txt).replace(/\*(.+?)\*/g, "<b>$1</b>")}<span class="tm">${hm(Date.now())} ✓✓</span></div>` : `<div class="empty" style="color:#8696A0">Senarai kosong</div>`}</div></div>
+          <div class="sendbar"><button class="btn wa lg" data-send ${n ? "" : "disabled"}>${ic("send")}Hantar ke WhatsApp ${esc(supplierName())}</button><p>WhatsApp akan buka dengan mesej ini. Tekan Hantar di WhatsApp untuk sahkan.</p></div>
+        </aside>
+      </div></div>`;
+  };
+
+  // ----- settings -----
+  const vSettings = () => `<div class="view"><div class="toolbar" style="margin-top:4px"><h2>Tetapan</h2></div>
+    <div class="grid2" style="margin-top:0">
+      <section class="card"><div class="ch"><div><h3>Pembekal</h3><p>Order stok dihantar ke nombor ini</p></div></div><div class="cb" style="display:flex;flex-direction:column;gap:14px">
+        <div class="fld"><label for="wa">Nombor WhatsApp ${esc(supplierName())}</label><input id="wa" inputmode="tel" placeholder="contoh 012-345 6789" value="${esc(S.wa)}"><div class="hint">Disimpan dalam peranti ini.</div></div>
+        <div class="fld"><label for="who">Nama anda (untuk rekod stok)</label><input id="who" placeholder="contoh Akmal" value="${esc(S.who)}"></div>
+        <div><button class="btn pri" data-savesettings>${ic("check")}Simpan</button></div></div></section>
+      <section class="card"><div class="ch"><div><h3>Sambungan Odoo</h3><p>Sumber data jualan, order dan stok</p></div></div><div class="cb" style="display:flex;flex-direction:column;gap:12px">
+        <div class="note">${ic(V.live ? "check" : "link")}<span>${V.live ? "<b>Disambung.</b> Data datang terus dari Odoo." : API ? "<b>Odoo tak dapat dihubungi.</b> Semak worker Cloudflare." : "<b>Belum disambung.</b> Bila worker Cloudflare siap, admin ini akan guna data Odoo sebenar dan stok dikongsi antara semua staf."}</span></div>
+        <div class="note">${ic("lock")}<span><b>Log masuk:</b> nanti hanya emel owner dan staf yang dibenarkan boleh buka admin ini (Cloudflare Access, kod ke emel).</span></div>
+        <div><button class="btn sec" data-reset>${ic("count")}Set semula data contoh</button></div></div></section>
+    </div></div>`;
+
+  // ----- coming soon -----
+  const SOON = {
+    menu: ["cup", "Menu, harga & promo", "20 Dis", "Ubah menu sekali, website dan app terus ikut. Tak perlu sentuh kod.", [["tag", "Harga & air habis", "Tukar harga atau tanda air habis untuk satu cawangan."], ["img", "Gambar air", "Muat naik gambar baru, siap dipotong untuk app."], ["star", "Promo", "Buat kod promo dan tarikh mula/tamat."], ["store", "Cawangan & waktu buka", "Alamat, waktu buka, nombor WhatsApp."]]],
+    staf: ["users", "Portal staf", "21 Dis", "Staf mohon cuti, hantar MC dan tuntutan, tukar shift. Owner lulus dengan satu tekan.", [["cal", "Cuti", "Mohon cuti, baki cuti dikira sendiri."], ["file", "MC", "Ambil gambar MC terus dari telefon."], ["cash", "Tuntutan", "Resit belanja kecil, owner lulus."], ["swap", "Tukar shift", "Staf tukar shift sesama sendiri, owner sahkan."]]],
+    checklist: ["clip", "Buka & tutup kedai", "22 Dis", "Senarai semak harian untuk setiap cawangan, dengan gambar dan masa.", [["check", "Senarai buka kedai", "Mesin, peti sejuk, kebersihan, stok awal."], ["lock", "Senarai tutup kedai", "Cuci mesin, kunci, buang sampah."], ["img", "Bukti gambar", "Staf ambil gambar, owner nampak terus."]]],
+    tunai: ["cash", "Tunai harian", "22 Dis", "Kira duit laci setiap malam dan bandingkan dengan jualan POS.", [["cash", "Kira tunai", "Masukkan jumlah duit kertas dan syiling."], ["chart", "Beza dengan POS", "Kurang atau lebih terus nampak."], ["hist", "Sejarah", "Semua kiraan disimpan ikut cawangan."]]],
+    sisa: ["trash", "Rekod sisa", "22 Dis", "Rekod air yang dibuang atau bahan rosak, supaya kos sebenar nampak.", [["trash", "Air dibuang", "Pilih air dan sebab (salah buat, tumpah)."], ["leaf", "Bahan rosak", "Susu basi, bahan tamat tempoh: tolak dari stok."], ["chart", "Laporan bulanan", "Kos sisa setiap cawangan."]]],
+    maklum: ["msg", "Maklum balas", "22 Dis", "Komen dan rating pelanggan dari app, ikut cawangan.", [["star", "Rating", "Purata bintang setiap cawangan."], ["msg", "Komen", "Baca dan tanda sudah diselesaikan."]]]
+  };
+  const vSoon = (id) => { const [i, t, d, desc, feats] = SOON[id];
+    return `<div class="view"><div class="soonv" style="margin-top:4px"><section class="card soonhero"><img class="fox" src="../img/logo-mark-o.png" alt=""><div class="big">${ic(i)}</div><h2>${t}</h2><p>${desc}</p><div class="when"><span class="chip org">${ic("cal")}Siap ${d}</span></div></section>
+      <section class="card"><div class="ch"><div><h3>Apa yang ada</h3></div></div><div class="cb"><div class="feat">${feats.map(([fi, ft, fd]) => `<div class="ft"><span class="fi">${ic(fi)}</span><div><b>${ft}</b><small>${fd}</small></div></div>`).join("")}</div></div></section></div></div>`; };
+
+  // ---------- receive / count sheet ----------
+  let SH = null;
+  const openSheet = (kind, code) => {
+    const b = V.branch === "all" ? (SH?.b || "sa") : V.branch;
+    SH = { kind, b, code: code || SH?.code || D.ITEMS[0].code, q: kind === "in" ? 1 : null };
+    if (kind === "set") SH.q = S.stock[SH.b][SH.code] ?? 0;
+    drawSheet(); $("#scrim").classList.add("on"); $("#sheet").classList.add("on"); $("#sheet").setAttribute("aria-hidden", "false");
+    setTimeout(() => $("#sheet .bigstep input")?.focus({ preventScroll: true }), 350);
+  };
+  const closeSheet = () => { $("#scrim").classList.remove("on"); $("#sheet").classList.remove("on"); $("#sheet").setAttribute("aria-hidden", "true"); };
+  const drawSheet = () => {
+    const it = ITEM[SH.code], have = S.stock[SH.b][SH.code] ?? 0, after = SH.kind === "in" ? have + (+SH.q || 0) : (+SH.q || 0), s = st(after, it);
+    $("#sheet").innerHTML = `<div class="sh"><span style="display:grid;width:38px;height:38px;border-radius:12px;place-items:center;background:${SH.kind === "in" ? "var(--ok-bg)" : "var(--paper2)"};color:${SH.kind === "in" ? "var(--ok)" : "var(--ink2)"}">${ic(SH.kind === "in" ? "plus" : "count")}</span><h3>${SH.kind === "in" ? "Terima stok" : "Kira stok"}</h3><button class="ibtn" data-close aria-label="Tutup">${ic("x")}</button></div>
+    <div class="sb">
+      <div class="fld"><label for="shb">Cawangan</label><select id="shb">${D.BRANCHES.map(b => `<option value="${b.id}"${b.id === SH.b ? " selected" : ""}>${b.name}</option>`).join("")}</select></div>
+      <div class="fld"><label for="shi">Bahan</label><select id="shi">${Object.entries(D.GROUPS).map(([g, gt]) => `<optgroup label="${esc(L(gt, window.AMBER_T[gt] || gt))}">${D.ITEMS.filter(x => x.group === g).map(x => `<option value="${x.code}"${x.code === SH.code ? " selected" : ""}>${esc(x.name)} · ${esc(x.pack)}</option>`).join("")}</optgroup>`).join("")}</select><div class="hint">Ada sekarang: <b class="num">${pk(have)}</b> ${it.unit} · amaran ${pk(it.alert)} · penuh ${pk(it.full)}</div></div>
+      <div class="fld"><label>${SH.kind === "in" ? `Berapa ${it.unit} sampai?` : `Berapa ${it.unit} ada sekarang?`}</label>
+        <div class="bigstep"><button data-sq="-1" aria-label="Kurang">${ic("minus")}</button><input type="number" inputmode="decimal" min="0" step="0.5" value="${pk(SH.q)}" aria-label="Kuantiti"><button data-sq="1" aria-label="Tambah">${ic("plus")}</button></div>
+        ${SH.kind === "in" ? `<div class="quick" style="margin-top:10px">${[1, 5, 10, 24].map(v => `<button data-qset="${v}">${v}</button>`).join("")}</div>` : ""}</div>
+      <div class="preview ${s === "ok" ? "" : s}">${ic(ST[s][2])}<span>Stok selepas ini: <b class="num">${pk(after)}</b> ${it.unit} · ${ST[s][0]}</span></div>
+      <div class="fld"><label for="shw">Nama staf</label><input id="shw" value="${esc(S.who)}" placeholder="contoh Amaan" autocomplete="name"></div>
+      <div class="fld"><label for="shn">Nota (pilihan)</label><input id="shn" placeholder="contoh 2 kotak rosak"></div>
+    </div>
+    <div class="sf"><button class="btn sec" data-close>Batal</button><button class="btn pri" data-savestock>${ic("check")}Simpan</button></div>`;
+  };
+  const saveStock = async () => {
+    const it = ITEM[SH.code], q = Math.max(0, Math.round((+SH.q || 0) * 10) / 10);
+    if (SH.kind === "in" && !q) return toast(L("Masukkan kuantiti dulu", "Enter a quantity first"), "alert");
+    const by = $("#shw").value.trim(), note = $("#shn").value.trim();
+    if (by) S.who = by;
+    const have = S.stock[SH.b][SH.code] ?? 0;
+    S.stock[SH.b][SH.code] = SH.kind === "in" ? have + q : q;
+    S.log.unshift({ t: Date.now(), b: SH.b, code: SH.code, kind: SH.kind, q, by, note }); S.log = S.log.slice(0, 200);
+    S.draft = null; save();
+    if (API) fetch(API + "/admin/stock/" + (SH.kind === "in" ? "receive" : "count"), { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ branch: SH.b, code: SH.code, qty: q, by, note }) }).catch(() => {});
+    closeSheet(); render();
+    toast(SH.kind === "in" ? L(`+${pk(q)} ${it.unit} ${it.name} direkod`, `+${pk(q)} ${window.AMBER_T[it.unit] || it.unit} ${it.en} recorded`) : L(`${it.name}: ${pk(q)} ${it.unit} disimpan`, `${it.en}: ${pk(q)} ${window.AMBER_T[it.unit] || it.unit} saved`));
+  };
+
+  // small sheet for the supplier number
+  const openWa = () => {
+    $("#sheet").innerHTML = `<div class="sh"><h3>Nombor ${esc(supplierName())}</h3><button class="ibtn" data-close aria-label="Tutup">${ic("x")}</button></div>
+      <div class="sb"><div class="fld"><label for="wa2">Nombor WhatsApp pembekal</label><input id="wa2" inputmode="tel" placeholder="contoh 012-345 6789" value="${esc(S.wa)}"><div class="hint">Order stok akan dihantar ke nombor ini.</div></div></div>
+      <div class="sf"><button class="btn sec" data-close>Batal</button><button class="btn pri" data-savewa>${ic("check")}Simpan</button></div>`;
+    $("#scrim").classList.add("on"); $("#sheet").classList.add("on"); setTimeout(() => $("#wa2")?.focus(), 350);
+  };
+
+  let tt;
+  const toast = (msg, icon = "check") => { const t = $("#toast"); t.innerHTML = ic(icon) + `<span translate="no">${esc(msg)}</span>`; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 2600); };
+
+  // ---------- render ----------
+  const render = () => {
+    shell();
+    const m = $("#content");
+    const html = V.route === "dashboard" ? vDashboard() : V.route === "stok" ? vStock() : V.route === "order" ? vOrder() : V.route === "tetapan" ? vSettings() : SOON[V.route] ? vSoon(V.route) : vDashboard();
+    m.innerHTML = html;
+    const c = $("#chart"); if (c) lineChart(c, V.period === 30 ? 30 : 14);
+    document.title = `${(TITLES[V.route] || TITLES.dashboard)[0]} · Amber Admin`;
+  };
+  const route = () => { const r = (location.hash || "#dashboard").slice(1).split("?")[0]; V.route = TITLES[r] ? r : "dashboard"; if (location.hash.includes("low")) V.filter = "warn"; $("#app").classList.remove("drawer"); render(); window.scrollTo({ top: 0 }); };
+
+  // ---------- events ----------
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest("button,a,[data-br]"); if (!t) { return; }
+    if (t.matches("[data-br]")) { V.branch = t.dataset.br; localStorage.setItem("amber-admin-br", V.branch); render(); return; }
+    if (t.matches("[data-period]")) { V.period = +t.dataset.period; render(); return; }
+    if (t.matches("[data-table]")) { V.table = !V.table; render(); return; }
+    if (t.matches("[data-filter]")) { V.filter = V.filter === t.dataset.filter && t.dataset.filter !== "all" ? "all" : t.dataset.filter; render(); return; }
+    if (t.matches("[data-recv]")) { openSheet(t.dataset.recv, t.dataset.code); return; }
+    if (t.matches("[data-close]")) { closeSheet(); return; }
+    if (t.matches("[data-sq]")) { SH.q = Math.max(0, (+SH.q || 0) + +t.dataset.sq); drawSheet(); return; }
+    if (t.matches("[data-qset]")) { SH.q = +t.dataset.qset; drawSheet(); return; }
+    if (t.matches("[data-savestock]")) { saveStock(); return; }
+    if (t.matches("[data-drawer]")) { $("#app").classList.toggle("drawer"); $("#scrim").classList.toggle("on", $("#app").classList.contains("drawer")); return; }
+    if (t.matches("[data-step]")) { const d = draft(); const v = Math.max(0, (d[t.dataset.b][t.dataset.c] || 0) + +t.dataset.step); d[t.dataset.b][t.dataset.c] = v; save(); render(); return; }
+    if (t.matches("[data-del]")) { delete draft()[t.dataset.b][t.dataset.c]; save(); render(); return; }
+    if (t.matches("[data-clear]")) { draft()[t.dataset.clear] = {}; save(); render(); return; }
+    if (t.matches("[data-resuggest]")) { S.draft = suggest(); save(); render(); toast(L("Cadangan dikira semula ikut stok terkini", "Suggestions recalculated from current stock")); return; }
+    if (t.matches("[data-setwa]")) { openWa(); return; }
+    if (t.matches("[data-savewa]")) { S.wa = $("#wa2").value.trim(); save(); closeSheet(); render(); toast(L("Nombor disimpan", "Number saved")); return; }
+    if (t.matches("[data-send]")) {
+      const num = waNum(S.wa); if (!num) { openWa(); return; }
+      const txt = msgText(); if (!txt) return;
+      const bs = branches().filter(b => Object.keys(draft()[b.id] || {}).length);
+      S.hist.unshift({ t: Date.now(), n: bs.reduce((a, b) => a + Object.keys(draft()[b.id]).length, 0), br: bs.map(b => b.id), text: txt }); S.hist = S.hist.slice(0, 50); save();
+      window.open(`https://wa.me/${num}?text=${encodeURIComponent(txt)}`, "_blank", "noopener"); render(); return;
+    }
+    if (t.matches("[data-resend]")) { const h = S.hist.find(x => String(x.t) === t.dataset.resend); const num = waNum(S.wa); if (!h) return; if (!num) { openWa(); return; } window.open(`https://wa.me/${num}?text=${encodeURIComponent(h.text)}`, "_blank", "noopener"); return; }
+    if (t.matches("[data-savesettings]")) { S.wa = $("#wa").value.trim(); S.who = $("#who").value.trim(); save(); render(); toast(L("Tetapan disimpan", "Settings saved")); return; }
+    if (t.matches("[data-reset]")) { if (t.dataset.sure) { const wa = S.wa, who = S.who; S = fresh(); S.wa = wa; S.who = who; save(); render(); toast(L("Data contoh diset semula", "Sample data reset")); } else { t.dataset.sure = "1"; t.lastChild.textContent = L("Tekan sekali lagi untuk sahkan", "Tap again to confirm"); } return; }
+  });
+  $("#scrim").addEventListener("click", () => { closeSheet(); $("#app").classList.remove("drawer"); $("#scrim").classList.remove("on"); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeSheet(); $("#app").classList.remove("drawer"); } });
+  document.addEventListener("change", (e) => {
+    const t = e.target;
+    if (t.id === "brsel") { V.branch = t.value; localStorage.setItem("amber-admin-br", V.branch); render(); }
+    else if (t.id === "shb") { SH.b = t.value; if (SH.kind === "set") SH.q = S.stock[SH.b][SH.code] ?? 0; drawSheet(); }
+    else if (t.id === "shi") { SH.code = t.value; if (SH.kind === "set") SH.q = S.stock[SH.b][SH.code] ?? 0; drawSheet(); }
+    else if (t.matches("[data-qty]")) { draft()[t.dataset.b][t.dataset.c] = Math.max(0, +t.value || 0); save(); render(); }
+    else if (t.matches("[data-add]") && t.value) { const it = ITEM[t.value], have = S.stock[t.dataset.add][t.value] ?? 0; draft()[t.dataset.add][t.value] = Math.max(1, Math.ceil(it.full - have)); save(); render(); }
+  });
+  document.addEventListener("input", (e) => {
+    const t = e.target;
+    if (t.id === "q") { V.q = t.value; const pos = t.selectionStart; render(); const n = $("#q"); n.focus(); n.setSelectionRange(pos, pos); }
+    else if (t.closest(".bigstep")) { SH.q = t.value; const p = $("#sheet .preview"); if (p) { const it = ITEM[SH.code], have = S.stock[SH.b][SH.code] ?? 0, after = SH.kind === "in" ? have + (+SH.q || 0) : (+SH.q || 0), s = st(after, it); p.className = "preview " + (s === "ok" ? "" : s); p.innerHTML = `${ic(ST[s][2])}<span>${esc(L("Stok selepas ini:", "Stock after this:"))} <b class="num">${pk(after)}</b> ${esc(L(it.unit, window.AMBER_T[it.unit] || it.unit))} · ${esc(L(ST[s][0], ST[s][1]))}</span>`; p.querySelector("span").setAttribute("translate", "no"); } }
+  });
+  document.addEventListener("amber-lang", () => render());
+  let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { const c = $("#chart"); if (c) lineChart(c, V.period === 30 ? 30 : 14); }, 150); });
+  window.addEventListener("hashchange", route);
+
+  buildSample(); route(); loadLive();
+  setInterval(() => { if (!V.live) { buildSample(); if (V.route === "dashboard" && !$("#chart.hov")) render(); } }, 5 * 60e3);
+})();

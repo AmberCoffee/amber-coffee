@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#18110E">
+<meta name="description" content="Amber Admin: jualan, stok dan operasi Amber Coffee">
+<title>Amber Admin</title>
+<link rel="icon" href="../img/logo-mark-o.png">
+<link rel="apple-touch-icon" href="../app/icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800;900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin.css?v=1">
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="side" aria-label="Menu admin">
+    <a class="brand" href="#dashboard"><div><img src="../img/logo-h-w.png" alt="Amber Coffee" width="91" height="34"><small>Admin</small></div></a>
+    <nav id="nav"></nav>
+    <div class="me"><span class="av">A</span><div><b translate="no">Akmal</b><span>Owner · semua cawangan</span></div></div>
+    <div class="checker"></div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <button class="burger" data-drawer aria-label="Buka menu"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <div><div class="crumb" id="crumb"></div><h1 id="title">Dashboard</h1></div>
+      <div class="grow"></div>
+      <div class="seg brs" id="brs" role="group" aria-label="Cawangan"></div>
+      <select class="brsel" id="brsel" aria-label="Cawangan"></select>
+      <div class="lang" role="group" aria-label="Bahasa"><button data-lang="ms" aria-pressed="true">BM</button><button data-lang="en" aria-pressed="false">EN</button></div>
+      <a class="ibtn bell" href="#stok" aria-label="Amaran stok"><svg class="i" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg><span class="pip num" id="bellpip" hidden></span></a>
+    </header>
+    <div class="ribbon" id="ribbon"></div>
+    <main class="content" id="content"></main>
+  </div>
+  <nav class="tabbar" id="tabbar" aria-label="Menu utama"></nav>
+</div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="config.js?v=1"></script>
+<script src="data.js?v=1"></script>
+<script src="lang.js?v=1"></script>
+<script src="admin.js?v=1"></script>
+</body>
+</html>
