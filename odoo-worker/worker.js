@@ -22,6 +22,7 @@
 //   ORDER_TARGET     "pos" (default) or "sale" (always Sales quotations)
 //   NOTIFY_CHANNEL   Discuss channel that gets a message for every new order / application (default "Order App Amber";
 //                    "off" = none). Staff who join it get Odoo's bell / phone notification.
+//   SHOT_PRICE       RM per extra espresso shot (default 2). Shots use the Odoo product named "Extra Shot" when it exists.
 //   POS_CONFIGS      optional JSON, POS id per branch: {"0":1,"1":2,"2":3}. Empty = found by name (Shah Alam / Tapah / Puncak Alam)
 
 const BRANCHES = ["UiTM Shah Alam", "UiTM Tapah", "UiTM Puncak Alam"];
@@ -132,7 +133,7 @@ const str = (v, max) => String(v == null ? "" : v).replace(/[\u0000-\u001f]/g, "
 function cleanOrder(b) {
   if (!b || typeof b !== "object") throw new Error("Order kosong");
   const items = (Array.isArray(b.items) ? b.items : []).slice(0, MAX_LINES).map(it => ({
-    name: str(it.name, 80), flavour: str(it.flavour, 40), note: str(it.note, 80), qty: Math.floor(Number(it.qty)),
+    name: str(it.name, 80), flavour: str(it.flavour, 40), note: str(it.note, 80), shots: Math.max(0, Math.min(9, Math.floor(Number(it.shots) || 0))), qty: Math.floor(Number(it.qty)),
   })).filter(it => it.name && it.qty >= 1 && it.qty <= MAX_QTY);
   const total = items.reduce((a, it) => a + it.qty, 0);
   if (!items.length) throw new Error("Tiada air dalam order");
@@ -197,7 +198,7 @@ async function notify(env, html) {
 }
 const orderHtml = (o, r) => `<p><b>🛎️ Order baru dari app: ${esc(o.ref)}</b>${r && r.ref ? ` (${esc(r.ref)}${r.pos ? ", dalam POS" : ", Sales quotation"})` : ""}</p>` +
   `<p>${esc(BRANCHES[o.branch])} · ${o.delivery ? `Hantar ke ${esc(o.where)}` : "Ambil sendiri"} · ${esc(o.time || "Secepat mungkin")}${o.pre ? " · <b>PRA-ORDER</b>" : ""}${o.bulk ? ` · <b>ORDER PUKAL</b> ${esc(o.event)}` : ""}${o.edit ? " · <b>DITUKAR</b>" : ""}</p>` +
-  `<p>${o.items.map(it => `${it.qty}x ${esc(it.flavour && it.name.includes("/") ? `${it.flavour} ${it.name.split(" ").pop()}` : it.name)}${[it.name.includes("/") ? "" : it.flavour, it.note].filter(Boolean).length ? ` (${esc([it.name.includes("/") ? "" : it.flavour, it.note].filter(Boolean).join(", "))})` : ""}`).join("<br>")}</p>` +
+  `<p>${o.items.map(it => `${it.qty}x ${esc(it.flavour && it.name.includes("/") ? `${it.flavour} ${it.name.split(" ").pop()}` : it.name)}${[it.name.includes("/") ? "" : it.flavour, it.note].filter(Boolean).length ? ` (${esc([it.name.includes("/") ? "" : it.flavour, it.note].filter(Boolean).join(", "))})` : ""}${it.shots ? ` <b>+${it.shots} extra shot</b>` : ""}`).join("<br>")}</p>` +
   `<p>${esc(o.name)} · ${esc(o.phone)} · ${esc(o.pay)}</p>`;
 
 // ---------- POS ----------
@@ -282,6 +283,17 @@ async function buildOrder(env, ctx, o) {
       lines.push([0, 0, { product_id: p.id, product_uom_qty: it.qty, ...(rename ? { name: label } : {}) }]);
       pos.push({ p, qty: it.qty, name: merged || (it.flavour && !norm(p.name).includes(norm(it.flavour))) ? (merged ? base : `${it.name} (${it.flavour})`) : p.name, note: it.note });
     } else missing.push(`${it.qty}x ${label}`);
+    if (it.shots) { // extra espresso shots: an add-on line of their own, so the price is right
+      const sp = products.find(x => /^extra( espresso)? shots?$/.test(norm(x.base)));
+      const qty = it.shots * it.qty, shotName = `Extra shot untuk ${base}`;
+      const price = sp ? sp.price : Number(env.SHOT_PRICE || 2);
+      if (sp) {
+        lines.push([0, 0, { product_id: sp.id, product_uom_qty: qty, name: shotName }]);
+        pos.push({ p: sp, qty, name: shotName });
+      } else {
+        missing.push(`${qty}x extra shot (${base}) @ RM${price.toFixed(2)}`);
+      }
+    }
   }
   // drinks not found in Odoo are kept as note lines, so nothing in the order is lost
   if (missing.length) lines.push([0, 0, { display_type: "line_note", name: `Tiada dalam Odoo (semak nama produk): ${missing.join(", ")}` }]);

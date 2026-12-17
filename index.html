@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Amber Coffee</title>
-<meta name="claude:search" content="Brand profile website for Amber Coffee, a campus drinks café brand with a fox mascot and three branches at UiTM campuses. Visitors read the brand story and business model, tap the fox mascot to hear it talk, browse drink photos, see opening hours and branches,, read answers to common questions, and open the ordering app by link or QR code. Burnt orange and warm milk colours, like a company profile or brand portfolio page.">
+<meta name="claude:search" content="Brand profile website for Amber Coffee, a campus drinks café brand with a fox mascot and three branches at UiTM campuses. Visitors read the brand story and business model, tap the fox mascot to hear it talk, browse drink photos, learn that the café is run by students under MASMED UiTM and its house blend beans, see barista class prices from AMBR Academy, read awards and news, view job openings, browse real shop photos by branch in a full-screen photo viewer, see opening hours and branches, read answers to common questions, send a message by WhatsApp or email, and open the ordering app by link or QR code. Burnt orange and warm milk colours, like a company profile or brand portfolio page.">
 <link rel="icon" href="img/logo-mark-o.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="image" href="img/signature-amber-latte.webp" fetchpriority="high">
+<link rel="preload" as="image" href="img/salted-caramel-macchiato.webp" fetchpriority="high">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800;900&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE warm, friendly, premium: Amber's brand guide (fox mascot, warmth and sweetness)
    IDEA the Amber cup and menu board: burnt orange fields, warm milk paper, checkerboard pattern, orange drips
-   PICTURE the real drink photos floating in the orange hero; orange drips into the page; Amber the fox as a talking mascot
+   PICTURE the real drink photos floating in the orange hero; orange drips into the page; a clear Amber cup that fills with the chosen drink, the fox beside it
    COLOUR brand guide: burnt orange #D64614, warm milk #E1D3C1, off-white #FCF8F2, black; matcha #C5CC62, chocolate #68463E, blue #80E3F9 for drink types
    TYPE brand guide: Figtree for headings, Manrope for body
    LAYOUT laptop: orange hero, headline left, fanned drinks right; bands below. phone: headline, drinks, buttons, stacked */
@@ -75,36 +75,57 @@ a:focus-visible,button:focus-visible,.gallery:focus-visible{outline:3px solid va
 .track span{font:800 clamp(26px,3.6vw,44px) Figtree,sans-serif;letter-spacing:-.02em;padding:0 24px;white-space:nowrap;color:var(--choc)}
 .track span:nth-child(even){color:var(--org)}
 @keyframes slide{to{transform:translateX(-50%)}}
-.honey .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:center}
+.honey .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(32px,6vw,96px);align-items:center}
 .stage{border-radius:32px;background:radial-gradient(60% 55% at 50% 55%,#fff,transparent 75%),var(--milk);padding:28px 20px 24px;display:grid;justify-items:center;gap:14px}
 .stage svg{width:min(100%,300px);height:auto;display:block}
 .picks{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .pick{font:700 15px Figtree,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;transition:background .25s,color .25s}
 .pick:hover{background:rgba(0,0,0,.06)}
 .pick[aria-pressed=true]{background:var(--ink);color:#fff}
-.mascot{position:relative;width:min(100%,320px);display:grid;justify-items:center;padding-top:8px}
 .bubble{position:relative;background:#fff;border-radius:22px;padding:14px 18px;font:700 17px/1.35 Figtree,sans-serif;text-align:center;min-height:3.2em;display:grid;place-items:center;margin-bottom:22px;box-shadow:0 2px 0 var(--line)}
 .bubble::after{content:"";position:absolute;left:50%;bottom:-12px;margin-left:-12px;border:12px solid transparent;border-bottom:0;border-top-color:#fff}
 .bubble.pop{animation:bubblePop .35s cubic-bezier(.2,1.4,.4,1)}
 @keyframes bubblePop{from{transform:scale(.85);opacity:.4}to{transform:none;opacity:1}}
-.fox{border:0;background:transparent;padding:0;cursor:pointer;width:min(70vw,230px);border-radius:50%;animation:idle 3.2s ease-in-out infinite}
-.fox img{width:100%;height:auto}
-.fox.hop{animation:hop .6s cubic-bezier(.3,1.5,.5,1)}
 @keyframes idle{50%{transform:translateY(-6px) rotate(-2deg)}}
 @keyframes hop{0%{transform:none}35%{transform:translateY(-34px) rotate(-10deg) scale(1.04)}70%{transform:translateY(0) rotate(4deg) scale(.98)}100%{transform:none}}
-.mascot .shadow{width:150px;height:14px;border-radius:50%;background:rgba(104,70,62,.18);margin-top:10px}
 .peek{position:fixed;right:max(16px,3vw);bottom:-150px;z-index:15;display:flex;align-items:flex-end;gap:8px;text-decoration:none;transition:bottom .5s cubic-bezier(.3,1.4,.5,1)}
 .peek.on{bottom:-30px}
 .peek img{width:96px;height:auto}
 .peek span{background:var(--ink);color:#fff;font:700 14px Figtree,sans-serif;border-radius:16px 16px 4px 16px;padding:9px 13px;margin-bottom:62px;white-space:nowrap}
 .peek:hover.on{bottom:-12px}
 @media(max-width:600px){.peek img{width:76px}.peek span{margin-bottom:48px}}
-.drinkname{font:800 26px Figtree,sans-serif;color:var(--org);text-align:center}
-.liquid,.foam{transition:fill .9s ease}
-.honeyLayer{transition:height 1.1s cubic-bezier(.3,.8,.3,1),y 1.1s cubic-bezier(.3,.8,.3,1)}
-.stream{transform-box:fill-box;transform-origin:top;transform:scaleY(0)}
-.pour .stream{animation:pour 1.3s ease-in-out}
-@keyframes pour{0%{transform:scaleY(0)}30%{transform:scaleY(1)}75%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);opacity:0}}
+.ktext .eyebrow{margin-bottom:10px}
+.bar{border-radius:36px;background:radial-gradient(70% 60% at 50% 45%,#fff 0,rgba(255,255,255,0) 72%),var(--milk);padding:26px 20px 22px;display:grid;justify-items:center;gap:12px;position:relative;overflow:hidden}
+.bar::before{content:"";position:absolute;inset:auto 0 0;height:16px;background:conic-gradient(var(--org) 25%,var(--paper) 0 50%,var(--org) 0 75%,var(--paper) 0) 0 0/16px 16px;opacity:.9}
+.barhead b{font:800 18px Figtree,sans-serif;color:var(--choc)}
+.glassbox{position:relative;width:min(100%,300px);display:grid;justify-items:center}
+.glassbox .bubble{margin-bottom:34px;max-width:100%;font-size:16px;min-height:2.9em;padding:12px 16px}
+#cup{width:min(72vw,260px);height:auto;display:block;overflow:visible}
+#wave{animation:wave 3.2s linear infinite}
+@keyframes wave{to{transform:translateX(80px)}}
+.cube{fill:#fff;fill-opacity:.42;stroke:#fff;stroke-opacity:.8;stroke-width:1.5;animation:bob2 3.6s ease-in-out infinite}
+.cube.c2{animation-delay:-1.2s}.cube.c3{animation-delay:-2.3s}
+@keyframes bob2{50%{transform:translateY(5px) rotate(3deg)}}
+#bubbles circle{fill:#fff;fill-opacity:.7;animation:fizz linear infinite}
+@keyframes fizz{from{transform:translateY(0);opacity:0}15%{opacity:1}to{transform:translateY(var(--rise,-200px));opacity:0}}
+.cream .t path{fill:#fffaf3;stroke:#e6d8c4;stroke-width:2}
+.cream .t path.g{fill:none;stroke:#eadcc8;stroke-width:3;stroke-linecap:round}
+.cream .t{transform-box:fill-box;transform-origin:50% 100%;transform:scale(.2,0);opacity:0;transition:transform .2s,opacity .2s}
+.cream.on .t{animation:pipe .55s cubic-bezier(.3,1.5,.5,1) both}
+.cream.on .t2{animation-delay:.28s}.cream.on .t3{animation-delay:.56s}.cream.on .t4{animation-delay:.8s}
+@keyframes pipe{from{transform:scale(.3,0);opacity:0}60%{opacity:1}to{transform:none;opacity:1}}
+.cream .drz{fill:none;stroke:#4a2a1e;stroke-width:3.5;stroke-linecap:round;stroke-dasharray:420;stroke-dashoffset:420;opacity:0}
+.cream.on .drz{animation:drizzle 1s ease-out 1.15s forwards}.cream.on .d2{animation-delay:1.5s}
+@keyframes drizzle{from{stroke-dashoffset:420;opacity:1}to{stroke-dashoffset:0;opacity:1}}
+#bubbles .speck{fill:#3a2118;fill-opacity:.35;animation:none}
+@media(prefers-reduced-motion:reduce){.cream.on .t{transform:none;opacity:1}.cream.on .drz{stroke-dashoffset:0;opacity:1}}
+#stream{transition:opacity .25s}
+.kfox{position:absolute;right:-34px;bottom:4px;width:80px;height:auto;animation:idle 3.2s ease-in-out infinite;pointer-events:none}
+.kfox.hop{animation:hop .6s cubic-bezier(.3,1.5,.5,1)}
+.drinkname{font:800 24px Figtree,sans-serif;color:var(--org);text-align:center;min-height:1.2em;letter-spacing:-.01em}
+.drinkname.pop{animation:bubblePop .35s cubic-bezier(.2,1.4,.4,1)}
+.lite #wave,.lite .cube,.lite .kfox,.lite #bubbles circle{animation:none!important}
+@media(max-width:600px){.kfox{right:-8px;width:70px}}
 .points{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:28px}
 .points div{border-top:2px solid var(--ink);padding-top:12px}
 .points b{display:block;font:800 22px Figtree,sans-serif;color:var(--org)}
@@ -113,8 +134,8 @@ a:focus-visible,button:focus-visible,.gallery:focus-visible{outline:3px solid va
 .menuhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:20px;margin-bottom:36px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}
 .drink{border-radius:26px;background:var(--bgc,var(--milk));padding:20px 18px 18px;display:flex;flex-direction:column;transition:transform .35s cubic-bezier(.3,.8,.3,1)}
-.drink .ph{aspect-ratio:3/4;display:grid;place-items:end center;margin-bottom:12px}
-.drink img{width:100%;height:100%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 16px 16px rgba(60,30,10,.22));transition:transform .45s cubic-bezier(.3,.8,.3,1)}
+.drink .ph{aspect-ratio:3/4;display:grid;place-items:center;margin-bottom:12px;background:url(img/logo-mark-w.webp) center/100% auto no-repeat}
+.drink img{width:100%;height:78%;object-fit:contain;object-position:center;filter:drop-shadow(0 16px 16px rgba(60,30,10,.22));transition:transform .45s cubic-bezier(.3,.8,.3,1)}
 .drink:hover img{transform:translateY(-10px) rotate(-3deg) scale(1.04)}
 .drink h3{font-size:20px;letter-spacing:-.015em;margin-bottom:4px}
 .drink p{font-size:14px;color:var(--soft);margin:0}
@@ -184,6 +205,35 @@ a:focus-visible,button:focus-visible,.gallery:focus-visible{outline:3px solid va
 .slot:nth-child(3n+2){background:var(--milk)}
 .slot img{width:56px;margin:0 auto 12px;opacity:.9}
 .slot b{display:block;color:var(--ink);font:700 17px Figtree,sans-serif}
+/* shop photos and the photo viewer */
+.galtabs{display:flex;flex-wrap:wrap;gap:8px;padding:0 max(5vw,16px);margin:-8px auto 22px;max-width:calc(1240px + 2*max(5vw,16px))}
+.galtabs .pick small{font:600 12px Manrope,sans-serif;opacity:.7;margin-left:6px}
+.pcard{flex:none;width:min(62vw,300px);aspect-ratio:3/4;scroll-snap-align:start;border:0;padding:0;border-radius:24px;overflow:hidden;cursor:zoom-in;position:relative;background:var(--milk);transition:transform .45s cubic-bezier(.2,.9,.2,1),box-shadow .45s}
+.pcard img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .7s cubic-bezier(.2,.9,.2,1),opacity .4s}
+.pcard:hover{transform:translateY(-6px);box-shadow:0 22px 40px rgba(60,30,10,.22)}
+.pcard:hover img{transform:scale(1.045)}
+.pcard.gone img{opacity:0}
+.pcard:focus-visible{outline:3px solid var(--org);outline-offset:3px}
+.lb{position:fixed;inset:0;z-index:200;touch-action:none;-webkit-user-select:none;user-select:none}
+.lb[hidden]{display:none}
+.lb-bg{position:absolute;inset:0;background:rgba(20,11,6,.9);-webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3);opacity:0}
+.lb-frame{position:absolute;overflow:hidden;border-radius:14px;will-change:transform;box-shadow:0 30px 90px rgba(0,0,0,.45);cursor:grab}
+.lb-frame img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
+.lb-ui{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s}
+.lb.ui .lb-ui{opacity:1}
+.lb-ui>*{pointer-events:auto}
+.lb-top{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;padding:12px max(16px,3vw);color:#fff}
+.lb-count{font:700 15px Figtree,sans-serif;letter-spacing:.02em;background:rgba(255,255,255,.14);border-radius:999px;padding:7px 14px}
+.lb button{border:0;cursor:pointer;color:#fff;background:rgba(255,255,255,.16);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:50%;width:46px;height:46px;font:400 26px/1 system-ui,sans-serif;display:grid;place-items:center;transition:background .2s}
+.lb button:hover{background:rgba(255,255,255,.3)}
+.lb button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.lb-nav{position:absolute;top:50%;margin-top:-23px}
+.lb-prev{left:max(12px,2vw)}.lb-next{right:max(12px,2vw)}
+.lb-dots{position:absolute;left:0;right:0;bottom:16px;display:flex;justify-content:center;gap:6px}
+.lb-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.35);transition:background .25s,transform .25s}
+.lb-dots i.on{background:#fff;transform:scale(1.3)}
+@media(pointer:coarse){.lb-nav{display:none!important}}
+@media(max-width:600px){.galnav{display:none}}
 .galnav{display:flex;gap:8px}
 .galnav button{width:48px;height:48px;border-radius:50%;border:2px solid var(--ink);background:transparent;color:var(--ink);font-size:20px;cursor:pointer}
 .galnav button:hover{background:var(--ink);color:#fff}
@@ -233,10 +283,10 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
 @keyframes introBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes introOut{to{clip-path:inset(0 0 100% 0)}}
 .intro.skip{display:none}
-.words span{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.06em}
+.words span{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.16em;margin-bottom:-.1em}
 .words i{display:inline-block;font-style:normal;animation:wordUp .9s cubic-bezier(.2,.9,.2,1) both}
 .words span:nth-child(1) i{animation-delay:1.45s}.words span:nth-child(2) i{animation-delay:1.53s}.words span:nth-child(3) i{animation-delay:1.61s}.words span:nth-child(4) i{animation-delay:1.69s}.words span:nth-child(5) i{animation-delay:1.77s}
-.skip-intro .words i{animation-delay:.1s!important}
+.skip-intro .words i,.words[data-swapped] i{animation-delay:.1s!important}
 @keyframes wordUp{from{transform:translateY(105%)}to{transform:none}}
 .fan{transform:translateY(var(--py,0px))}
 .hero .mark{rotate:var(--rot,0deg)}
@@ -249,27 +299,201 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   @keyframes pop{from{transform:scale(.88) rotate(-2deg)}to{transform:none}}
 }
 @media(prefers-reduced-motion:reduce){.intro{display:none}}
-.lite #drips g,.lite #drips circle,.lite .fan img,.lite .fox,.lite .token{animation:none!important}
+.lite #drips g,.lite #drips circle,.lite #drips path,.lite .fan img,.lite .token{animation:none!important}
 .lite .fan img{filter:none}
 .lite .track{animation-duration:60s}
+/* added 2026-12-16: content from the old Odoo site (about, academy, news, careers, contact) */
+.eyebrow{font:700 15px Figtree,sans-serif;letter-spacing:.02em;margin:0 0 12px;color:var(--org)}
+.burger{display:none;width:46px;height:46px;border-radius:50%;border:0;background:rgba(0,0,0,.16);cursor:pointer;place-items:center;padding:0}
+.burger i{display:block;width:20px;height:2px;background:#fff;border-radius:2px;box-shadow:0 -6px 0 #fff,0 6px 0 #fff;transition:background .2s}
+nav.solid .burger,nav.open .burger{background:var(--milk)}
+nav.solid .burger i,nav.open .burger i{background:var(--ink);box-shadow:0 -6px 0 var(--ink),0 6px 0 var(--ink)}
+nav .links .navorder{background:#fff;color:var(--org);border-radius:999px;padding:8px 16px}
+nav.solid .links .navorder{background:var(--org);color:#fff}
+nav .links .navorder:hover{text-decoration:none}
+.links .m{display:none}
+.lang{display:inline-flex;border:1.5px solid rgba(255,255,255,.75);border-radius:999px;padding:2px;gap:2px;flex:none}
+.lang button{border:0;background:transparent;color:#fff;font:700 12.5px Figtree,sans-serif;letter-spacing:.04em;min-width:34px;height:30px;border-radius:999px;cursor:pointer;transition:background .25s,color .25s}
+.lang button[aria-pressed="true"]{background:#fff;color:var(--org)}
+nav .links{order:1}.lang{order:2}.burger{order:3}
+@media(max-width:1000px){nav .links{order:4}}
+nav.solid .lang,nav.open .lang{border-color:var(--ink)}
+nav.solid .lang button,nav.open .lang button{color:var(--ink)}
+nav.solid .lang button[aria-pressed="true"],nav.open .lang button[aria-pressed="true"]{background:var(--org);color:#fff}
+@media(max-width:1000px){
+  .burger{display:grid}
+  nav .links{display:none;width:100%;flex-direction:column;gap:0;padding:6px 0 12px}
+  nav.open{background:var(--paper);box-shadow:0 12px 30px rgba(60,30,10,.18)}
+  nav.open .brand .w{opacity:0}nav.open .brand .o{opacity:1}
+  nav.open .links{display:flex}
+  nav.open .links a{color:var(--ink);font-size:18px;padding:12px 2px;border-bottom:1px solid var(--line)}
+  nav.open .links .navorder{background:var(--org);color:#fff;text-align:center;margin-top:12px;border:0;padding:14px}
+  .links .m{display:block}
+}
+.tentang{background:var(--choc);color:var(--paper);overflow:hidden}
+.tentang .omark{right:-120px;left:auto;bottom:auto;top:-90px}
+.tentang h2 span{color:#ff9a6b}
+.tentang .eyebrow{color:var(--milk);font:italic 700 clamp(20px,2.2vw,26px) Figtree,sans-serif;letter-spacing:-.01em}
+.tentang .lead{color:var(--milk)}
+.tentang .lead b{color:#fff}
+.tgrid{position:relative;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:clamp(28px,5vw,72px);align-items:center}
+.beans{background:var(--paper);color:var(--ink);border-radius:32px;padding:28px 26px;position:relative;overflow:hidden;rotate:-2deg;transition:rotate .4s}
+.beans:hover{rotate:0deg}
+.beans::before{content:"";position:absolute;inset:0 0 auto;height:14px;background:conic-gradient(var(--org) 25%,var(--paper) 0 50%,var(--org) 0 75%,var(--paper) 0) 0 0/14px 14px}
+.beans h3{font-size:26px;margin:10px 0 4px}
+.beans .note{margin:0 0 14px}
+.beans dl{margin:0;display:grid;gap:0}
+.beans dl div{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.beans dt{font-weight:700;color:var(--soft);font-size:14.5px}
+.beans dd{margin:0;font:800 17px/1.3 Figtree,sans-serif}
+.impact{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:clamp(36px,5vw,56px)}
+.impact article{border:1.5px solid rgba(225,211,193,.35);border-radius:24px;padding:24px 22px;display:flex;flex-direction:column;gap:6px}
+.impact .ic{width:44px;height:44px;border-radius:50%;background:var(--org);display:grid;place-items:center;font-size:21px;margin-bottom:6px}
+.impact h3{font-size:21px}
+.impact p{margin:0;color:var(--milk);font-size:15px}
+.impact a{margin-top:auto;padding-top:8px;color:#fff;font-weight:700}
+.akademi{background:var(--paper)}
+.classes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.cls{background:#fff;border-radius:28px;padding:26px 22px 22px;display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);transition:transform .35s}
+.cls:hover{transform:translateY(-4px)}
+.cls.hot{background:var(--org);color:#fff;border-color:var(--org)}
+.cls .lvl{align-self:flex-start;font:700 12.5px Figtree,sans-serif;border-radius:999px;padding:3px 10px;background:var(--milk);color:var(--choc);margin-bottom:6px}
+.cls.hot .lvl{background:#fff;color:var(--org)}
+.cls h3{font-size:22px}
+.cls .price{font:900 clamp(34px,3.4vw,44px)/1 Figtree,sans-serif;letter-spacing:-.03em;color:var(--org);margin:8px 0 0}
+.cls.hot .price{color:#fff}
+.cls .per{font-size:13.5px;color:var(--soft);margin-bottom:8px}
+.cls.hot .per,.cls.hot li{color:#fff}
+.cls ul{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:6px}
+.cls li{font-size:14.5px;color:var(--soft);padding-left:22px;position:relative}
+.cls li::before{content:"✓";position:absolute;left:0;color:var(--org);font-weight:800}
+.cls.hot li::before{color:#fff}
+.cls .pill{margin-top:auto;min-height:44px;font-size:14.5px;padding:0 16px}
+.facts{list-style:none;margin:28px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:10px}
+.facts li{background:var(--milk);border-radius:999px;padding:9px 16px;font-weight:600;font-size:14.5px}
+.berita{background:#fff}
+.posts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.post{position:relative;border-radius:26px;padding:24px 22px 22px;background:var(--paper);display:flex;flex-direction:column;gap:8px;overflow:hidden;text-decoration:none;transition:transform .35s,box-shadow .35s}
+.post:hover{transform:translateY(-4px);box-shadow:0 18px 30px rgba(60,30,10,.12)}
+.post[hidden]{display:none}
+.post::after{content:"";position:absolute;right:-34px;bottom:-34px;width:120px;height:120px;background:url(img/logo-mark-o.webp) center/contain no-repeat;opacity:.08}
+.post .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13.5px;color:var(--soft);font-weight:600}
+.post .cat{font:700 12.5px Figtree,sans-serif;border-radius:999px;padding:3px 10px;color:#fff;background:var(--org)}
+.post.berita-c .cat{background:var(--choc)}
+.post.program-c .cat{background:#7c8230}
+.post.kejayaan-c{background:#fbeee5}
+.post h3{font-size:20px;letter-spacing:-.015em}
+.post p{margin:0;font-size:14.5px;color:var(--soft)}
+.post .more{margin-top:auto;padding-top:6px;color:var(--org);font-weight:700;font-size:14.5px}
+.trophies{display:flex;flex-wrap:wrap;gap:10px 24px;margin:-8px 0 30px;font-weight:700}
+.trophies b{font:900 clamp(40px,5vw,64px)/1 Figtree,sans-serif;color:var(--org);letter-spacing:-.04em;margin-right:6px}
+.trophies div{display:flex;align-items:baseline}
+.showall{margin-top:24px}
+.kerjaya{background:var(--paper)}
+.jobs{display:grid;gap:14px}
+.job{background:#fff;border-radius:26px;border:1px solid var(--line);overflow:hidden}
+.jtop{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px 24px;align-items:center;padding:20px 22px}
+.job h3{font-size:22px;margin-bottom:6px}
+.job .tags{display:flex;flex-wrap:wrap;gap:6px}
+.job .tags span{font-size:13px;font-weight:600;background:var(--milk);border-radius:999px;padding:3px 10px}
+.job .open{font:900 34px/1 Figtree,sans-serif;color:var(--org);text-align:center}
+.job .open small{display:block;font:600 12.5px Manrope,sans-serif;color:var(--soft)}
+.job .pill{min-height:44px;font-size:14.5px;padding:0 18px}
+.jbtns{display:flex;flex-wrap:wrap;gap:8px}
+.jmore[aria-expanded=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.jbody{padding:0 22px 22px;display:grid;gap:18px}
+.jbody[hidden]{display:none}
+.jbody>p{margin:0;color:var(--soft);max-width:60em}
+.jcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.jcol{border-radius:20px;overflow:hidden;background:var(--paper);border:1px solid var(--line)}
+.jcol h4{margin:0;background:var(--org);color:#fff;font:800 18px Figtree,sans-serif;padding:12px 16px}
+.jcol ul{list-style:none;margin:0;padding:0}
+.jcol li{padding:10px 16px;border-top:1px solid var(--line);font-size:14.5px}
+.jcol li:first-child{border-top:0}
+.jproc{display:flex;flex-wrap:wrap;gap:8px}
+.jproc span{background:var(--milk);border-radius:999px;padding:6px 14px;font-size:13.5px;font-weight:600}
+.apply{border:0;border-radius:28px;padding:0;width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--paper);color:var(--ink);box-shadow:0 30px 80px rgba(40,15,0,.35)}
+.apply::backdrop{background:rgba(30,12,4,.55);backdrop-filter:blur(3px)}
+.apply form{display:grid;gap:12px}
+.apply .ahead{display:flex;justify-content:space-between;gap:12px;align-items:start}
+.apply h3{font-size:clamp(24px,3vw,30px)}
+.apply .x{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--ink);background:transparent;font-size:22px;line-height:1;cursor:pointer;color:var(--ink)}
+.apply label{display:grid;gap:6px;font-weight:700;font-size:14.5px}
+.apply label small{font-weight:500;color:var(--soft)}
+.apply input,.apply textarea{font:500 16px Manrope,sans-serif;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;width:100%}
+.apply textarea{min-height:96px;resize:vertical}
+.apply input:focus,.apply textarea:focus{outline:3px solid var(--org);outline-offset:1px;border-color:transparent}
+.apply .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.apply .err{color:#b3261e;font-weight:700;font-size:14px;margin:0;min-height:1em}
+.apply .btns .pill{flex:1 1 200px}
+.apply .alt{font-size:13.5px;color:var(--soft);margin:0}
+.apply .alt a{color:var(--org);font-weight:700}
+.hubungi{background:var(--milk)}
+.hubungi .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start}
+.cinfo{display:grid;gap:0;margin-top:24px}
+.cinfo div{display:grid;grid-template-columns:7em minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.cinfo dt{font-weight:700;color:var(--soft);font-size:14.5px}
+.cinfo dd{margin:0;font-weight:600}
+.cinfo a{color:var(--org);font-weight:700}
+.cform{background:var(--paper);border-radius:32px;padding:clamp(22px,3vw,34px);display:grid;gap:14px}
+.cform h3{font-size:26px}
+.cform label{display:grid;gap:6px;font-weight:700;font-size:14.5px}
+.cform input,.cform textarea,.cform select{font:500 16px Manrope,sans-serif;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;width:100%}
+.cform textarea{min-height:120px;resize:vertical}
+.cform input:focus,.cform textarea:focus,.cform select:focus{outline:3px solid var(--org);outline-offset:1px;border-color:transparent}
+.cform .btns .pill{flex:1 1 180px}
+.cform .err{color:#b3261e;font-weight:700;font-size:14px;margin:0;min-height:1em}
+.apply{width:min(980px,calc(100vw - 24px))}
+.apply>.ahead{padding:clamp(20px,3vw,30px) clamp(20px,3vw,30px) 0}
+.agrid{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:clamp(18px,3vw,36px);padding:16px clamp(20px,3vw,30px) clamp(20px,3vw,30px)}
+.apply form{padding:0}
+.apply label b{color:var(--org)}
+.apply label>span{display:block}
+.apply label small{display:block;margin-top:2px}
+.apply input[type=file]{padding:10px;font-size:14.5px;cursor:pointer}
+.apply input[type=file]::file-selector-button{font:700 14px Figtree,sans-serif;border:0;border-radius:999px;background:var(--milk);color:var(--ink);padding:8px 14px;margin-right:12px;cursor:pointer}
+.li-in{display:flex;align-items:stretch}
+.li-in i{flex:none;display:grid;place-items:center;width:46px;border-radius:14px 0 0 14px;background:#0a66c2;color:#fff;font:800 19px/1 Figtree,sans-serif;font-style:normal}
+.li-in input{border-radius:0 14px 14px 0!important}
+.aside{display:grid;align-content:start;gap:18px}
+.aside dl{margin:0;display:grid;gap:12px}
+.aside dt{font-size:13px;color:var(--soft);font-weight:600}
+.aside dd{margin:0;font:700 17px/1.3 Figtree,sans-serif}
+.aproc{border-top:1px solid var(--line);padding-top:16px}
+.aside .pill{min-height:44px;font-size:14.5px;justify-self:start}
+.adone{padding:clamp(28px,5vw,56px) 24px;display:grid;justify-items:center;text-align:center;gap:10px}
+.adone[hidden],.agrid[hidden]{display:none}
+.adone img{width:110px;height:auto;animation:idle 3.2s ease-in-out infinite}
+.adone p{color:var(--soft);max-width:28em}
+@media(max-width:760px){.agrid{grid-template-columns:minmax(0,1fr)}.aside{order:-1;background:#fff;border-radius:20px;padding:16px}.aside dl{grid-template-columns:repeat(2,minmax(0,1fr))}.aproc,#adesc{display:none!important}}
+@media(max-width:1000px){.jcols{grid-template-columns:minmax(0,1fr)}.classes{grid-template-columns:repeat(2,minmax(0,1fr))}.posts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.tgrid,.hubungi .wrap{grid-template-columns:minmax(0,1fr)}.impact{grid-template-columns:minmax(0,1fr)}.beans{max-width:440px}}
+@media(max-width:600px){.classes,.posts{grid-template-columns:minmax(0,1fr)}.jtop{grid-template-columns:minmax(0,1fr) auto}.jbtns{grid-column:1/-1}.jbtns .pill{flex:1 1 140px}.jcols,.apply .two{grid-template-columns:minmax(0,1fr)}.cinfo div{grid-template-columns:minmax(0,1fr);gap:2px}}
+@supports (animation-timeline:view()){.cls,.post,.job,.impact article,.beans{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 55%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <div class="intro" id="intro" aria-hidden="true"><img src="img/logo-mark-w.webp" alt=""><span></span></div>
 
-<a class="peek" id="peek" href="app/" aria-label="Order di app Amber"><span>Lapar? Order di app</span><img src="img/logo-mark-o.webp" alt=""></a>
+<a class="peek" id="peek" href="app/" aria-label="Order di app Amber"><span>Haus ke tu? Order di app</span><img src="img/logo-mark-o.webp" alt=""></a>
 
 <nav id="nav" aria-label="Utama">
   <div class="wrap">
     <a class="brand" href="#top" aria-label="Amber Coffee"><img class="w" src="img/logo-h-w.png" alt="Amber Coffee"><img class="o" src="img/logo-h-o.png" alt=""></a>
-    <div class="links">
-      <a href="#kisah">Kisah</a>
-      <a href="#konsep">Konsep</a>
+    <div class="lang" role="group" aria-label="Bahasa / Language" translate="no"><button type="button" data-lang="ms" aria-pressed="true" title="Bahasa Melayu">BM</button><button type="button" data-lang="en" aria-pressed="false" title="English">EN</button></div>
+    <button type="button" class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="navlinks"><i></i></button>
+    <div class="links" id="navlinks">
+      <a href="#tentang">Tentang</a>
+      <a class="m" href="#konsep">Konsep</a>
       <a href="#menu">Menu</a>
-      <a href="#app">App</a>
-      <a href="#cawangan">Cawangan</a>
+      <a href="#akademi">Akademi</a>
+      <a href="#berita">Kejayaan</a>
+      <a href="#kerjaya">Kerjaya</a>
+      <a class="m" href="#cawangan">Cawangan</a>
       <a href="#faq">FAQ</a>
+      <a href="#hubungi">Hubungi</a>
+      <a class="navorder" href="app/">Order di app</a>
     </div>
   </div>
 </nav>
@@ -279,7 +503,7 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   <div class="wrap">
     <div class="text">
       <div class="status"><span class="dot" id="dot"></span><span id="statusText">Menyemak waktu buka…</span></div>
-      <h1 class="words"><span><i>Teman</i></span> <span><i>minum</i></span> <span><i>malam</i></span> <span><i>di</i></span> <span><i>kampus.</i></span></h1>
+      <h1 class="words" data-en="&lt;span&gt;&lt;i&gt;Your&lt;/i&gt;&lt;/span&gt; &lt;span&gt;&lt;i&gt;late-night&lt;/i&gt;&lt;/span&gt; &lt;span&gt;&lt;i&gt;drink&lt;/i&gt;&lt;/span&gt; &lt;span&gt;&lt;i&gt;on&lt;/i&gt;&lt;/span&gt; &lt;span&gt;&lt;i&gt;campus.&lt;/i&gt;&lt;/span&gt;"><span><i>Teman</i></span> <span><i>minum</i></span> <span><i>malam</i></span> <span><i>di</i></span> <span><i>kampus.</i></span></h1>
       <p class="lead">Amber Coffee ialah jenama minuman untuk pelajar universiti, dengan si musang amber sebagai maskot. Kopi, matcha, coklat dan refresher, dihidangkan di tiga kampus UiTM.</p>
       <div class="btns">
         <a class="pill white" href="#kisah">Kenali Amber</a>
@@ -287,33 +511,97 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
       </div>
     </div>
     <div class="fan" id="fan">
-      <img class="l" src="img/honey-matcha-latte.webp" alt="Honey Matcha Latte" data-k="18" width="789" height="1200" decoding="async">
+      <img class="l" src="img/strawberry-matcha-latte.webp" alt="Strawberry Matcha Latte" data-k="18" width="800" height="1200" decoding="async">
       <img class="r" src="img/mocha-frappe.webp" alt="Mocha Frappe" data-k="26" width="800" height="1200" decoding="async">
-      <img class="c" src="img/signature-amber-latte.webp" alt="Signature Amber Latte" data-k="10" width="800" height="1200" fetchpriority="high">
+      <img class="c" src="img/salted-caramel-macchiato.webp" alt="Salted Caramel Macchiato" data-k="10" width="800" height="1200" fetchpriority="high">
     </div>
   </div>
 </header>
 
 <section class="band honey" id="kisah">
-  <svg class="drip" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><g id="drips" fill="#d64614"></g></svg>
+  <svg class="drip" viewBox="0 0 1440 120" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><defs><linearGradient id="dripG" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="110"><stop offset="0" stop-color="#d64614"/><stop offset="1" stop-color="#e65a22"/></linearGradient></defs><g id="drips" fill="url(#dripG)"></g></svg>
   <div class="wrap">
-    <div>
+    <div class="ktext">
+      <p class="eyebrow">Kisah Amber</p>
       <h2>Kenali Amber, <span>si musang kami.</span></h2>
-      <p class="lead">Amber Coffee dibina atas tiga perkara: kehangatan, keselesaan dan kemanisan. Maskot kami, si musang amber, membawa semangat itu: mesra, cergas, dan sentiasa ada bila pelajar perlukan minuman. Air istimewa kami, Signature Amber Latte, dibancuh dengan madu.</p>
+      <p class="lead">Amber bermula di tepi sungai Kolej Delima, UiTM Shah Alam: meja lipat, lampu kelip-kelip, dan air yang dibancuh betul-betul. Sekarang kami ada tiga cawangan, tapi rasanya tetap sama. Tempat lepak lepas kelas, dengan si musang amber sebagai teman.</p>
       <div class="values">
         <div><b>Kehangatan</b><span>Sambutan mesra di setiap kaunter</span></div>
         <div><b>Keselesaan</b><span>Tempat singgah selepas kelas</span></div>
         <div><b>Kemanisan</b><span>Air sedap, dibuat dengan teliti</span></div>
       </div>
-      <p class="lead" style="margin-top:22px">Tekan butang dan dengar apa kata Amber.</p>
     </div>
-    <div class="stage">
-      <div class="mascot" id="mascot">
-        <div class="bubble" id="bubble" aria-live="polite">Hai! Aku Amber, si musang.</div>
-        <button type="button" class="fox" id="fox" aria-label="Tekan Amber si musang"><img src="img/logo-mark-o.webp" alt="Amber si musang, maskot Amber Coffee"></button>
-        <div class="shadow"></div>
+    <div class="bar">
+      <div class="barhead"><b>Pilih air, tengok kami bancuh.</b></div>
+      <div class="glassbox">
+        <div class="bubble" id="bubble" aria-live="polite">Yo. Singgah minum dulu.</div>
+        <svg id="cup" viewBox="0 0 320 420" role="img" aria-label="Gelas Amber yang diisi dengan minuman pilihan">
+          <defs>
+            <filter id="soft" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="0 3"/></filter><clipPath id="cupClip"><path d="M52 84H268L246 382Q244 400 226 400H94Q76 400 74 382Z"/></clipPath>
+            <linearGradient id="glassG" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".18" stop-color="#fff" stop-opacity=".08"/><stop offset=".8" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#fff" stop-opacity=".4"/></linearGradient>
+            <linearGradient id="shadeG" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".18"/><stop offset=".25" stop-color="#000" stop-opacity="0"/><stop offset=".75" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
+          </defs>
+          <ellipse cx="160" cy="406" rx="100" ry="9" fill="#68463e" opacity=".16"/>
+          <rect id="stream" x="155" y="0" width="10" height="0" rx="5"/>
+          <g clip-path="url(#cupClip)">
+            <rect x="40" y="70" width="240" height="340" fill="#fff" opacity=".35"/>
+            <g id="layers" filter="url(#soft)"></g>
+            <g id="bubbles"></g>
+            <g id="surf"><path id="wave" d="M-160 0q20 -7 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0V40H-160Z"/></g>
+            <g id="ice" opacity="0">
+              <rect class="cube" x="96" y="6" width="44" height="40" rx="9" transform="rotate(-12 118 26)"/>
+              <rect class="cube c2" x="160" y="14" width="40" height="38" rx="9" transform="rotate(14 180 33)"/>
+              <rect class="cube c3" x="200" y="-2" width="36" height="34" rx="8" transform="rotate(-6 218 15)"/>
+            </g>
+            <rect x="40" y="70" width="240" height="340" fill="url(#shadeG)"/>
+          </g>
+          <path d="M52 84H268L246 382Q244 400 226 400H94Q76 400 74 382Z" fill="url(#glassG)" stroke="rgba(104,70,62,.35)" stroke-width="2"/>
+          <path d="M70 104L90 372" stroke="#fff" stroke-opacity=".7" stroke-width="7" stroke-linecap="round"/>
+          <path d="M248 120L236 300" stroke="#fff" stroke-opacity=".35" stroke-width="4" stroke-linecap="round"/>
+          <rect x="44" y="74" width="232" height="14" rx="7" fill="#fff" fill-opacity=".55" stroke="rgba(104,70,62,.3)" stroke-width="2"/>
+          <image href="img/logo-mark-o.webp" x="118" y="214" width="84" height="84"/>
+          <g id="cream" class="cream" aria-hidden="true">
+            <g class="t t1"><path d="M48 98Q50 56 104 58Q160 44 216 58Q270 56 272 98Z"/><path class="g" d="M74 84Q118 66 160 78T248 80"/></g>
+            <g class="t t2"><path d="M76 68Q80 30 126 32Q160 20 194 32Q240 30 244 68Z"/><path class="g" d="M98 56Q130 42 160 50T226 50"/></g>
+            <g class="t t3"><path d="M106 40Q112 8 146 10Q160 2 174 10Q208 8 214 40Z"/><path class="g" d="M122 30Q146 18 160 24T200 24"/></g>
+            <g class="t t4"><path d="M136 14Q146 -14 160 -26Q166 -8 186 12Z"/></g>
+            <path class="drz" d="M68 88Q90 76 112 86T154 82T196 86T236 78T256 90"/>
+            <path class="drz d2" d="M96 62Q118 50 140 60T180 56T224 62"/>
+          </g>
+        </svg>
+        <img class="kfox" id="kfox" src="img/logo-mark-o.webp" alt="" aria-hidden="true">
       </div>
+      <div class="drinkname" id="dname">&nbsp;</div>
       <div class="picks" id="picks"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band tentang" id="tentang">
+  <img class="omark" src="img/logo-mark-w.webp" alt="" aria-hidden="true" loading="lazy">
+  <div class="wrap">
+    <div class="tgrid">
+      <div>
+        <p class="eyebrow">“A Place to Connect &amp; Heals”</p>
+        <h2>Dari pelajar, <span>untuk pelajar.</span></h2>
+        <p class="lead">Amber Coffee ialah kafe luar tempat orang berkumpul untuk kopi yang sedap. Ia diusahakan <b>sepenuhnya oleh pelajar</b>, di bawah seliaan <b>MASMED UiTM</b>, dan diasaskan oleh Amirul Anas Zulkifli.</p>
+        <p class="lead">Setiap ahli pasukan Amber ialah pelajar sepenuh masa, dilatih untuk jadi pemimpin, bukan sekadar barista. Kejayaan kami diukur dengan impak, bukan bilangan cawan: membina sahsiah, menyuburkan komuniti dan menjaga alam sekitar.</p>
+      </div>
+      <div class="beans">
+        <h3>House blend Amber</h3>
+        <p class="note">Biji kopi yang kami guna untuk setiap espresso.</p>
+        <dl>
+          <div><dt>Asal</dt><dd>Brazil dan Nicaragua</dd></div>
+          <div><dt>Roast</dt><dd>Medium dark</dd></div>
+          <div><dt>Rasa</dt><dd>Berkrim, koko, dengan nota ringan</dd></div>
+          <div><dt>Jenis biji</dt><dd>100% Arabica</dd></div>
+        </dl>
+      </div>
+    </div>
+    <div class="impact">
+      <article><span class="ic" aria-hidden="true">🤲</span><h3>Kopi belanja kami</h3><p>Setiap Jumaat, kami agihkan minuman dan makanan percuma di masjid yang menyertai program ini.</p></article>
+      <article><span class="ic" aria-hidden="true">🌱</span><h3>Diskaun tumbler</h3><p>Bawa tumbler sendiri dan dapat diskaun untuk semua minuman, bersama Rakan Alam Sekitar.</p></article>
+      <article><span class="ic" aria-hidden="true">☕</span><h3>AMBR Academy</h3><p>Kelas barista dan latte art untuk sesiapa yang nak belajar tentang kopi dan bina kerjaya.</p><a href="#akademi">Lihat kelas</a></article>
     </div>
   </div>
 </section>
@@ -323,12 +611,12 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
 <section class="band konsep" id="konsep">
   <div class="wrap">
     <div class="khead">
-      <h2>Model perniagaan <span>Amber.</span></h2>
+      <h2 data-en="The Amber &lt;span&gt;business model.&lt;/span&gt;">Model perniagaan <span>Amber.</span></h2>
       <p class="lead">Kafe kecil di dalam kampus, dibuka waktu petang hingga lewat malam, dengan order melalui app dan penghantaran terus ke kolej kediaman.</p>
     </div>
     <div class="stats">
       <div><b data-n="3">3</b><span>cawangan di kampus UiTM</span></div>
-      <div><b data-n="10">10</b><span>minuman dalam menu</span></div>
+      <div><b data-n="27">27</b><span>minuman dalam menu</span></div>
       <div><b data-n="19">19</b><span>kolej kediaman yang kami hantar</span></div>
       <div><b data-n="7">7</b><span>malam seminggu, buka 4:30 ptg</span></div>
     </div>
@@ -354,8 +642,8 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   <div class="wrap">
     <div class="menuhead">
       <div>
-        <h2 style="margin-bottom:8px">Menu <span>Amber</span></h2>
-        <p class="note">24 air, dari kopi sampai sparkling. Harga dalam RM.</p>
+        <h2 style="margin-bottom:8px" data-en="Amber &lt;span&gt;menu&lt;/span&gt;">Menu <span>Amber</span></h2>
+        <p class="note">27 air, dari kopi sampai sparkling. Harga dalam RM.</p>
       </div>
       <div class="picks" id="filters" style="justify-content:flex-start"></div>
     </div>
@@ -388,16 +676,59 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   </div>
 </section>
 
+<section class="band akademi" id="akademi">
+  <div class="wrap">
+    <div class="khead">
+      <h2>AMBR Academy <span>&amp; Workshop.</span></h2>
+      <p class="lead">Inisiatif Amber untuk luaskan pendidikan kopi, dan buka lebih banyak peluang untuk belajar dan bina kerjaya.</p>
+    </div>
+    <div class="classes" id="classes"></div>
+    <ul class="facts">
+      <li>5 hingga 8 orang sekelas</li>
+      <li>Jurulatih khas untuk setiap kelas</li>
+      <li>Sesi hari biasa dan hujung minggu</li>
+      <li>Pilih tarikh, bayar deposit untuk kunci slot</li>
+      <li>Di Amber Coffee Shah Alam, Riverbank @ Kolej Kediaman Delima</li>
+    </ul>
+  </div>
+</section>
+
+<section class="band berita" id="berita">
+  <div class="wrap">
+    <div class="menuhead">
+      <div>
+        <h2 style="margin-bottom:8px">Berita &amp; <span>kejayaan.</span></h2>
+        <p class="note">Anugerah, cawangan baharu dan program komuniti Amber.</p>
+      </div>
+      <div class="picks" id="postFilters" style="justify-content:flex-start"></div>
+    </div>
+    <div class="trophies" id="trophies"></div>
+    <div class="posts" id="posts"></div>
+    <button type="button" class="pill showall" id="showAll">Tunjuk semua</button>
+  </div>
+</section>
+
 <section class="band" id="suasana" style="padding-inline:0">
   <div class="wrap menuhead" style="padding-inline:max(5vw,16px);margin-bottom:28px">
     <div>
-      <h2 style="margin-bottom:8px">Suasana <span>Amber</span></h2>
-      <p class="note">Ruang untuk gambar kedai. Gambar sebenar akan diletak di sini.</p>
+      <h2 style="margin-bottom:8px" data-en="Inside &lt;span&gt;Amber&lt;/span&gt;">Suasana <span>Amber</span></h2>
+      <p class="note" id="galNote">Tekan gambar untuk lihat besar.</p>
     </div>
     <div class="galnav"><button type="button" id="prev" aria-label="Sebelum">←</button><button type="button" id="next" aria-label="Seterusnya">→</button></div>
   </div>
+  <div class="galtabs" id="galTabs" role="group" aria-label="Pilih cawangan"></div>
   <div class="gallery" id="gallery" tabindex="0" aria-label="Galeri gambar"></div>
 </section>
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Paparan gambar">
+  <div class="lb-bg" id="lbBg"></div>
+  <div class="lb-frame" id="lbFrame"><img id="lbImg" alt="" draggable="false"></div>
+  <div class="lb-ui">
+    <div class="lb-top"><span class="lb-count" id="lbCount"></span><button type="button" id="lbX" aria-label="Tutup">×</button></div>
+    <button type="button" class="lb-nav lb-prev" id="lbPrev" aria-label="Gambar sebelum">‹</button>
+    <button type="button" class="lb-nav lb-next" id="lbNext" aria-label="Gambar seterusnya">›</button>
+    <div class="lb-dots" id="lbDots"></div>
+  </div>
+</div>
 
 <section class="band" id="cawangan" style="background:var(--milk)">
   <div class="wrap">
@@ -426,6 +757,52 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   </div>
 </section>
 
+<section class="band kerjaya" id="kerjaya">
+  <div class="wrap">
+    <div class="khead">
+      <h2>Sertai <span>pasukan Amber.</span></h2>
+      <p class="lead">Kerja sambil belajar, dan belajar jadi pemimpin. Tekan "Lihat butiran" untuk tugas dan syarat setiap jawatan.</p>
+    </div>
+    <div class="jobs" id="jobs"></div>
+    <dialog class="apply" id="applyDlg" aria-labelledby="ajobh">
+      <div class="ahead"><div><p class="eyebrow" style="margin:0 0 4px">Borang permohonan kerja</p><h3 id="ajobh"><span id="ajob">Jawatan</span></h3></div><button type="button" class="x" id="aclose" aria-label="Tutup">×</button></div>
+      <div class="agrid">
+        <form id="aform" novalidate>
+          <label><span>Nama penuh <b>*</b></span><input name="nama" autocomplete="name" required></label>
+          <label><span>Emel <b>*</b></span><input name="emel" type="email" autocomplete="email" required></label>
+          <label><span>Nombor telefon <b>*</b></span><input name="tel" type="tel" inputmode="tel" autocomplete="tel" value="+60" required></label>
+          <label><span>Profil LinkedIn</span><div class="li-in"><i aria-hidden="true">in</i><input name="linkedin" type="url" inputmode="url" placeholder="contoh: https://www.linkedin.com/in/nama"></div></label>
+          <label><span>Resume</span><input name="resume" type="file" accept=".pdf,.doc,.docx,image/*"><small>Beri fail resume atau profil LinkedIn. PDF, Word atau gambar, maksimum 5 MB.</small></label>
+          <label><span>Pengenalan ringkas</span><textarea name="intro" placeholder="Pilihan: ceritakan sedikit tentang diri anda, atau tanya apa-apa tentang jawatan ini"></textarea></label>
+          <p class="err" id="aerr" aria-live="polite"></p>
+          <div class="btns"><button type="submit" class="pill org" id="asend">Hantar permohonan</button></div>
+          <p class="alt" id="aalt">Anda juga boleh mohon di <a id="aodoo" href="https://amber-coffee4all.odoo.com/jobs" target="_blank" rel="noopener">borang Odoo</a>.</p>
+        </form>
+        <aside class="aside">
+          <dl>
+            <div><dt>Jawatan</dt><dd id="ainfoJob">-</dd></div>
+            <div><dt>Lokasi</dt><dd>Shah Alam, Malaysia</dd></div>
+            <div><dt>Jabatan</dt><dd id="ainfoDept">-</dd></div>
+            <div><dt>Jenis</dt><dd id="ainfoType">-</dd></div>
+          </dl>
+          <dl class="aproc">
+            <div><dt>Masa untuk jawapan</dt><dd>2 hari bekerja</dd></div>
+            <div><dt>Proses</dt><dd>1 panggilan telefon<br>1 temuduga di kedai</dd></div>
+            <div><dt>Tawaran kerja</dt><dd>4 hari selepas temuduga</dd></div>
+          </dl>
+          <button type="button" class="pill" id="adesc">← Butiran jawatan</button>
+        </aside>
+      </div>
+      <div class="adone" id="adone" hidden>
+        <img src="img/logo-mark-o.webp" alt="" width="120" height="120">
+        <h3 id="adoneH">Permohonan dihantar.</h3>
+        <p id="adoneText">Terima kasih. Kami akan hubungi anda dalam 2 hari bekerja.</p>
+        <button type="button" class="pill org" id="adoneClose">Tutup</button>
+      </div>
+    </dialog>
+  </div>
+</section>
+
 <section class="band faq" id="faq">
   <div class="wrap">
     <div>
@@ -437,7 +814,7 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
       <details open><summary>Pukul berapa Amber buka?</summary><p>Setiap hari dari 4:30 petang hingga 11 malam. Sabtu dan Ahad, kami buka hingga 11:30 malam. Waktu ini sama untuk ketiga-tiga cawangan.</p></details>
       <details><summary>Macam mana nak order?</summary><p>Semua order melalui <a href="app/">app Amber</a>. Pilih air, pilih kampus, kemudian hantar order. App akan buka WhatsApp dengan order anda yang dah siap ditaip.</p></details>
       <details><summary>Bayar dulu atau masa ambil?</summary><p>Bayar dulu. Air mula dibuat selepas bayaran diterima. Sebelum bayar, order dikira belum selesai (pending). Bayaran melalui QR atau tunai sahaja.</p></details>
-      <details><summary>Boleh hantar ke kolej saya? Ada caj?</summary><p>Boleh. Kami hantar ke 19 kolej kediaman di UiTM Shah Alam, Tapah dan Puncak Alam. Caj hantar RM1 atau RM2, ikut jarak kolej anda dari cawangan.</p></details>
+      <details><summary>Boleh hantar ke kolej saya? Ada caj?</summary><p>Boleh. Kami hantar ke 19 kolej kediaman di UiTM Shah Alam, Tapah dan Puncak Alam. Caj hantar RM2 sahaja ke semua kolej.</p></details>
       <details><summary>Berapa lama air siap?</summary><p>Biasanya 5 hingga 10 minit. Masa ini boleh jadi lebih lama pada waktu puncak, ketika hujan, atau bila banyak order serentak. Anda juga boleh pilih masa ambil atau hantar dalam app.</p></details>
       <details><summary>Boleh order masa kedai tutup?</summary><p>Boleh. Hantar order bila-bila masa, dan kami akan proses order anda sebaik sahaja kedai buka pukul 4:30 petang.</p></details>
       <details><summary>Nak batal atau tukar order?</summary><p>Mesej staf yang sama dalam WhatsApp secepat mungkin, sebelum air mula dibuat.</p></details>
@@ -451,16 +828,44 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   </div>
 </section>
 
+<section class="band hubungi" id="hubungi">
+  <div class="wrap">
+    <div>
+      <h2>Hubungi <span>kami.</span></h2>
+      <p class="lead">Tanya apa sahaja tentang Amber Coffee, kelas AMBR Academy, kerjasama atau tempahan event.</p>
+      <dl class="cinfo">
+        <div><dt>Alamat</dt><dd>Riverbank @ Kolej Kediaman Delima, Jalan Tegas 1/16, 40450 Shah Alam, Selangor<br><a href="https://www.google.com/maps/search/?api=1&amp;query=Riverbank%20Kolej%20Kediaman%20Delima%20Jalan%20Tegas%201%2F16%20Shah%20Alam" target="_blank" rel="noopener">Buka di Google Maps</a></dd></div>
+        <div><dt>Admin</dt><dd><a href="https://wa.me/60189570577" target="_blank" rel="noopener">WhatsApp 018-957 0577</a></dd></div>
+        <div><dt>Telefon</dt><dd><a href="tel:+601110770435">011-1077 0435</a></dd></div>
+        <div><dt>Emel</dt><dd><a href="mailto:myroleventure@gmail.com">myroleventure@gmail.com</a></dd></div>
+        <div><dt>Sosial</dt><dd><a href="https://www.instagram.com/ambercoffee_/" target="_blank" rel="noopener">Instagram</a> · <a href="https://www.tiktok.com/@ambercoffee__" target="_blank" rel="noopener">TikTok</a> · <a href="https://www.threads.com/@ambercoffee_" target="_blank" rel="noopener">Threads</a></dd></div>
+      </dl>
+    </div>
+    <form class="cform" id="cform" novalidate>
+      <h3>Hantar mesej</h3>
+      <label>Nama<input name="nama" autocomplete="name" required></label>
+      <label>Perkara<select name="perkara"><option>Soalan umum</option><option>Kelas AMBR Academy</option><option>Jawatan kosong</option><option>Kerjasama atau event</option><option>Maklum balas</option></select></label>
+      <label>Mesej<textarea name="mesej" required></textarea></label>
+      <p class="err" id="cerr" aria-live="polite"></p>
+      <div class="btns">
+        <button type="submit" class="pill org" data-via="wa">Hantar di WhatsApp</button>
+        <button type="submit" class="pill" data-via="mail">Hantar melalui emel</button>
+      </div>
+    </form>
+  </div>
+</section>
+
 <section class="ig check">
   <div class="igwrap">
     <div class="inner">
       <div>
         <h2>Ikuti Amber</h2>
-        <p>Menu baharu, promosi dan apa yang berlaku di setiap cawangan. Instagram @ambercoffee_ dan TikTok @ambercoffee__.</p>
+        <p>Menu baharu, promosi dan apa yang berlaku di setiap cawangan. Instagram dan Threads @ambercoffee_, TikTok @ambercoffee__.</p>
       </div>
       <div class="btns">
         <a class="pill org" href="https://www.instagram.com/ambercoffee_/" target="_blank" rel="noopener">Instagram</a>
         <a class="pill dark" href="https://www.tiktok.com/@ambercoffee__" target="_blank" rel="noopener">TikTok</a>
+        <a class="pill dark" href="https://www.threads.com/@ambercoffee_" target="_blank" rel="noopener">Threads</a>
       </div>
     </div>
   </div>
@@ -470,13 +875,14 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   <div class="wrap">
     <a href="#top" aria-label="Amber Coffee"><img class="logo" src="img/logo-h-o.png" alt="Amber Coffee"></a>
     <div class="links">
-      <a href="#kisah">Kisah</a><a href="#menu">Menu</a><a href="app/">App</a><a href="#cawangan">Cawangan</a><a href="#waktu">Waktu buka</a><a href="#faq">FAQ</a><a href="https://www.instagram.com/ambercoffee_/" target="_blank" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@ambercoffee__" target="_blank" rel="noopener">TikTok</a>
+      <a href="#tentang">Tentang</a><a href="#menu">Menu</a><a href="app/">App</a><a href="#akademi">AMBR Academy</a><a href="#berita">Kejayaan</a><a href="#kerjaya">Kerjaya</a><a href="#cawangan">Cawangan</a><a href="#waktu">Waktu buka</a><a href="#faq">FAQ</a><a href="#hubungi">Hubungi</a><a href="https://www.instagram.com/ambercoffee_/" target="_blank" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@ambercoffee__" target="_blank" rel="noopener">TikTok</a><a href="https://www.threads.com/@ambercoffee_" target="_blank" rel="noopener">Threads</a>
     </div>
-    <div class="links">WhatsApp: <a href="https://wa.me/60108786996" target="_blank" rel="noopener">Akmal 010-878 6996</a><a href="https://wa.me/60196686140" target="_blank" rel="noopener">Amaan 019-668 6140</a><a href="https://wa.me/601110770435" target="_blank" rel="noopener">Amirul 011-1077 0435</a><a href="https://wa.me/60182585268" target="_blank" rel="noopener">Syazwan 018-258 5268 (Tapah)</a></div>
-    <small>© <span id="yr"></span> Amber Coffee · UiTM Shah Alam · UiTM Tapah · UiTM Puncak Alam</small>
+    <div class="links">WhatsApp: <a href="https://wa.me/60189570577" target="_blank" rel="noopener">Admin 018-957 0577</a><a href="https://wa.me/60108786996" target="_blank" rel="noopener">Akmal 010-878 6996</a><a href="https://wa.me/60196686140" target="_blank" rel="noopener">Amaan 019-668 6140</a><a href="https://wa.me/601110770435" target="_blank" rel="noopener">Amirul 011-1077 0435</a><a href="https://wa.me/60182585268" target="_blank" rel="noopener">Syazwan 018-258 5268 (Tapah)</a></div>
+    <small>© <span id="yr"></span> Amber Coffee · Di bawah seliaan MASMED UiTM · UiTM Shah Alam · UiTM Tapah · UiTM Puncak Alam</small>
   </div>
 </footer>
 
+<script src="lang.js"></script>
 <script>
 {
   const $ = (id) => document.getElementById(id);
@@ -504,6 +910,9 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
     ["australian-chocolate", "Australian Chocolate", "Coklat", "Coklat sejuk, sedap dan berpatutan", 6.9, "Pilihan musang"],
     ["strawberry-chocolate-frappe", "Strawberry Chocolate Frappe", "Frappe", "Coklat strawberi dikisar, dengan krim", 12.9],
     ["double-chocolate-frappe", "Double Chocolate Frappe", "Frappe", "Coklat berganda dikisar, dengan krim", 11.9, "Pilihan musang"],
+    ["mocha-frappe", "Mocha Frappe", "Frappe", "Kopi dan coklat dikisar, dengan krim", 11.9],
+    ["matcha-frappe", "Matcha Frappe", "Frappe", "Matcha dikisar sejuk, dengan krim", 11.9],
+    ["hazelnut-choc-frappe", "Hazelnut Choc Frappe", "Frappe", "Coklat hazelnut dikisar, dengan krim", 11.9],
     ["strawberry-matcha-frappe", "Strawberry Matcha Frappe", "Frappe", "Matcha strawberi dikisar, dengan krim", 12.9],
     ["sparkling-honey-yuzu", "Sparkling Honey Yuzu", "Sparkling", "Yuzu dan madu, berbuih segar", 6.9],
     ["sparkling-mango", "Sparkling Mango", "Sparkling", "Mangga berbuih, segar dan sejuk", 6.9, "Pilihan musang"],
@@ -522,17 +931,34 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
   const words = ["Kopi", "Amber", "Matcha", "Amber", "Coklat", "Amber", "Refresher", "Amber"];
   $("track").innerHTML = [...words, ...words, ...words, ...words].map(w => `<span>${w}</span>`).join("");
 
-  // orange drips hanging from the bottom of the hero
+  // orange drips hanging from the bottom of the hero: one smooth liquid shape each (wide neck that blends into the band,
+  // thin middle, round drop at the tip), slowly stretching and pulling back, every other one letting a drop fall
   let seed = 11;
   const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const st = document.createElement("style");
-  st.textContent = "@keyframes ooze{0%,100%{transform:scaleY(.7)}50%{transform:scaleY(1.1)}}@keyframes fall{0%,55%{opacity:0;transform:translateY(0)}60%{opacity:1}100%{opacity:0;transform:translateY(70px)}}";
+  st.textContent = "@keyframes drop{0%,47%{opacity:0;transform:translateY(-6px) scale(.5)}50%{opacity:1;transform:translateY(0) scale(1)}68%{opacity:1;transform:translateY(30px) scale(.9,1.18)}82%{opacity:0;transform:translateY(70px) scale(.85,1.25)}100%{opacity:0;transform:translateY(70px)}}";
   document.head.appendChild(st);
+  const f1 = (n) => n.toFixed(1);
+  // drip outline for a given length: shoulders curve out of the band, neck narrows, bulb rounds off at the tip
+  const dripPath = (x, r, L) => {
+    const n = r * .55; // neck half-width
+    return `M${f1(x - r * 2.6)} 0C${f1(x - r * 1.1)} 0 ${f1(x - n)} ${f1(L * .25)} ${f1(x - n)} ${f1(L * .55)}`
+      + `C${f1(x - n)} ${f1(L * .8)} ${f1(x - r)} ${f1(L - r * .5)} ${f1(x - r)} ${f1(L)}`
+      + `C${f1(x - r)} ${f1(L + r * 1.38)} ${f1(x + r)} ${f1(L + r * 1.38)} ${f1(x + r)} ${f1(L)}`
+      + `C${f1(x + r)} ${f1(L - r * .5)} ${f1(x + n)} ${f1(L * .8)} ${f1(x + n)} ${f1(L * .55)}`
+      + `C${f1(x + n)} ${f1(L * .25)} ${f1(x + r * 1.1)} 0 ${f1(x + r * 2.6)} 0Z`;
+  };
+  const tear = (r) => `M0 ${-r * 1.7}C${r * .55} ${-r * .8} ${r} ${-r * .15} ${r} ${r * .25}A${r} ${r} 0 1 1 ${-r} ${r * .25}C${-r} ${-r * .15} ${-r * .55} ${-r * .8} 0 ${-r * 1.7}Z`;
+  const moving = !still && !document.documentElement.classList.contains("lite");
+  const ease = 'calcMode="spline" keyTimes="0;.48;1" keySplines=".45 0 .4 1;.5 0 .3 1"';
   const d = ['<path d="M0 0H1440V10C1380 14 1340 6 1290 12S1190 20 1140 10 1040 4 980 14 870 18 810 8 690 4 630 14 510 16 450 6 330 4 270 14 150 18 90 8 30 8 0 12Z"/>'];
   for (let i = 0; i < 18; i++) {
-    const x = 30 + i * 80 + rnd() * 36, len = 18 + rnd() * 60, w = 10 + rnd() * 12, dl = (rnd() * 5).toFixed(2), dur = (5 + rnd() * 4).toFixed(2);
-    d.push(`<g style="transform-box:fill-box;transform-origin:top;animation:ooze ${dur}s ease-in-out ${dl}s infinite"><rect x="${x - w / 2}" y="2" width="${w}" height="${len}" rx="${w / 2}"/><circle cx="${x}" cy="${2 + len}" r="${w * .62}"/></g>`);
-    if (i % 3 === 1 && !still) d.push(`<circle cx="${x}" cy="${6 + len}" r="${w * .42}" style="animation:fall ${dur}s ease-in ${dl}s infinite;opacity:0"/>`);
+    const x = 30 + i * 80 + rnd() * 36, r = 6.5 + rnd() * 5, L1 = 16 + rnd() * 40, L2 = L1 + 12 + rnd() * 16, dl = -(rnd() * 8).toFixed(2), dur = (7 + rnd() * 4).toFixed(2);
+    const anim = (attr, a, b) => moving ? `<animate attributeName="${attr}" values="${a};${b};${a}" ${ease} dur="${dur}s" begin="${dl}s" repeatCount="indefinite"/>` : "";
+    d.push(`<path d="${dripPath(x, r, L1)}">${anim("d", dripPath(x, r, L1), dripPath(x, r, L2))}</path>`);
+    // soft shine on the drop, so it reads as liquid
+    d.push(`<ellipse cx="${f1(x - r * .38)}" cy="${f1(L1 + r * .05)}" rx="${f1(r * .2)}" ry="${f1(r * .34)}" fill="#fff" opacity=".28">${anim("cy", f1(L1 + r * .05), f1(L2 + r * .05))}</ellipse>`);
+    if (moving && i % 2 === 0) d.push(`<g transform="translate(${f1(x)} ${f1(L2 + r * 1.9)})"><path d="${tear(r * .62)}" style="transform-box:fill-box;transform-origin:center top;opacity:0;animation:drop ${dur}s cubic-bezier(.5,0,.9,.5) ${dl}s infinite"/></g>`);
   }
   $("drips").innerHTML = d.join("");
 
@@ -550,29 +976,84 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
     });
   }
 
-  // Amber the fox mascot: tap the fox or pick a topic, it hops and says something
-  const LINES = [
-    ["Hai", "Hai! Aku Amber, si musang. Selamat datang!"],
-    ["Signature", "Cuba Signature Amber Latte. Air istimewa kami, dibancuh dengan madu."],
-    ["Menu", "Kopi, matcha, coklat atau refresher? Semua ada."],
-    ["Malam", "Kami buka 4:30 petang sampai 11 malam. Jom lepak!"],
-    ["App", "Order guna app, kami hantar terus ke kolej kau."]
+  // the bar: pick a drink and watch it poured into an Amber cup, layer by layer, with ice, foam or fizz
+  // layers listed bottom to top: [colour, height]; height 0 = fills what is left. Only the Signature has honey.
+  const DRINKS = [
+    ["Signature", "Signature Amber Latte", "Ada madu sikit, sedap.", [["#f2a516", 44], ["#b9814f", 0]], "#efe2cf", 1, 0],
+    ["Spanish Latte", "Spanish Latte", "Lemak manis, susu pekat.", [["#f6eddd", 40], ["#c99c70", 0]], "#f1e6d6", 1, 0],
+    ["Matcha", "Matcha Latte", "Matcha klasik, sejuk.", [["#f4efe3", 0], ["#93ad3c", 92]], "", 1, 0],
+    ["Strawberry Matcha", "Strawberry Matcha Latte", "Tiga lapis, cantik nak post.", [["#e0485c", 62], ["#f6eee6", 0], ["#8fb03e", 70]], "", 1, 0],
+    ["Coklat", "Signature Chocolate", "Pekat, sejuk, puas.", [["#5b392c", 0]], "#8a604c", 1, 0],
+    ["Sparkling", "Sparkling Mango", "Berbuih, segar.", [["#ff9418", 70], ["#ffc23d", 0]], "", 1, 1],
+    ["Frappe", "Mocha Frappe", "Ada krim putar. Sedut slow-slow.", [["#6f4636", 0]], "", 0, 0, 1]
   ];
-  const picks = $("picks"), fox = $("fox"), bubble = $("bubble");
-  let line = 0;
-  const say = (i) => {
-    line = i;
-    [...picks.children].forEach((b, j) => b.setAttribute("aria-pressed", j === i));
-    bubble.textContent = LINES[i][1];
-    if (still) return;
-    bubble.classList.remove("pop"); fox.classList.remove("hop"); void fox.offsetWidth;
-    bubble.classList.add("pop"); fox.classList.add("hop");
+  const BOTTOM = 400, TOP = 128, cream = $("cream");
+  const layersG = $("layers"), surf = $("surf"), wave = $("wave"), ice = $("ice"), stream = $("stream"), bubblesG = $("bubbles");
+  const dpicks = $("picks"), dname = $("dname"), bubble = $("bubble"), kfox = $("kfox");
+  let dI = -1, fillF = 0, raf = 0, auto = true, autoT = 0, lastD = null;
+  const heights = (D, f) => { // height of each layer when f (0..1) of the cup is poured
+    const FULL = BOTTOM - (D[7] ? 98 : TOP), ls = D[3], fixed = ls.reduce((s, l) => s + l[1], 0), h = f * FULL;
+    let left = h; const out = [];
+    ls.forEach(([c, th], i) => { const want = th || (FULL - fixed); const got = Math.max(0, Math.min(left, want)); out.push(got); left -= got; });
+    return out;
   };
-  fox.addEventListener("animationend", (e) => { if (e.animationName === "hop") fox.classList.remove("hop"); });
-  picks.innerHTML = LINES.map(([l]) => `<button type="button" class="pick" aria-pressed="false">${l}</button>`).join("");
-  picks.addEventListener("click", (e) => { const b = e.target.closest(".pick"); if (b) say([...picks.children].indexOf(b)); });
-  fox.addEventListener("click", () => say((line + 1) % LINES.length));
-  say(0);
+  const draw = (D, f) => {
+    const hs = heights(D, f);
+    let y = BOTTOM, topC = D[3][0][0];
+    layersG.innerHTML = D[3].map(([c], i) => { const h = hs[i]; y -= h; if (h > 0) topC = c; return h > 0 ? `<rect x="40" y="${(y - 2).toFixed(1)}" width="240" height="${(h + 3).toFixed(1)}" fill="${c}"/>` : ""; }).join("");
+    const foamH = D[4] && f > .9 ? (f - .9) * 10 * 16 : 0;
+    surf.setAttribute("transform", `translate(0 ${(y - foamH - 4).toFixed(1)})`);
+    wave.setAttribute("fill", foamH ? D[4] : topC);
+    surf.style.opacity = f > .01 ? 1 : 0;
+    ice.setAttribute("transform", `translate(0 ${(y - foamH - 18).toFixed(1)})`);
+    ice.style.opacity = D[5] ? Math.max(0, Math.min(1, (f - .5) * 3)) : 0;
+    return { y: y - foamH, topC };
+  };
+  const tween = (from, to, ms, each, done) => {
+    cancelAnimationFrame(raf);
+    if (still || !ms) { each(to); done && done(); return; }
+    const t0 = performance.now();
+    const run = (t) => { const k = Math.min(1, (t - t0) / ms), e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2; each(from + (to - from) * e); if (k < 1) raf = requestAnimationFrame(run); else done && done(); };
+    raf = requestAnimationFrame(run);
+  };
+  const pour = (i) => {
+    const D = DRINKS[i]; dI = i;
+    [...dpicks.children].forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+    dname.textContent = D[1]; bubble.textContent = D[2];
+    if (!still) { dname.classList.remove("pop"); bubble.classList.remove("pop"); kfox.classList.remove("hop"); void dname.offsetWidth; dname.classList.add("pop"); bubble.classList.add("pop"); kfox.classList.add("hop"); }
+    bubblesG.innerHTML = ""; cream.classList.remove("on");
+    // empty the cup quickly, then pour the new drink with a stream in the colour going in
+    const startF = fillF;
+    tween(startF, 0, startF ? 380 : 0, (f) => { fillF = f; draw(lastD || D, f); }, () => {
+      lastD = D;
+      stream.style.opacity = 1;
+      tween(0, 1, 2200, (f) => {
+        fillF = f; const s = draw(D, f);
+        stream.setAttribute("height", Math.max(0, s.y).toFixed(1)); stream.setAttribute("fill", s.topC);
+      }, () => {
+        stream.style.opacity = 0;
+        if (D[7]) { // frappe: blended specks, then whipped cream piped on top with a chocolate drizzle
+          const top = draw(D, 1).y;
+          bubblesG.innerHTML = Array.from({ length: 34 }, (_, k) => `<circle class="speck" cx="${70 + (k * 47) % 180}" cy="${(top + 14 + (k * 31) % (BOTTOM - top - 24)).toFixed(0)}" r="${1.2 + (k % 3) * .6}"/>`).join("");
+          void cream.getBoundingClientRect(); cream.classList.add("on");
+        }
+        if (D[6] && !still) { // fizz
+          const top = draw(D, 1).y;
+          bubblesG.innerHTML = Array.from({ length: 14 }, (_, k) => { const x = 80 + (k * 53) % 160, r = 2 + (k % 3), d = 2.2 + (k % 5) * .5; return `<circle cx="${x}" cy="${BOTTOM - 8}" r="${r}" style="--rise:${(top - BOTTOM + 20).toFixed(0)}px;animation-duration:${d}s;animation-delay:${-(k * .37).toFixed(2)}s"/>`; }).join("");
+        }
+      });
+    });
+  };
+  kfox.addEventListener("animationend", (e) => { if (e.animationName === "hop") kfox.classList.remove("hop"); });
+  dpicks.innerHTML = DRINKS.map(([l]) => `<button type="button" class="pick" aria-pressed="false">${l}</button>`).join("");
+  dpicks.addEventListener("click", (e) => { const b = e.target.closest(".pick"); if (!b) return; auto = false; clearTimeout(autoT); pour([...dpicks.children].indexOf(b)); });
+  draw(DRINKS[0], 0);
+  // starts pouring when the cup comes into view, then shows another drink every few seconds until someone picks one
+  const nextAuto = () => { if (!auto) return; autoT = setTimeout(() => { if (auto && !document.hidden) pour((dI + 1) % DRINKS.length); nextAuto(); }, 6500); };
+  if ("IntersectionObserver" in window && !still) {
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); pour(0); nextAuto(); } }, { threshold: .35 });
+    io.observe($("cup"));
+  } else { pour(0); }
   // the fox peeks from the corner once the visitor scrolls past the hero
   const peek = $("peek");
   addEventListener("scroll", () => peek.classList.toggle("on", scrollY > innerHeight * .9 && scrollY + innerHeight < document.documentElement.scrollHeight - 200), { passive: true });
@@ -590,14 +1071,145 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
     grid.querySelectorAll(".mhead").forEach(h => { h.hidden = c !== "Semua"; });
   });
 
-  // gallery slots
-  const caps = ["Kaunter", "Ruang duduk", "Pasukan Amber", "Suasana malam", "Cawangan Shah Alam", "Cawangan Puncak Alam"];
-  const gal = $("gallery");
-  gal.innerHTML = caps.map((c, i) => `<div class="slot"><div><img src="img/logo-mark-o.webp" alt="" loading="lazy">Ruang gambar ${i + 1}<b>${c}</b></div></div>`).join("");
+  // shop photos by branch: [file, width, height, average colour]; files in img/suasana/<folder>/NN.webp and NN-sm.webp
+  const GAL = [
+    ["Shah Alam", "shah-alam", [["01",1012,1800,"#39362f"],["02",1350,1800,"#434138"],["03",1350,1800,"#625548"],["04",1350,1800,"#756754"],["05",1350,1800,"#77675a"],["06",1012,1800,"#7d8382"],["07",1012,1800,"#574739"],["08",1350,1800,"#87795a"],["09",1350,1800,"#7c6a55"],["10",1012,1800,"#514a40"],["11",1350,1800,"#4f555a"],["12",1012,1800,"#64554c"],["13",1012,1800,"#655d53"],["14",1012,1800,"#544b40"],["15",1012,1800,"#574938"],["16",1012,1800,"#6c7676"],["17",1012,1800,"#524d44"],["18",1012,1800,"#74736a"],["19",1012,1800,"#767261"]]],
+    ["Puncak Alam", "puncak-alam", []],
+    ["Tapah", "tapah", []]
+  ];
+  const gal = $("gallery"), galTabs = $("galTabs");
+  let gB = 0;
+  const src = (k, sm) => `img/suasana/${GAL[gB][1]}/${GAL[gB][2][k][0]}${sm ? "-sm" : ""}.webp`;
+  const drawGal = () => {
+    const [name, , ph] = GAL[gB];
+    [...galTabs.children].forEach((b, j) => b.setAttribute("aria-pressed", j === gB));
+    $("galNote").textContent = ph.length ? `${ph.length} gambar dari Amber ${name}. Tekan gambar untuk lihat besar.` : `Gambar Amber ${name} akan datang.`;
+    gal.innerHTML = ph.length
+      ? ph.map((p, k) => `<button type="button" class="pcard" data-k="${k}" style="background:${p[3]}" aria-label="Buka gambar ${k + 1} daripada ${ph.length}, Amber ${name}"><img src="${src(k, 1)}" alt="Suasana Amber Coffee ${name}, gambar ${k + 1}" loading="lazy" decoding="async" width="${Math.round(p[1] / 3)}" height="${Math.round(p[2] / 3)}"></button>`).join("")
+      : [1, 2, 3].map(() => `<div class="slot"><div><img src="img/logo-mark-o.webp" alt="" loading="lazy">Akan datang<b>Amber ${name}</b></div></div>`).join("");
+    gal.scrollLeft = 0;
+  };
+  galTabs.innerHTML = GAL.map(([n, , ph]) => `<button type="button" class="pick">${n}${ph.length ? `<small>${ph.length}</small>` : ""}</button>`).join("");
+  galTabs.addEventListener("click", (e) => { const b = e.target.closest(".pick"); if (!b) return; gB = [...galTabs.children].indexOf(b); drawGal(); });
+  drawGal();
   const step = (dir) => gal.scrollBy({ left: dir * (gal.firstElementChild.offsetWidth + 16), behavior: still ? "auto" : "smooth" });
   $("prev").addEventListener("click", () => step(-1));
   $("next").addEventListener("click", () => step(1));
-  gal.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") { e.preventDefault(); step(1); } if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); } });
+  gal.addEventListener("keydown", (e) => { if (e.target !== gal) return; if (e.key === "ArrowRight") { e.preventDefault(); step(1); } if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); } });
+
+  // photo viewer: the photo grows out of its card, swipe sideways for the next one, swipe down or tap outside to close
+  const lb = $("lb"), lbBg = $("lbBg"), frame = $("lbFrame"), lbImg = $("lbImg");
+  const SPRING = "cubic-bezier(.2,.9,.25,1)", T = still ? 0 : 1;
+  let cur = 0, isOpen = false, busy = false;
+  const ph = () => GAL[gB][2];
+  const card = (k) => gal.querySelector(`.pcard[data-k="${k}"]`);
+  const fit = (k) => {
+    const [, w, h] = ph()[k], vw = innerWidth, vh = innerHeight, pad = vw < 600 ? 0 : 48, s = Math.min((vw - pad * 2) / w, (vh - (vw < 600 ? 120 : 140)) / h);
+    const W = w * s, H = h * s;
+    return { left: (vw - W) / 2, top: (vh - H) / 2, width: W, height: H };
+  };
+  const px = (r) => ({ left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+  const setFrame = (r) => Object.assign(frame.style, px(r));
+  const thumbRect = (k) => { const c = card(k); if (!c) return null; const r = c.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth ? r : null; };
+  const load = (k) => {
+    lbImg.src = src(k, 1);
+    const full = new Image(); full.src = src(k);
+    full.decode ? full.decode().then(() => { if (cur === k) lbImg.src = full.src; }).catch(() => {}) : (full.onload = () => { if (cur === k) lbImg.src = full.src; });
+    [k - 1, k + 1].forEach(j => { if (j >= 0 && j < ph().length) new Image().src = src(j); });
+  };
+  const ui = () => {
+    $("lbCount").textContent = `${cur + 1} / ${ph().length}`;
+    [...$("lbDots").children].forEach((d, j) => d.classList.toggle("on", j === cur));
+    $("lbPrev").style.visibility = cur > 0 ? "" : "hidden"; $("lbNext").style.visibility = cur < ph().length - 1 ? "" : "hidden";
+  };
+  const openLb = (k) => {
+    if (isOpen) return;
+    isOpen = true; cur = k;
+    $("lbDots").innerHTML = ph().map(() => "<i></i>").join("");
+    lb.hidden = false; document.documentElement.style.overflow = "hidden";
+    load(k); ui();
+    const to = fit(k), from = thumbRect(k) || { left: to.left + to.width * .1, top: to.top + to.height * .1, width: to.width * .8, height: to.height * .8 };
+    setFrame(to); frame.style.transform = ""; frame.style.opacity = 1;
+    card(k)?.classList.add("gone");
+    frame.animate([{ ...px(from), borderRadius: "24px" }, { ...px(to), borderRadius: "14px" }], { duration: 460 * T, easing: SPRING });
+    lbBg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320 * T, fill: "forwards" });
+    lb.classList.add("ui");
+    $("lbX").focus({ preventScroll: true });
+  };
+  const closeLb = () => {
+    if (!isOpen || busy) return;
+    busy = true;
+    const now = frame.getBoundingClientRect();
+    frame.style.transform = ""; setFrame(now);
+    const to = thumbRect(cur);
+    lb.classList.remove("ui");
+    const done = () => {
+      lb.hidden = true; isOpen = false; busy = false; document.documentElement.style.overflow = "";
+      gal.querySelectorAll(".pcard.gone").forEach(c => c.classList.remove("gone"));
+      card(cur)?.focus({ preventScroll: true });
+    };
+    lbBg.animate([{ opacity: getComputedStyle(lbBg).opacity }, { opacity: 0 }], { duration: 300 * T, fill: "forwards" });
+    const a = to
+      ? frame.animate([{ ...px(now), borderRadius: "14px" }, { ...px(to), borderRadius: "24px" }], { duration: 400 * T, easing: SPRING, fill: "forwards" })
+      : frame.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(.85)" }], { duration: 260 * T, fill: "forwards" });
+    a.onfinish = () => { a.cancel(); done(); };
+  };
+  const go = (dir) => {
+    const n = cur + dir;
+    if (busy || n < 0 || n >= ph().length) { frame.animate([{ transform: frame.style.transform || "none" }, { transform: "none" }], { duration: 300 * T, easing: SPRING }); frame.style.transform = ""; return; }
+    busy = true;
+    const shift = Math.min(innerWidth * .5, 320);
+    const out = frame.animate([{ transform: frame.style.transform || "none", opacity: 1 }, { transform: `translateX(${-dir * shift}px) scale(.96)`, opacity: 0 }], { duration: 180 * T, easing: "ease-in" });
+    out.onfinish = () => {
+      card(cur)?.classList.remove("gone");
+      cur = n; card(cur)?.classList.add("gone");
+      card(cur)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      frame.style.transform = ""; setFrame(fit(cur)); load(cur); ui();
+      const inn = frame.animate([{ transform: `translateX(${dir * shift}px) scale(.96)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300 * T, easing: SPRING });
+      inn.onfinish = () => { busy = false; };
+    };
+  };
+  gal.addEventListener("click", (e) => { const c = e.target.closest(".pcard"); if (c) openLb(+c.dataset.k); });
+  $("lbX").addEventListener("click", closeLb);
+  $("lbPrev").addEventListener("click", () => go(-1));
+  $("lbNext").addEventListener("click", () => go(1));
+  addEventListener("keydown", (e) => {
+    if (!isOpen) return;
+    if (e.key === "Escape") closeLb(); else if (e.key === "ArrowRight") go(1); else if (e.key === "ArrowLeft") go(-1);
+    else if (e.key === "Tab") { const f = [...lb.querySelectorAll("button")].filter(b => b.offsetParent && b.style.visibility !== "hidden"); const i = f.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); } }
+  });
+  addEventListener("resize", () => { if (isOpen && !busy) setFrame(fit(cur)); });
+  // drag: sideways changes photo, down shrinks the photo and fades the background, then closes
+  let drag = null;
+  lb.addEventListener("pointerdown", (e) => { if (!isOpen || busy || e.target.closest("button")) return; drag = { x: e.clientX, y: e.clientY, ax: null, dx: 0, dy: 0, t: performance.now(), el: e.target }; lb.setPointerCapture(e.pointerId); });
+  lb.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    drag.dx = e.clientX - drag.x; drag.dy = e.clientY - drag.y;
+    if (!drag.ax && Math.hypot(drag.dx, drag.dy) > 8) drag.ax = Math.abs(drag.dx) > Math.abs(drag.dy) ? "x" : "y";
+    if (drag.ax === "x") {
+      const edge = (cur === 0 && drag.dx > 0) || (cur === ph().length - 1 && drag.dx < 0);
+      frame.style.transform = `translateX(${edge ? drag.dx * .3 : drag.dx}px)`;
+    } else if (drag.ax === "y") {
+      const d = Math.max(0, drag.dy), s = 1 - Math.min(d, 500) / 1400;
+      frame.style.transform = `translate(${drag.dx * .6}px,${drag.dy}px) scale(${s})`;
+      lbBg.getAnimations().forEach(a => a.cancel());
+      lbBg.style.opacity = Math.max(0, 1 - d / 420);
+      lb.classList.remove("ui");
+    }
+  });
+  const endDrag = (e) => {
+    if (!drag) return;
+    const { ax, dx, dy, t, el } = drag, fast = performance.now() - t < 250; drag = null;
+    if (!ax) { if (e.type === "pointerup") { if (el === lbBg) closeLb(); else lb.classList.toggle("ui"); } return; }
+    if (ax === "x" && (Math.abs(dx) > 70 || (fast && Math.abs(dx) > 30))) return go(dx < 0 ? 1 : -1);
+    if (ax === "y" && (dy > 110 || (fast && dy > 40))) { lbBg.style.opacity = ""; return closeLb(); }
+    const from = frame.style.transform; frame.style.transform = "";
+    frame.animate([{ transform: from || "none" }, { transform: "none" }], { duration: 320 * T, easing: SPRING });
+    lbBg.animate([{ opacity: lbBg.style.opacity || 1 }, { opacity: 1 }], { duration: 250 * T, fill: "forwards" }); lbBg.style.opacity = "";
+    lb.classList.add("ui");
+  };
+  lb.addEventListener("pointerup", endDrag);
+  lb.addEventListener("pointercancel", endDrag);
 
   // branches
   $("branches").innerHTML = BR.map(([n, where, q], i) => `<article class="br"><div class="num">0${i + 1}</div><h3>UiTM ${n}</h3><p class="where">${where}</p><div class="btns"><a class="pill org" href="https://www.google.com/maps/search/?api=1&query=${esc(q)}" target="_blank" rel="noopener">Google Maps</a><a class="pill" href="https://waze.com/ul?q=${esc(q)}&navigate=yes" target="_blank" rel="noopener">Waze</a></div></article>`).join("");
@@ -642,6 +1254,159 @@ footer small{color:var(--soft);font-size:13.5px;width:100%;border-top:1px solid 
     }, { threshold: .4 });
     statIO.observe(statsEl);
   }
+
+  // ---- content from the old Odoo site ----
+  const ADMIN = "60189570577"; // admin WhatsApp on the Odoo site
+  const waTo = (t) => `https://wa.me/${ADMIN}?text=${esc(t)}`;
+  // mobile menu
+  const burger = $("burger");
+  const setMenu = (o) => { nav.classList.toggle("open", o); burger.setAttribute("aria-expanded", o); };
+  burger.addEventListener("click", () => setMenu(!nav.classList.contains("open")));
+  $("navlinks").addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });
+
+  // AMBR Academy classes: name, level, price, unit, points
+  const CLASSES = [
+    ["Introduction to Specialty Coffee", "Pengenalan", "RM50", "seorang, satu sesi", ["Manual brew", "Sijil selepas lulus ujian"]],
+    ["Beginner Barista Class", "Asas", "RM150", "seorang, satu sesi", ["Sesuai untuk yang baru bermula", "Sijil penyertaan"]],
+    ["2-Day Barista Skills", "Lengkap", "RM350", "seorang, dua hari", ["Akses semua modul", "Bancuh tanpa had"], 1],
+    ["Latte Art Class", "Basic & Advanced", "4 jam", "harga: tanya admin", ["Workshop latte art", "Tahap Basic dan Advanced"]]
+  ];
+  $("classes").innerHTML = CLASSES.map(([n, lvl, pr, per, pts, hot]) => `<article class="cls${hot ? " hot" : ""}"><span class="lvl">${lvl}</span><h3>${n}</h3><p class="price">${pr}</p><p class="per">${per}</p><ul>${pts.map(p => `<li>${p}</li>`).join("")}</ul><a class="pill ${hot ? "white" : "org"}" href="${waTo(`Hai Amber, saya nak tempah ${n}. Tarikh yang saya minat: `)}" target="_blank" rel="noopener">Tempah di WhatsApp</a></article>`).join("");
+
+  // news, awards and programmes (posts live on the Odoo blog)
+  const OB = "https://amber-coffee4all.odoo.com/blog/";
+  const POSTS = [
+    ["2026-10-12", "Kejayaan", "Syarikat Start-Up Terbaik, AKeUS UiTM 2025", "Amber Coffee dinobatkan penerima Anugerah Syarikat Start-Up Terbaik di Anugerah Keusahawanan UiTM (AKeUS) 2025.", "success-stories-3/anugerah-syarikat-start-up-terbaik-anugerah-keusahawanan-akeus-uitm-2025-13"],
+    ["2026-10-01", "Kejayaan", "Pengasas Amber raih Tokoh Usahawan Siswa Negara", "Pengasas Amber Coffee, Amirul Anas Zulkifli, menerima anugerah Tokoh Usahawan Siswa peringkat kebangsaan di Putrajaya.", "success-stories-3/pengasas-amber-coffee-raih-tokoh-usahawan-siswa-negara-14"],
+    ["2026-08-20", "Kejayaan", "Tokoh Usahawan Siswa AMU 2026", "Amirul Anas Zulkifli dinobatkan penerima Anugerah Tokoh Usahawan Siswa di AMU 2026, peringkat UiTM.", "success-stories-3/pengasas-amber-coffee-menerima-anugerah-tokoh-usahawan-siswa-amu-2026-12"],
+    ["2026-06-15", "Berita", "Amber meluaskan sayap ke Puncak Alam", "Genap setahun beroperasi, Amber Coffee membuka cawangan ketiga di UiTM Puncak Alam.", "news-2/amber-coffee-meluaskan-sayap-ke-puncak-alam-9"],
+    ["2026-06-02", "Kejayaan", "Tempat kedua, Super Pitch KEUB 2026", "Amber Coffee meraih tempat kedua dalam pertandingan Super Pitch KEUB 2026 di Terengganu.", "success-stories-3/amber-coffee-raih-tempat-kedua-super-pitch-keub-2026-11"],
+    ["2026-05-31", "Program", "Program CSR pertama Amber", "Program Tanggungjawab Sosial Korporat bersama Fakulti Perakaunan dan PERSIDA, UiTM Cawangan Perak Kampus Tapah.", "our-blog-1/program-tanggungjawab-sosial-korporat-csr-amber-coffee-8"],
+    ["2026-05-15", "Kejayaan", "Anugerah Keusahawanan KPT 2025", "Tempat ketiga bagi kategori Syarikat Pemula Pelajar Terbaik, di Hilton Kuala Lumpur.", "success-stories-3/anugerah-keusahawanan-kpt-2025-6"],
+    ["2026-04-22", "Program", "Persidangan Meja Bulat KEUB", "Amber hadir di Persidangan Meja Bulat Konvensyen Ekuiti Usahawan Bumiputera Zon Tengah, di Hotel UiTM Puncak Alam.", "our-blog-1/kehadiran-amber-coffee-dalam-persidangan-meja-bulat-keub-4"],
+    ["2026-04-14", "Kejayaan", "Anugerah Gangsa, i-Mine 2.0", "Amber Coffee membawa pulang Anugerah Gangsa dalam program i-Mine 2.0 di UiTM Shah Alam.", "success-stories-3/amber-coffee-merangkul-tempat-ketiga-i-mine-2-0-5"],
+    ["2026-02-02", "Program", "Bacaan Yasin sempena peperiksaan akhir", "Dianjurkan oleh Amber Coffee di Dataran Keusahawanan, UiTM Cawangan Perak Kampus Tapah.", "our-blog-1/program-bacaan-yasin-sempena-peperiksaan-akhir-semester-7"],
+    ["2025-11-05", "Berita", "Amber Coffee kini di UiTM Tapah", "Cawangan kedua Amber Coffee dibuka di UiTM Tapah.", "news-2/amber-coffee-kini-di-uitm-tapah-10"],
+    ["2025-11-02", "Kejayaan", "Ikon Keusahawanan UiTM", "Diiktiraf sebagai ikon keusahawanan UiTM di majlis penutup Festival Delima (FESMA) 2025.", "success-stories-3/ikon-keusahawanan-uitm-3"],
+    ["2025-05-26", "Kejayaan", "Perasmian Amber di Riverside", "Program Sembang Santai anjuran MASMED UiTM sempena perasmian Amber Coffee sebagai koridor keusahawanan siswa.", "success-stories-3/perasmian-amber-coffee-di-riverside-sebagai-koridor-keusahawanan-siswa-1"]
+  ];
+  const BULAN = ["Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ogo", "Sep", "Okt", "Nov", "Dis"];
+  const tarikh = (s) => { const [y, m, d] = s.split("-"); return `${+d} ${BULAN[m - 1]} ${y}`; };
+  const posts = $("posts"), postFilters = $("postFilters"), showAll = $("showAll");
+  posts.innerHTML = POSTS.map(([dt, c, t, s, u]) => `<a class="post ${c.toLowerCase()}-c" data-t="${c}" href="${OB}${u}" target="_blank" rel="noopener"><div class="meta"><span class="cat">${c}</span><time datetime="${dt}">${tarikh(dt)}</time></div><h3>${t}</h3><p>${s}</p><span class="more">Baca penuh →</span></a>`).join("");
+  const nK = POSTS.filter(p => p[1] === "Kejayaan").length;
+  $("trophies").innerHTML = `<div><b>${nK}</b>anugerah dan pengiktirafan</div><div><b>3</b>cawangan dalam setahun</div>`;
+  let pCat = "Semua", pAll = false;
+  const SHOW = innerWidth < 600 ? 3 : 6;
+  const drawPosts = () => {
+    let n = 0;
+    [...posts.children].forEach(a => { const ok = pCat === "Semua" || a.dataset.t === pCat; a.hidden = !ok || (!pAll && n >= SHOW); if (ok) n++; });
+    showAll.hidden = pAll || n <= SHOW;
+  };
+  postFilters.innerHTML = ["Semua", "Kejayaan", "Berita", "Program"].map(c => `<button type="button" class="pick" aria-pressed="${c === "Semua"}" data-c="${c}">${c}</button>`).join("");
+  postFilters.addEventListener("click", (e) => { const b = e.target.closest(".pick"); if (!b) return; pCat = b.dataset.c; [...postFilters.children].forEach(x => x.setAttribute("aria-pressed", x === b)); drawPosts(); });
+  showAll.addEventListener("click", () => { pAll = true; drawPosts(); });
+  drawPosts();
+
+  // careers: full job details from the Odoo job pages, translated to Malay
+  const JOBS = [
+    ["Barista (Separuh Masa)", 5, ["Shah Alam", "Separuh masa", "Depan kaunter"], "barista-part-timer-14",
+      "Suka kopi dan suka jumpa orang? Amber Coffee mencari barista separuh masa yang mesra dan bertenaga untuk sertai pasukan kami yang sedang berkembang. Sama ada anda pelajar yang mahu kerja fleksibel, atau mahu belajar seni membancuh kopi, ini tempat terbaik untuk bermula. Tiada pengalaman? Tak apa, kami akan latih anda.",
+      ["Sambut pelanggan dengan mesra, ambil order dan uruskan bayaran", "Sediakan dan hidangkan kopi", "Fahami apa yang pelanggan perlukan", "Pastikan kawasan bar bersih, kemas dan menjaga kebersihan", "Bekerja sebagai satu pasukan"],
+      ["Pelajar sepenuh masa UiTM Shah Alam", "Sikap positif", "Boleh komited sekurang-kurangnya 3 syif seminggu", "Menepati masa, boleh diharap dan mahu belajar", "Suntikan tifoid dan sijil pengendali makanan, atau sanggup mendapatkannya"],
+      ["Pengalaman sebagai barista atau dalam F&B", "Kemahiran latte art", "Minat yang mendalam terhadap kopi", "Pengalaman guna sistem POS"]],
+    ["Barista Trainer (Sepenuh Masa)", 2, ["Shah Alam", "Sepenuh masa", "AMBR Academy"], "barista-trainer-full-time-23",
+      "Amber Coffee sedang melancarkan Barista Academy, dan kami mencari dua Barista Trainer yang berpengalaman untuk mengajar semua orang, daripada yang baru bermula hingga staf kafe.",
+      ["Kendalikan kelas secara hands-on", "Nilai kemahiran pelatih dan beri maklum balas yang jelas dan membina", "Jalankan workshop, kursus pendek dan sesi khas untuk sekolah, universiti dan komuniti", "Bangunkan modul latihan dan bahan kursus"],
+      ["Sekurang-kurangnya 2 hingga 3 tahun pengalaman sebagai barista di kafe", "Mahir espresso dan specialty coffee", "Faham kopi dan latte art dengan baik", "Komunikasi yang sangat baik dalam Bahasa Malaysia dan Inggeris", "Boleh bekerja pada sesetengah hujung minggu untuk kelas dan event"],
+      ["Pengalaman sebagai barista trainer, coach atau head barista", "Sijil SCA atau yang setara", "Pernah bertanding dalam pertandingan barista atau latte art", "Pengetahuan tentang operasi dan pengurusan kafe"]],
+    ["Admin cum Marketing (Sepenuh Masa)", 1, ["Shah Alam", "Sepenuh masa", "Belakang tabir"], "admin-cum-marketing-full-time-22",
+      "Amber Coffee mencari seseorang yang tersusun dan kreatif untuk pastikan kafe berjalan lancar di belakang tabir, dan bantu lebih ramai orang kenali Amber. Separuh tugas pentadbiran, separuh pemasaran, dan bekerja rapat dengan owner serta pasukan duta kafe.",
+      ["Urus kerja pentadbiran harian, dokumen dan rekod", "Simpan rekod ringkas jualan dan perbelanjaan", "Urus emel, panggilan dan tempahan kelas barista serta event", "Rancang dan jalankan promosi dan menu bermusim", "Pantau website dan senarai di platform penghantaran"],
+      ["Diploma, Ijazah Sarjana Muda atau lebih tinggi dalam Pengurusan atau bidang berkaitan", "Selesa guna sistem backend dan Excel", "Bahasa Inggeris bertulis dan lisan yang baik", "Sangat kreatif dan boleh bekerja sendiri", "Tersusun dan boleh diharap"],
+      ["Pengalaman dalam F&B atau pengurusan", "Kemahiran reka bentuk asas guna Canva atau seumpamanya", "Pengalaman menjalankan iklan berbayar", "Peminat kopi juga!"]]
+  ];
+  const PROC = ["Jawapan dalam 2 hari bekerja", "1 panggilan telefon", "1 temuduga di kedai", "Tawaran 4 hari selepas temuduga"];
+  const li = (a) => a.map(x => `<li>${x}</li>`).join("");
+  $("jobs").innerHTML = JOBS.map(([t, n, tags, slug, desc, tugas, wajib, bonus], i) => `<article class="job"><div class="jtop"><div><h3>${t}</h3><div class="tags">${tags.map(x => `<span>${x}</span>`).join("")}</div></div><div class="open">${n}<small>kekosongan</small></div><div class="jbtns"><button type="button" class="pill jmore" aria-expanded="false" aria-controls="jb${i}">Lihat butiran</button><button type="button" class="pill org japply" data-i="${i}">Mohon sekarang</button></div></div><div class="jbody" id="jb${i}" hidden><p>${desc}</p><div class="jcols"><div class="jcol"><h4>Tugas</h4><ul>${li(tugas)}</ul></div><div class="jcol"><h4>Wajib ada</h4><ul>${li(wajib)}</ul></div><div class="jcol"><h4>Bagus jika ada</h4><ul>${li(bonus)}</ul></div></div><div class="jproc">${PROC.map(x => `<span>${x}</span>`).join("")}</div></div></article>`).join("");
+  // job application: same fields as the Odoo form. When APPLY_API (the Odoo worker) is set, the application and resume go
+  // straight into Odoo Recruitment; until then the details go to the admin on WhatsApp.
+  const APPLY_API = ""; // e.g. "https://amber-odoo.<akaun>.workers.dev" once the Odoo worker is live
+  const DEPT = ["Depan kaunter (Front of House)", "Pentadbiran", "Belakang tabir (Back of House)"];
+  const dlg = $("applyDlg"), aform = $("aform");
+  let jobI = 0;
+  const showDone = (on, text, head) => { aform.closest(".agrid").hidden = on; $("adone").hidden = !on; if (text) $("adoneText").textContent = text; $("adoneH").textContent = head || "Permohonan dihantar."; };
+  $("jobs").addEventListener("click", (e) => {
+    const m = e.target.closest(".jmore");
+    if (m) { const o = m.getAttribute("aria-expanded") !== "true"; m.setAttribute("aria-expanded", o); m.textContent = o ? "Tutup butiran" : "Lihat butiran"; $(m.getAttribute("aria-controls")).hidden = !o; return; }
+    const a = e.target.closest(".japply"); if (!a) return;
+    jobI = +a.dataset.i;
+    const J = JOBS[jobI];
+    $("ajob").textContent = $("ainfoJob").textContent = J[0];
+    $("ainfoDept").textContent = DEPT[jobI];
+    $("ainfoType").textContent = J[2][1];
+    $("aodoo").href = `https://amber-coffee4all.odoo.com/jobs/apply/${J[3]}`;
+    $("aerr").textContent = "";
+    showDone(false);
+    dlg.showModal ? dlg.showModal() : dlg.setAttribute("open", "");
+  });
+  $("aclose").addEventListener("click", () => dlg.close());
+  $("adoneClose").addEventListener("click", () => dlg.close());
+  $("adesc").addEventListener("click", () => {
+    dlg.close();
+    const m = document.querySelectorAll(".jmore")[jobI];
+    if (m.getAttribute("aria-expanded") !== "true") m.click();
+    m.closest(".job").scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+  });
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+  aform.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = aform.elements, v = (k) => f[k].value.trim(), err = (t, el) => { $("aerr").textContent = t; el && el.focus(); };
+    const miss = ["nama", "emel", "tel"].find(k => !v(k) || (k === "tel" && v(k).replace(/\D/g, "").length < 9));
+    if (miss) return err("Isi nama, emel dan nombor telefon dahulu.", f[miss]);
+    if (!/^\S+@\S+\.\S+$/.test(v("emel"))) return err("Emel tak lengkap.", f.emel);
+    const file = f.resume.files[0];
+    if (file && file.size > 5 * 1024 * 1024) return err("Fail resume melebihi 5 MB.", f.resume);
+    err("");
+    const J = JOBS[jobI];
+    if (APPLY_API) {
+      const fd = new FormData();
+      fd.append("job_id", J[3].split("-").pop()); fd.append("job", J[0]);
+      fd.append("name", v("nama")); fd.append("email", v("emel")); fd.append("phone", v("tel"));
+      fd.append("linkedin", v("linkedin")); fd.append("intro", v("intro"));
+      if (file) fd.append("resume", file, file.name);
+      const btn = $("asend"); btn.disabled = true; btn.textContent = "Menghantar…";
+      try {
+        const r = await fetch(APPLY_API.replace(/\/$/, "") + "/apply", { method: "POST", body: fd });
+        if (!r.ok) throw new Error(r.status);
+        aform.reset(); f.tel.value = "+60";
+        showDone(true, "Terima kasih. Permohonan anda dah sampai kepada kami. Kami akan hubungi anda dalam 2 hari bekerja.");
+        return;
+      } catch { err("Tak dapat hantar sekarang. Cuba lagi, atau mohon di borang Odoo di bawah."); return; }
+      finally { btn.disabled = false; btn.textContent = "Hantar permohonan"; }
+    }
+    const lines = [`Hai Amber, saya nak mohon jawatan ${J[0]}.`, "", `Nama: ${v("nama")}`, `Emel: ${v("emel")}`, `Telefon: ${v("tel")}`];
+    if (v("linkedin")) lines.push(`LinkedIn: ${v("linkedin")}`);
+    if (file) lines.push(`Resume: saya hantar fail "${file.name}" dalam chat ini.`);
+    if (v("intro")) lines.push("", v("intro"));
+    window.open(waTo(lines.join("\n")), "_blank", "noopener");
+    showDone(true, file ? "WhatsApp admin dah dibuka dengan butiran anda. Tekan hantar, kemudian lampirkan fail resume anda dalam chat yang sama." : "WhatsApp admin dah dibuka dengan butiran anda. Tekan hantar di WhatsApp, dan kami akan hubungi anda dalam 2 hari bekerja.", "Satu langkah lagi.");
+  });
+
+  // contact form: opens WhatsApp or email with the message typed
+  const cform = $("cform");
+  let via = "wa";
+  cform.addEventListener("click", (e) => { const b = e.target.closest("[data-via]"); if (b) via = b.dataset.via; });
+  cform.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = cform.elements, nama = f.nama.value.trim(), mesej = f.mesej.value.trim(), perkara = f.perkara.value;
+    if (!nama || !mesej) { $("cerr").textContent = "Isi nama dan mesej dahulu."; (nama ? f.mesej : f.nama).focus(); return; }
+    $("cerr").textContent = "";
+    const body = `Hai Amber, saya ${nama}.\nPerkara: ${perkara}\n\n${mesej}`;
+    if (via === "mail") location.href = `mailto:myroleventure@gmail.com?subject=${esc(`${perkara} (${nama})`)}&body=${esc(body)}`;
+    else window.open(waTo(body), "_blank", "noopener");
+  });
 
   // ---- motion ----
   // intro plays once per visit
