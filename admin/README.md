@@ -17,3 +17,10 @@ Set `ODOO_API` dalam `config.js`. Admin akan panggil (worker perlu sediakan, sem
 - `POST /admin/stock/receive` dan `/admin/stock/count` dengan `{ branch, code, qty, by, note }`
 
 Kod cawangan: `sa` Shah Alam (Kolej Delima 3), `tp` Tapah, `pa` Puncak Alam.
+
+## Staf (17 Dis)
+- `hr.js`: data staf dikongsi admin dan portal: jadual kelas, minggu exam, syif (2 orang setiap syif Petang 4:30-8 / Malam 8-11, Sab/Ahd 11:30), tukar syif, cuti/MC/tuntutan, kehadiran. Disimpan `localStorage` (`amber-hr-v1`) sehingga worker live.
+- Peraturan: staf tak boleh diletak dalam syif kalau ada kelas (termasuk 30 minit perjalanan), minggu exam, cuti atau MC.
+- `staf.html` + `staf.js` + `staf.css`: portal staf untuk telefon (syif saya, check-in QR, jadual kelas, minggu exam, minta tukar syif, cuti/MC/tuntutan).
+- Check-in: QR di admin (Kehadiran) buka `staf.html?ci=<cawangan>&k=<kod hari ini>`. Kod tukar setiap hari. Worker nanti perlu sahkan kod dan masa di server.
+- `vendor/qrcode.js`: qrcode-generator 1.4.4 (MIT, Kazuhiko Arase).

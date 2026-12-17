@@ -147,7 +147,7 @@
     ["Utama", [["dashboard", "Dashboard", "dash"]]],
     ["Operasi", [["stok", "Stok bahan", "box"], ["order", "Order CoffeeHub", "truck"]]],
     ["Kandungan", [["menu", "Menu, harga & promo", "cup", "20 Dis"]]],
-    ["Staf", [["umum", "Pengumuman", "bell"], ["staf", "Portal staf", "users", "21 Dis"]]],
+    ["Staf", [["syif", "Jadual syif", "cal"], ["mohon", "Permohonan", "file"], ["hadir", "Kehadiran", "clock"], ["gaji", "Jam & gaji", "cash"], ["pasukan", "Senarai staf", "users"], ["umum", "Pengumuman", "bell"]]],
     ["Pelanggan", [["promo", "Promo & kod", "tag"]]],
     ["Cawangan", [["checklist", "Buka & tutup kedai", "clip", "22 Dis"], ["tunai", "Tunai harian", "cash", "22 Dis"], ["sisa", "Rekod sisa", "trash", "22 Dis"], ["maklum", "Maklum balas", "msg", "22 Dis"]]],
     ["Laporan", [["ringkasan", "Ringkasan malam", "clock"], ["laporan", "Untung & kos", "chart", "19 Dis"]]],
@@ -157,8 +157,8 @@
 
   const shell = () => {
     const low = lowList(D.BRANCHES.map(b => b.id)).length;
-    $("#nav").innerHTML = NAV.map(([g, items]) => `<div class="ng">${g}</div>` + items.map(([id, t, i, soon]) =>
-      `<a class="nl${V.route === id ? " on" : ""}" href="#${id}">${ic(i)}<span>${t}</span>${id === "stok" && low ? `<span class="badge num">${low}</span>` : ""}${id === "umum" && unread() ? `<span class="badge num">${unread()}</span>` : ""}${soon ? `<span class="soon">${soon}</span>` : ""}</a>`).join("")).join("");
+    $("#nav").innerHTML = `<a class="portal" href="staf.html" target="_blank" rel="noopener">${ic("phone")}<span>Portal staf<small>Untuk telefon staf</small></span>${ic("right")}</a>` + NAV.map(([g, items]) => `<div class="ng">${g}</div>` + items.map(([id, t, i, soon]) =>
+      `<a class="nl${V.route === id ? " on" : ""}" href="#${id}">${ic(i)}<span>${t}</span>${id === "stok" && low ? `<span class="badge num">${low}</span>` : ""}${id === "umum" && unread() ? `<span class="badge num">${unread()}</span>` : ""}${id === "mohon" && pendingReq() ? `<span class="badge num">${pendingReq()}</span>` : ""}${soon ? `<span class="soon">${soon}</span>` : ""}</a>`).join("")).join("");
     const [t, g] = TITLES[V.route] || TITLES.dashboard;
     $("#title").textContent = t; $("#crumb").textContent = g;
     $("#brs").innerHTML = `<button data-br="all" aria-pressed="${V.branch === "all"}">Semua cawangan</button>` + D.BRANCHES.map(b => `<button data-br="${b.id}" aria-pressed="${V.branch === b.id}"><i class="dot" style="--c:${b.color}"></i>${b.name}</button>`).join("");
@@ -446,7 +446,7 @@
 
 
   // ----- announcements -----
-  const staffOf = (brs) => brs.flatMap(b => STAFF[b] || []);
+  const staffOf = (brs) => brs.flatMap(b => window.AMBER_HR ? window.AMBER_HR.H.staff.filter(s => s.br === b).map(s => s.name) : (STAFF[b] || []));
   const unread = () => S.ann.filter(a => staffOf(a.br).some(n => !a.reads[n])).length;
   const vAnn = () => {
     const list = [...S.ann].sort((a, b) => (b.pin - a.pin) || (b.t - a.t)).filter(a => V.branch === "all" || a.br.includes(V.branch));
@@ -465,7 +465,7 @@
         <div class="fld"><label>Hantar ke</label><div class="checks">${D.BRANCHES.map(b => `<label class="ck"><input type="checkbox" value="${b.id}" data-anbr ${V.branch === "all" || V.branch === b.id ? "checked" : ""}><i class="dot" style="--c:${b.color}"></i>${b.name}</label>`).join("")}</div></div>
         <label class="ck"><input type="checkbox" id="anP">Sematkan di atas</label>
         <button class="btn pri" data-postann>${ic("send")}Hantar pengumuman</button>
-        <p class="sub">Contoh nama staf dipaparkan. Senarai sebenar masuk bila portal staf siap (21 Dis).</p></div></section></aside>
+        <p class="sub">Nama staf ialah contoh sehingga senarai sebenar dimasukkan.</p></div></section></aside>
     </div></div>`;
   };
 
@@ -530,15 +530,144 @@
 
   // ----- activity log -----
   const vLog = () => {
-    const kinds = { "": "Semua", stock: "Stok", order: "Order", promo: "Promo", ann: "Pengumuman", set: "Tetapan" };
+    const kinds = { "": "Semua", stock: "Stok", order: "Order", staf: "Staf", promo: "Promo", ann: "Pengumuman", set: "Tetapan" };
     const f = V.lf || "", list = S.act.filter(a => !f || a.k === f);
-    const ico = { stock: "box", order: "truck", promo: "tag", ann: "bell", set: "gear" };
+    const ico = { stock: "box", order: "truck", staf: "users", promo: "tag", ann: "bell", set: "gear" };
     let last = "";
     return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>Log aktiviti</h2><p class="sub">Siapa ubah stok, order, promo atau tetapan, dan bila.</p></div><div class="grow"></div>
       <div class="seg" role="group" aria-label="Jenis">${Object.entries(kinds).map(([k, t]) => `<button data-lf="${k}" aria-pressed="${f === k}">${t}</button>`).join("")}</div></div>
       <section class="card"><div class="cb"><div class="tl">${list.length ? list.slice(0, 120).map(a => { const d = dLong(new Date(a.t + 8 * 3600e3)); const head = d !== last ? `<div class="tday">${tn(d, d)}</div>` : ""; last = d;
         return head + `<div class="tli"><span class="ti">${ic(ico[a.k] || "edit")}</span><div><b>${tn(a.bm, a.en)}</b><small><span translate="no">${esc(a.who)}</span> · ${tn(hm(a.t), hm(a.t))}</small></div></div>`; }).join("") : `<div class="empty">Belum ada aktiviti</div>`}</div></div></section>
       <div class="note" style="margin-top:14px">${ic("lock")}<span>Log ini tak boleh dipadam oleh staf. Bila log masuk siap (19 Dis), setiap rekod ikut e-mel orang yang buat.</span></div></div>`;
+  };
+
+
+  // =================== STAFF (HR) ===================
+  const HR = window.AMBER_HR;
+  const hrBr = () => V.branch === "all" ? (V.hb || "sa") : V.branch;
+  const SN = (id) => HR.H.staff.find(s => s.id === id) || { name: "?", br: "sa" };
+  const slotLbl = (sid, d) => { const sl = HR.SLOTS.find(x => x.id === sid); return `${L(sl.name, sl.en)} ${HR.hhmm(sl.from, en())}–${HR.hhmm(HR.slotEnd(sid, d), en())}`; };
+  const dayLbl = (d, short) => `${(en() ? HR.DAYS_EN : short ? HR.DAYS_S : HR.DAYS)[d.getUTCDay()]} ${dShort(d)}`;
+  const keyLbl = (k) => { const [br, ds, sid] = k.split("|"), d = HR.fromIso(ds); return `${BR[br].name} · ${dayLbl(d)} · ${slotLbl(sid, d)}`; };
+  const whyLbl = (a, d) => a.why === "kelas" ? L(`Kelas ${a.c[3]} ${HR.hhmm(a.c[1])}–${HR.hhmm(a.c[2])}`, `Class ${a.c[3]} ${HR.hhmm(a.c[1], 1)}–${HR.hhmm(a.c[2], 1)}`) : a.why === "exam" ? L("Minggu exam", "Exam week") : a.why === "mc" ? "MC" : L("Cuti", "Leave");
+  const brPick = () => V.branch === "all" ? `<div class="seg" role="group" aria-label="Cawangan">${D.BRANCHES.map(b => `<button data-hb="${b.id}" aria-pressed="${hrBr() === b.id}"><i class="dot" style="--c:${b.color}"></i>${b.name}</button>`).join("")}</div>` : "";
+  const AVC = ["#D64614", "#68463E", "#0B8DB8", "#7F9A1F", "#B77905", "#8C4A9E", "#C2410C", "#2E8A4F"];
+  const av = (s, sm) => `<span class="sav${sm ? " sm" : ""}" style="--c:${AVC[D.hash(s.name) % AVC.length]}">${esc(s.name[0])}</span>`;
+  const pendingReq = () => HR.H.swaps.filter(w => w.st !== "lulus" && w.st !== "tolak").length + HR.H.leave.filter(l => l.st === "baru").length;
+  const shortSlots = (ws, br) => HR.weekDays(ws).flatMap(d => HR.SLOTS.map(sl => HR.key(br, d, sl.id))).filter(k => (HR.H.roster[k] || []).length < HR.NEED);
+  const attChip = (k, id) => { const a = HR.att(k, id); return a.s === "ok" ? `<span class="chip ok">${ic("check")}${tn("Tepat", "On time")}</span>` : a.s === "lewat" ? `<span class="chip warn">${ic("clock")}${tn(`Lewat ${a.m} min`, `${a.m} min late`)}</span>` : a.s === "tiada" ? `<span class="chip crit">${ic("x")}${tn("Tak datang", "No-show")}</span>` : a.s === "tunggu" ? `<span class="chip org">${ic("clock")}${tn("Belum check-in", "Not checked in")}</span>` : `<span class="chip mute">${tn("Akan datang", "Upcoming")}</span>`; };
+
+  const vRoster = () => {
+    const H = HR.H, ws = HR.addDays(HR.weekStart(HR.today()), 7 * (V.wo || 0)), days = HR.weekDays(ws), br = hrBr(), tdy = HR.iso(HR.today());
+    const short = shortSlots(ws, br), team = H.staff.filter(s => s.br === br);
+    const examNow = team.filter(s => HR.inExam(H, s, ws));
+    const wlabel = `${dShort(days[0])} – ${dShort(days[6])}`;
+    // risk over the next 6 weeks: slots where fewer than NEED staff are free at all
+    const risk = [0, 1, 2, 3, 4, 5].map(i => { const w = HR.addDays(HR.weekStart(HR.today()), 7 * i); const r = HR.weekDays(w).flatMap(d => HR.SLOTS.map(sl => team.filter(s => HR.avail(H, s, d, sl.id).ok).length)).filter(n => n < HR.NEED).length; return { w, r, ex: team.filter(s => HR.inExam(H, s, w)) }; });
+    return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>Jadual syif ${BR[br].name}</h2><p class="sub">Staf yang ada kelas, exam atau cuti tak boleh dipilih untuk syif itu.</p></div><div class="grow"></div>${brPick()}</div>
+      <div class="wkbar"><div class="wknav"><button class="ibtn" data-wo="-1" aria-label="Minggu lepas">${ic("back")}</button><b>${tn(wlabel, wlabel)}</b><button class="ibtn" data-wo="1" aria-label="Minggu depan">${ic("right")}</button>${V.wo ? `<button class="btn ghost sm" data-wo="0">Minggu ini</button>` : `<span class="chip org">Minggu ini</span>`}</div><div class="grow"></div>
+        <button class="btn sec" data-autofill>${ic("users")}Isi automatik</button><button class="btn wa" data-sharer>${ic("send")}Kongsi ke WhatsApp</button></div>
+      <div class="sumrow r3">
+        <div class="card sum2 ${short.length ? "bad" : "good"}"><span class="si">${ic(short.length ? "alert" : "check")}</span><div><b class="num">${short.length}</b><span>${short.length ? "syif kurang orang" : "Semua syif cukup orang"}</span></div></div>
+        <div class="card sum2"><span class="si">${ic("users")}</span><div><b class="num">${team.length}</b><span>staf di cawangan ini</span></div></div>
+        <div class="card sum2 ${examNow.length ? "warnb" : ""}"><span class="si">${ic("file")}</span><div><b class="num">${examNow.length}</b><span>${examNow.length ? `minggu exam: ${examNow.map(s => s.name).join(", ")}` : "tiada staf exam minggu ini"}</span></div></div>
+      </div>
+      <section class="card roster-card"><div class="roster">
+        <div class="rh"></div>${days.map(d => `<div class="rh${HR.iso(d) === tdy ? " today" : ""}"><b>${tn(HR.DAYS_S[d.getUTCDay()], HR.DAYS_EN[d.getUTCDay()])}</b><span>${tn(dShort(d), dShort(d))}</span></div>`).join("")}
+        ${HR.SLOTS.map(sl => `<div class="rl"><b>${tn(sl.name, sl.en)}</b><span>${tn(`${HR.hhmm(sl.from)} – ${HR.hhmm(HR.slotEnd(sl.id, days[0]))}`, `${HR.hhmm(sl.from, 1)} – ${HR.hhmm(HR.slotEnd(sl.id, days[0]), 1)}`)}</span></div>` + days.map(d => { const k = HR.key(br, d, sl.id), ids = H.roster[k] || [], past = HR.iso(d) < tdy, sh = ids.length < HR.NEED;
+          return `<button class="rc${sh ? " short" : ""}${past ? " past" : ""}${HR.iso(d) === tdy ? " today" : ""}" data-cell="${k}">${ids.map(id => { const s = SN(id), a = past || HR.iso(d) === tdy ? HR.att(k, id).s : ""; return `<span class="pc ${a}"><span class="pn" translate="no">${esc(s.name)}</span>${a === "ok" ? ic("check") : a === "lewat" ? ic("clock") : a === "tiada" ? ic("x") : ""}</span>`; }).join("")}${sh ? `<span class="need">${ic("plus")}${tn(`Perlu ${HR.NEED - ids.length} lagi`, `Need ${HR.NEED - ids.length} more`)}</span>` : ""}</button>`; }).join("")).join("")}
+      </div><div class="rleg"><span><i class="lg1"></i>Tepat masa</span><span><i class="lg2"></i>Lewat</span><span><i class="lg3"></i>Tak datang</span><span><i class="lg4"></i>Kurang orang</span></div></section>
+      <div class="grid2">
+        <section class="card"><div class="ch"><div><h3>6 minggu akan datang</h3><p>Syif yang berisiko kurang orang sebab kelas, exam atau cuti</p></div></div><div class="cb"><div class="risk">${risk.map(x => `<div class="rk"><div class="rkw"><b>${tn(dShort(x.w), dShort(x.w))}</b><small>${x.ex.length ? `${tn("Exam:", "Exam:")} <span translate="no">${esc(x.ex.map(s => s.name).join(", "))}</span>` : "Tiada exam"}</small></div><div class="rkb"><i style="width:${Math.min(100, x.r / 14 * 100)}%;background:${x.r > 3 ? "var(--crit)" : x.r ? "#E2A21B" : "var(--ok)"}"></i></div><span class="chip ${x.r > 3 ? "crit" : x.r ? "warn" : "ok"} num">${x.r ? `${x.r} syif` : "Selamat"}</span></div>`).join("")}</div>
+          <p class="sub" style="margin-top:10px">Staf tanda minggu exam dalam portal. Cari pengganti awal untuk minggu merah.</p></div></section>
+        <section class="card"><div class="ch"><div><h3>Jam minggu ini</h3><p>Supaya syif dibahagi adil</p></div></div><div class="cb"><div class="hrs">${team.map(s => { const h = HR.hoursOf(s.id, ws); return `<div class="hr">${av(s)}<div><b translate="no">${esc(s.name)}</b>${s.role === "sv" ? `<small>Supervisor</small>` : ""}</div><div class="hbar"><i style="width:${Math.min(100, h / 28 * 100)}%"></i></div><span class="num"><b>${pk(h)}</b> jam</span></div>`; }).join("")}</div></div></section>
+      </div></div>`;
+  };
+  const openCell = (k) => {
+    const H = HR.H, [br, ds, sid] = k.split("|"), d = HR.fromIso(ds), ids = H.roster[k] ||= [];
+    const team = H.staff.filter(s => s.br === br).map(s => ({ s, a: HR.avail(H, s, d, sid), on: ids.includes(s.id) })).sort((x, y) => (y.on - x.on) || (y.a.ok - x.a.ok));
+    $("#sheet").innerHTML = `<div class="sh"><div style="flex:1"><h3>${tn(dayLbl(d), dayLbl(d))}</h3><p class="sub">${BR[br].name} · ${tn(slotLbl(sid, d), slotLbl(sid, d))}</p></div><button class="ibtn" data-close aria-label="Tutup">${ic("x")}</button></div>
+      <div class="sb"><div class="preview ${ids.length < HR.NEED ? "warn" : ""}">${ic(ids.length < HR.NEED ? "alert" : "check")}<span><b class="num">${ids.length}/${HR.NEED}</b> staf dipilih</span></div>
+      <div class="pick">${team.map(({ s, a, on }) => `<button class="pk${on ? " on" : ""}" data-assign="${s.id}" data-k="${k}" ${!a.ok && !on ? "disabled" : ""}>${av(s)}<div><b translate="no">${esc(s.name)}</b><small>${on ? (a.ok ? "Dipilih" : `${tn(whyLbl(a, d), whyLbl(a, d))} (dipilih sebelum ini)`) : a.ok ? `${tn(`${pk(HR.hoursOf(s.id, HR.weekStart(d)))} jam minggu ini`, `${pk(HR.hoursOf(s.id, HR.weekStart(d)))} h this week`)}` : tn(whyLbl(a, d), whyLbl(a, d))}</small></div><span class="tick">${on ? ic("check") : a.ok ? ic("plus") : ic("lock")}</span></button>`).join("")}</div>
+      <p class="sub">${ic("lock")} Kunci = staf ada kelas (termasuk 30 minit perjalanan), minggu exam, cuti atau MC.</p></div>
+      <div class="sf"><button class="btn pri" data-close>${ic("check")}Siap</button></div>`;
+    $("#scrim").classList.add("on"); $("#sheet").classList.add("on");
+  };
+  const rosterText = () => {
+    const H = HR.H, ws = HR.addDays(HR.weekStart(HR.today()), 7 * (V.wo || 0)), br = hrBr();
+    return `*Jadual syif Amber ${BR[br].name}*\n${dShortBM(ws)} – ${dShortBM(HR.addDays(ws, 6))}\n\n` + HR.weekDays(ws).map(d => `*${HR.DAYS[d.getUTCDay()]} ${dShortBM(d)}*\n` + HR.SLOTS.map(sl => { const ids = H.roster[HR.key(br, d, sl.id)] || []; return `${sl.name} (${HR.hhmm(sl.from)}): ${ids.length ? ids.map(id => SN(id).name).join(", ") : "BELUM ADA"}`; }).join("\n")).join("\n\n") + `\n\nNak tukar syif? Minta dalam portal staf, jangan tukar sendiri.`;
+  };
+  const dShortBM = (d) => `${d.getUTCDate()} ${MON[d.getUTCMonth()]}`;
+
+  // ----- requests: swaps, leave, MC, claims -----
+  const LK = { cuti: ["Cuti", "Leave", "cal"], mc: ["MC", "MC", "file"], tuntutan: ["Tuntutan", "Claim", "cash"] };
+  const vReq = () => {
+    const H = HR.H, sw = [...H.swaps].sort((a, b) => b.t - a.t), lv = [...H.leave].sort((a, b) => (a.st === "baru" ? 0 : 1) - (b.st === "baru" ? 0 : 1) || b.t - a.t);
+    const stc = (st) => st === "lulus" ? `<span class="chip ok">${ic("check")}Lulus</span>` : st === "tolak" ? `<span class="chip crit">${ic("x")}Ditolak</span>` : st === "setuju" ? `<span class="chip org">${ic("clock")}Tunggu kelulusan</span>` : st === "minta" ? `<span class="chip mute">${ic("clock")}Tunggu staf ganti setuju</span>` : `<span class="chip org">${ic("clock")}Baru</span>`;
+    return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>Permohonan staf</h2><p class="sub">Tukar syif, cuti, MC dan tuntutan. Tiada yang berubah sehingga diluluskan.</p></div></div>
+      <div class="grid2" style="margin-top:0">
+        <section class="card"><div class="ch"><div><h3>Tukar syif</h3><p>Staf ganti setuju dulu, kemudian supervisor atau boss lulus</p></div></div><div class="cb"><div class="reqs">${sw.length ? sw.map(w => { const a = SN(w.from), b = SN(w.to);
+          return `<div class="rq"><div class="rqh">${av(a)}<span class="arr">${ic("right")}</span>${av(b)}<div><b><span translate="no">${esc(a.name)}</span> → <span translate="no">${esc(b.name)}</span></b><small>${tn(keyLbl(w.k), keyLbl(w.k))}</small></div>${stc(w.st)}</div>${w.note ? `<p class="rqn" translate="no">“${esc(w.note)}”</p>` : ""}
+          ${w.st === "setuju" ? `<div class="rqa"><button class="btn sec sm" data-swap="${w.id}" data-ok="0">${ic("x")}Tolak</button><button class="btn pri sm" data-swap="${w.id}" data-ok="1">${ic("check")}Lulus</button></div>` : ""}</div>`; }).join("") : `<div class="empty">Tiada permintaan tukar syif</div>`}</div></div></section>
+        <section class="card"><div class="ch"><div><h3>Cuti, MC & tuntutan</h3><p>Gambar MC dan resit dimuat naik oleh staf</p></div></div><div class="cb"><div class="reqs">${lv.map(l => { const s = SN(l.sid), k = LK[l.kind];
+          return `<div class="rq"><div class="rqh"><span class="rqi ${l.kind}">${ic(k[2])}</span><div><b><span translate="no">${esc(s.name)}</span> · ${k[0]}${l.kind === "tuntutan" ? ` <span class="num">${rm(l.amt, 2)}</span>` : ""}</b><small>${BR[s.br].name}${l.from ? ` · ${tn(l.from === l.to ? dShort(HR.fromIso(l.from)) : `${dShort(HR.fromIso(l.from))} – ${dShort(HR.fromIso(l.to))}`, l.from === l.to ? dShort(HR.fromIso(l.from)) : `${dShort(HR.fromIso(l.from))} – ${dShort(HR.fromIso(l.to))}`)}` : ""} · ${tn(ago(l.t), ago(l.t))}</small></div>${stc(l.st)}</div>
+          ${l.note ? `<p class="rqn" translate="no">“${esc(l.note)}”</p>` : ""}${l.photo ? `<div class="photo">${ic("img")}${l.kind === "mc" ? "Gambar surat MC dilampirkan" : "Gambar resit dilampirkan"}</div>` : ""}
+          ${l.st === "baru" ? `<div class="rqa"><button class="btn sec sm" data-leave="${l.id}" data-ok="0">${ic("x")}Tolak</button><button class="btn pri sm" data-leave="${l.id}" data-ok="1">${ic("check")}Lulus</button></div>` : ""}</div>`; }).join("")}</div></div></section>
+      </div></div>`;
+  };
+
+  // ----- attendance + QR -----
+  const portalURL = (q = "") => new URL("staf.html" + q, location.href).href;
+  const qrSvgOf = (text) => { try { const q = window.qrcode(0, "M"); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); } catch { return ""; } };
+  const vAtt = () => {
+    const H = HR.H, br = hrBr(), d = HR.addDays(HR.today(), V.dd || 0), url = portalURL(`?ci=${br}&k=${HR.dayCode(br)}`);
+    const ws = HR.weekStart(HR.today()), team = H.staff.filter(s => s.br === br);
+    const wk = team.map(s => { let n = 0, late = 0, no = 0; HR.weekDays(ws).forEach(dd => HR.SLOTS.forEach(sl => { const k = HR.key(br, dd, sl.id); if ((H.roster[k] || []).includes(s.id)) { const a = HR.att(k, s.id).s; if (a === "akan" || a === "tunggu") return; n++; if (a === "lewat") late++; if (a === "tiada") no++; } })); return { s, n, late, no }; });
+    return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>Kehadiran ${BR[br].name}</h2><p class="sub">Staf imbas kod QR di kaunter bila sampai. Lewat dan tak datang terus nampak.</p></div><div class="grow"></div>${brPick()}</div>
+      <div class="ordgrid">
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="wkbar" style="margin:0"><div class="wknav"><button class="ibtn" data-dd="-1" aria-label="Semalam">${ic("back")}</button><b>${tn(dayLbl(d), dayLbl(d))}</b><button class="ibtn" data-dd="1" aria-label="Esok">${ic("right")}</button>${V.dd ? `<button class="btn ghost sm" data-dd="0">Hari ini</button>` : `<span class="chip org">Hari ini</span>`}</div></div>
+          ${HR.SLOTS.map(sl => { const k = HR.key(br, d, sl.id), ids = H.roster[k] || [];
+            return `<section class="card"><div class="ch"><div><h3>${tn(sl.name, sl.en)}</h3><p>${tn(slotLbl(sl.id, d), slotLbl(sl.id, d))}</p></div></div><div class="cb"><div class="attl">${ids.length ? ids.map(id => { const s = SN(id), a = H.att[k]?.[id];
+              return `<div class="at">${av(s)}<div><b translate="no">${esc(s.name)}</b><small>${a ? tn(`Masuk ${HR.hhmm(a.in)}${a.out ? ` · keluar ${HR.hhmm(a.out)}` : ""}`, `In ${HR.hhmm(a.in, 1)}${a.out ? ` · out ${HR.hhmm(a.out, 1)}` : ""}`) : "Belum check-in"}</small></div>${attChip(k, id)}</div>`; }).join("") : `<div class="empty" style="padding:14px">Tiada staf dijadualkan</div>`}</div></div></section>`; }).join("")}
+          <section class="card"><div class="ch"><div><h3>Minggu ini</h3><p>Rekod kehadiran setiap staf</p></div></div><div class="cb" style="padding-top:6px"><table class="t"><thead><tr><th>Staf</th><th class="r">Syif</th><th class="r">Lewat</th><th class="r">Tak datang</th></tr></thead><tbody>${wk.map(x => `<tr><td><span style="display:inline-flex;align-items:center;gap:10px">${av(x.s, 1)}<b translate="no">${esc(x.s.name)}</b></span></td><td class="r num">${x.n}</td><td class="r num" style="color:${x.late ? "var(--warn)" : ""}">${x.late}</td><td class="r num" style="color:${x.no ? "var(--crit)" : ""}"><b>${x.no}</b></td></tr>`).join("")}</tbody></table></div></section>
+        </div>
+        <aside><section class="card qrc"><div class="qrh"><img src="../img/logo-mark-o.png" alt=""><div><b>Check-in staf</b><small>${BR[br].name} · ${tn(dShort(HR.today()), dShort(HR.today()))}</small></div></div>
+          <div class="qrbox">${qrSvgOf(url)}</div><p>Imbas dengan kamera telefon bila sampai di kaunter.</p><div class="qrcode"><span>Kod hari ini</span><b translate="no">${HR.dayCode(br)}</b></div>
+          <div class="sendbar"><button class="btn sec" data-printqr>${ic("file")}Cetak QR</button></div>
+          <p class="sub" style="text-align:center">Kod tukar setiap hari, jadi gambar QR semalam tak boleh guna. Paparkan di tablet kaunter atau cetak setiap pagi.</p></section></aside>
+      </div></div>`;
+  };
+
+  // ----- hours & pay -----
+  const vPay = () => {
+    const H = HR.H, t = HR.today(), mo = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + (V.mo || 0), 1)), mEnd = new Date(Date.UTC(mo.getUTCFullYear(), mo.getUTCMonth() + 1, 1));
+    const rows = H.staff.filter(s => V.branch === "all" || s.br === V.branch).map(s => { let n = 0, h = 0, late = 0, no = 0;
+      Object.entries(H.roster).forEach(([k, ids]) => { if (!ids.includes(s.id)) return; const [, ds, sid] = k.split("|"), d = HR.fromIso(ds); if (d < mo || d >= mEnd) return; const a = H.att[k]?.[s.id], st = HR.att(k, s.id).s;
+        if (a) { n++; h += Math.max(0, Math.min(a.out || HR.slotEnd(sid, d), HR.slotEnd(sid, d) + 0.5) - Math.max(a.in, HR.SLOTS.find(x => x.id === sid).from)); if (st === "lewat") late++; } else if (st === "tiada") no++; });
+      return { s, n, h: Math.round(h * 4) / 4, late, no, pay: Math.round(h * 4) / 4 * (s.rate || 0) }; });
+    const tot = rows.reduce((a, r) => a + r.pay, 0), totH = rows.reduce((a, r) => a + r.h, 0);
+    const mlbl = `${(en() ? MON_EN : MON)[mo.getUTCMonth()]} ${mo.getUTCFullYear()}`;
+    return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>Jam kerja & gaji</h2><p class="sub">Jam dikira dari check-in dan check-out. Kadar sejam boleh diubah.</p></div><div class="grow"></div>
+      <div class="wknav"><button class="ibtn" data-mo="-1" aria-label="Bulan lepas">${ic("back")}</button><b>${tn(mlbl, mlbl)}</b><button class="ibtn" data-mo="1" aria-label="Bulan depan">${ic("right")}</button></div><button class="btn sec" data-csv>${ic("file")}Muat turun CSV</button></div>
+      <div class="sumrow r3"><div class="card sum2"><span class="si">${ic("clock")}</span><div><b class="num">${pk(totH)}</b><span>jam bekerja</span></div></div><div class="card sum2"><span class="si">${ic("cash")}</span><div><b class="num">${rm(tot, 2)}</b><span>anggaran gaji</span></div></div><div class="card sum2"><span class="si">${ic("users")}</span><div><b class="num">${rows.filter(r => r.n).length}</b><span>staf bekerja bulan ini</span></div></div></div>
+      <section class="card" style="overflow:auto"><table class="t pay"><thead><tr><th>Staf</th><th>Cawangan</th><th class="r">Syif</th><th class="r">Jam</th><th class="r">Lewat</th><th class="r">Tak datang</th><th class="r">RM / jam</th><th class="r">Gaji</th></tr></thead>
+        <tbody>${rows.map(r => `<tr><td><span style="display:inline-flex;align-items:center;gap:10px">${av(r.s, 1)}<b translate="no">${esc(r.s.name)}</b></span></td><td>${BR[r.s.br].name}</td><td class="r num">${r.n}</td><td class="r num"><b>${pk(r.h)}</b></td><td class="r num">${r.late || "–"}</td><td class="r num" style="color:${r.no ? "var(--crit)" : ""}">${r.no || "–"}</td><td class="r"><input class="rate num" type="number" min="0" step="0.5" value="${r.s.rate}" data-rate="${r.s.id}" aria-label="Kadar sejam"></td><td class="r num"><b>${rm(r.pay, 2)}</b></td></tr>`).join("")}</tbody>
+        <tfoot><tr><td colspan="3"><b>Jumlah</b></td><td class="r num"><b>${pk(totH)}</b></td><td colspan="3"></td><td class="r num"><b>${rm(tot, 2)}</b></td></tr></tfoot></table></section>
+      <div class="note" style="margin-top:14px">${ic("alert")}<span>Kadar RM9 sejam ialah contoh. Tukar ikut kadar sebenar setiap staf. Gaji minimum ikut jam sekarang ditetapkan kerajaan, semak sebelum bayar.</span></div></div>`;
+  };
+  const payCsv = () => { const rows = [["Staf", "Cawangan", "Syif", "Jam", "Lewat", "Tak datang", "RM/jam", "Gaji"]]; $$(".pay tbody tr").forEach(tr => rows.push([...tr.children].map((td, i) => i === 6 ? td.querySelector("input").value : td.textContent.trim()))); return rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n"); };
+
+  // ----- team -----
+  const vTeam = () => {
+    const H = HR.H, ws = HR.weekStart(HR.today()), list = H.staff.filter(s => V.branch === "all" || s.br === V.branch);
+    return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>Senarai staf</h2><p class="sub">Jadual kelas dan minggu exam diisi oleh staf sendiri dalam portal.</p></div><div class="grow"></div><a class="btn pri" href="staf.html" target="_blank" rel="noopener">${ic("phone")}Buka portal staf</a></div>
+      <div class="team">${list.map(s => { const blocks = H.tt[s.id] || [], exam = (H.exam[s.id] || []).sort();
+        return `<article class="card tm"><div class="tmh">${av(s)}<div><b translate="no">${esc(s.name)}</b><small>${s.role === "sv" ? "Supervisor" : "Staf"} · ${BR[s.br].name}</small></div><a class="ibtn" href="https://wa.me/6${esc(s.phone.replace(/\D/g, ""))}" target="_blank" rel="noopener" aria-label="WhatsApp">${ic("msg")}</a></div>
+          <div class="tt">${[1, 2, 3, 4, 5, 6, 0].map(wd => `<div class="ttr"><span>${tn(HR.DAYS_S[wd], HR.DAYS_EN[wd])}</span><div class="ttl">${blocks.filter(b => b[0] === wd).map(b => `<i class="cls" style="left:${(b[1] - 8) / 15 * 100}%;width:${(b[2] - b[1]) / 15 * 100}%" title="${esc(b[3])}"></i>`).join("")}${HR.SLOTS.map(sl => { const d = HR.addDays(ws, (wd + 6) % 7); return (H.roster[HR.key(s.br, d, sl.id)] || []).includes(s.id) ? `<i class="shf" style="left:${(sl.from - 8) / 15 * 100}%;width:${(HR.slotEnd(sl.id, d) - sl.from) / 15 * 100}%"></i>` : ""; }).join("")}</div></div>`).join("")}
+            <div class="ttx"><span></span><div><span>8${tn("pg", "am")}</span><span>12</span><span>4${tn("ptg", "pm")}</span><span>8${tn("mlm", "pm")}</span><span>11</span></div></div></div>
+          <div class="tmf"><span class="lgd"><i class="cls"></i>Kelas</span><span class="lgd"><i class="shf"></i>Syif minggu ini</span><span class="grow"></span><span class="num"><b>${pk(HR.hoursOf(s.id, ws))}</b> jam</span></div>
+          ${exam.length ? `<div class="exams">${ic("file")}<span>Exam:</span>${exam.map(w => `<span class="chip warn">${tn(dShort(HR.fromIso(w)), dShort(HR.fromIso(w)))}</span>`).join("")}</div>` : ""}</article>`; }).join("")}</div></div>`;
   };
 
   // ---------- receive / count sheet ----------
@@ -599,7 +728,7 @@
   const render = () => {
     shell();
     const m = $("#content");
-    const html = V.route === "dashboard" ? vDashboard() : V.route === "stok" ? vStock() : V.route === "order" ? vOrder() : V.route === "tetapan" ? vSettings() : V.route === "umum" ? vAnn() : V.route === "promo" ? vPromo() : V.route === "ringkasan" ? vNight() : V.route === "log" ? vLog() : SOON[V.route] ? vSoon(V.route) : vDashboard();
+    const html = V.route === "dashboard" ? vDashboard() : V.route === "stok" ? vStock() : V.route === "order" ? vOrder() : V.route === "tetapan" ? vSettings() : V.route === "umum" ? vAnn() : V.route === "syif" ? vRoster() : V.route === "mohon" ? vReq() : V.route === "hadir" ? vAtt() : V.route === "gaji" ? vPay() : V.route === "pasukan" ? vTeam() : V.route === "promo" ? vPromo() : V.route === "ringkasan" ? vNight() : V.route === "log" ? vLog() : SOON[V.route] ? vSoon(V.route) : vDashboard();
     m.innerHTML = html;
     const c = $("#chart"); if (c) lineChart(c, V.period === 30 ? 30 : 14);
     document.title = `${(TITLES[V.route] || TITLES.dashboard)[0]} · Amber Admin`;
@@ -651,7 +780,25 @@
       S.promos.push({ id: Date.now(), name, code: $("#pC").value.trim().toUpperCase(), kind: $("#pK").value, val, note: $("#pT").value.trim(), br, on: true, uses: 0 }); act(`Buat promo ${name}`, `Created promo ${name}`, "promo"); save(); closeSheet(); render(); toast(L("Promo disimpan", "Promo saved")); return; }
     if (t.matches("[data-copynight]")) { navigator.clipboard?.writeText(nightText()).then(() => toast(L("Teks disalin", "Text copied"))).catch(() => {}); return; }
     if (t.matches("[data-lf]")) { V.lf = t.dataset.lf; render(); return; }
-    if (t.matches("[data-reset]")) { if (t.dataset.sure) { const wa = S.wa, who = S.who; S = fresh(); S.wa = wa; S.who = who; seedExtras(); save(); render(); toast(L("Data contoh diset semula", "Sample data reset")); } else { t.dataset.sure = "1"; t.lastChild.textContent = L("Tekan sekali lagi untuk sahkan", "Tap again to confirm"); } return; }
+    if (t.matches("[data-hb]")) { V.hb = t.dataset.hb; render(); return; }
+    if (t.matches("[data-wo]")) { V.wo = t.dataset.wo === "0" ? 0 : (V.wo || 0) + +t.dataset.wo; render(); return; }
+    if (t.matches("[data-dd]")) { V.dd = t.dataset.dd === "0" ? 0 : (V.dd || 0) + +t.dataset.dd; render(); return; }
+    if (t.matches("[data-mo]")) { V.mo = (V.mo || 0) + +t.dataset.mo; render(); return; }
+    if (t.matches("[data-cell]")) { openCell(t.dataset.cell); return; }
+    if (t.matches("[data-assign]")) { const k = t.dataset.k, ids = HR.H.roster[k] ||= [], id = t.dataset.assign, s = SN(id), on = ids.includes(id);
+      if (on) ids.splice(ids.indexOf(id), 1); else ids.push(id); HR.save(); act(`${on ? "Buang" : "Letak"} ${s.name} ${on ? "dari" : "dalam"} syif ${keyLbl(k)}`, `${on ? "Removed" : "Put"} ${s.name} ${on ? "from" : "on"} shift ${keyLbl(k)}`, "staf"); save(); openCell(k); render(); $("#scrim").classList.add("on"); return; }
+    if (t.matches("[data-autofill]")) { const ws = HR.addDays(HR.weekStart(HR.today()), 7 * (V.wo || 0)); const n = HR.autoFill(ws); HR.save(); if (n) act(`Isi automatik jadual syif minggu ${dShortBM(ws)} (${n} tempat)`, `Auto-filled shift roster for week of ${dShortBM(ws)} (${n} places)`, "staf"); save(); render(); toast(n ? L(`${n} tempat diisi, ikut jadual kelas`, `${n} places filled around class timetables`) : L("Tiada staf lain yang lapang", "No other staff are free"), n ? "check" : "alert"); return; }
+    if (t.matches("[data-sharer]")) { window.open(`https://wa.me/?text=${encodeURIComponent(rosterText())}`, "_blank", "noopener"); return; }
+    if (t.matches("[data-swap]")) { const w = HR.H.swaps.find(x => x.id === t.dataset.swap), ok = t.dataset.ok === "1"; w.st = ok ? "lulus" : "tolak";
+      if (ok) { const ids = HR.H.roster[w.k] ||= []; const i = ids.indexOf(w.from); if (i >= 0) ids[i] = w.to; else ids.push(w.to); }
+      HR.save(); act(`${ok ? "Lulus" : "Tolak"} tukar syif ${SN(w.from).name} → ${SN(w.to).name} (${keyLbl(w.k)})`, `${ok ? "Approved" : "Rejected"} shift swap ${SN(w.from).name} → ${SN(w.to).name} (${keyLbl(w.k)})`, "staf"); save(); render(); toast(ok ? L("Diluluskan. Jadual syif dikemas kini.", "Approved. Roster updated.") : L("Ditolak. Syif kekal pada nama asal.", "Rejected. The shift stays with the original person.")); return; }
+    if (t.matches("[data-leave]")) { const l = HR.H.leave.find(x => x.id === t.dataset.leave), ok = t.dataset.ok === "1", s = SN(l.sid); l.st = ok ? "lulus" : "tolak"; let freed = 0;
+      if (ok && l.from) Object.entries(HR.H.roster).forEach(([k, ids]) => { const ds = k.split("|")[1]; if (ds >= l.from && ds <= l.to && ids.includes(l.sid) && ds >= HR.iso(HR.today())) { ids.splice(ids.indexOf(l.sid), 1); freed++; } });
+      HR.save(); act(`${ok ? "Lulus" : "Tolak"} ${LK[l.kind][0]} ${s.name}`, `${ok ? "Approved" : "Rejected"} ${LK[l.kind][1]} for ${s.name}`, "staf"); save(); render();
+      toast(freed ? L(`Diluluskan. ${freed} syif ${s.name} perlu pengganti.`, `Approved. ${freed} of ${s.name}'s shifts need cover.`) : ok ? L("Diluluskan", "Approved") : L("Ditolak", "Rejected"), freed ? "alert" : "check"); return; }
+    if (t.matches("[data-printqr]")) { const w = window.open("", "_blank"); if (w) { w.document.write(`<!DOCTYPE html><title>QR check-in</title><body style="font-family:sans-serif;text-align:center;padding:40px"><img src="${new URL("../img/logo-h-o.png", location.href).href}" style="height:60px"><h1>Check-in staf · ${esc(BR[hrBr()].name)}</h1><div style="width:420px;margin:20px auto">${qrSvgOf(portalURL(`?ci=${hrBr()}&k=${HR.dayCode(hrBr())}`))}</div><p style="font-size:20px">Imbas bila sampai di kaunter · ${esc(dLongBM(D.myNow()))}</p><script>onload=()=>print()<\/script></body>`); w.document.close(); } return; }
+    if (t.matches("[data-csv]")) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + payCsv()], { type: "text/csv" })); a.download = "gaji-amber.csv"; a.click(); return; }
+    if (t.matches("[data-reset]")) { if (t.dataset.sure) { const wa = S.wa, who = S.who; S = fresh(); S.wa = wa; S.who = who; seedExtras(); HR.reset(); save(); render(); toast(L("Data contoh diset semula", "Sample data reset")); } else { t.dataset.sure = "1"; t.lastChild.textContent = L("Tekan sekali lagi untuk sahkan", "Tap again to confirm"); } return; }
   });
   const verify = () => { const c = ($("#vc")?.value || "").trim().toUpperCase().replace(/\s+/g, "").replace(/^MUSANG(?!-)/, "MUSANG-"); if (!c) return;
     const u = S.used.find(x => x.code === c); CHK = { code: c, st: !CODE_RE.test(c) ? "bad" : u ? "used" : "ok", u }; render(); };
@@ -663,6 +810,7 @@
     if (t.id === "brsel") { V.branch = t.value; localStorage.setItem("amber-admin-br", V.branch); render(); }
     else if (t.id === "shb") { SH.b = t.value; if (SH.kind === "set") SH.q = S.stock[SH.b][SH.code] ?? 0; drawSheet(); }
     else if (t.id === "shi") { SH.code = t.value; if (SH.kind === "set") SH.q = S.stock[SH.b][SH.code] ?? 0; drawSheet(); }
+    else if (t.matches("[data-rate]")) { const s = HR.H.staff.find(x => x.id === t.dataset.rate); s.rate = Math.max(0, +t.value || 0); HR.save(); act(`Tukar kadar ${s.name}: RM${s.rate}/jam`, `Changed ${s.name}'s rate: RM${s.rate}/h`, "staf"); save(); render(); }
     else if (t.matches("[data-qty]")) { draft()[t.dataset.b][t.dataset.c] = Math.max(0, +t.value || 0); save(); render(); }
     else if (t.matches("[data-add]") && t.value) { const it = ITEM[t.value], have = S.stock[t.dataset.add][t.value] ?? 0; draft()[t.dataset.add][t.value] = Math.max(1, Math.ceil(it.full - have)); save(); render(); }
   });
