@@ -595,7 +595,9 @@
   const cDate = (c) => { const d = new Date(c.t + 8 * 3600e3); return `${dShort(d)}, ${hm(c.t)}`; };
 
   // ----- Kira stok (staff count, blind). Owner's rule: full = 1, half = 0.5, below half = 0 -----
-  const kVal = (x) => x == null || x.n === "" || x.n == null ? null : (+x.n || 0) + (x.o === "f" ? 1 : x.o === "h" ? 0.5 : 0);
+  // x = { n: unopened count, o: { f: opened full, h: opened half, b: opened below half } } (several can be open at once, e.g. milk at 3 stations)
+  const kO = (x) => { if (!x.o || typeof x.o === "string") x.o = { f: x.o === "f" ? 1 : 0, h: x.o === "h" ? 1 : 0, b: x.o === "b" ? 1 : 0 }; return x.o; };
+  const kVal = (x) => { if (x == null) return null; const o = kO(x), any = o.f + o.h + o.b; if ((x.n === "" || x.n == null) && !any) return null; return (+x.n || 0) + o.f + o.h * 0.5; };
   const vKira = () => {
     const b = sBr(), dr = (S.cdraft[b] ||= {}), list = D.ITEMS.filter(it => V.kam !== false || !it.am);
     const isDone = (it) => kVal(dr[it.code]) != null;
@@ -604,13 +606,13 @@
     const staff = window.AMBER_HR ? window.AMBER_HR.H.staff.filter(s => s.br === b).map(s => s.name) : [];
     return `<div class="view kira"><div class="toolbar" style="margin-top:4px"><div><h2>Kira stok ${BR[b].name}</h2><p class="sub">Kira barang yang ada di kedai sekarang.</p></div><div class="grow"></div>${sPick()}</div>
       <div class="kbar card"><div class="kprog"><b class="num">${done}/${list.length}</b><span>item dikira</span><div class="rbar"><i style="width:${list.length ? done / list.length * 100 : 0}%"></i></div></div>
-        <div class="krule"><div><b>Cara kira</b><span>Kira yang belum buka dulu. Untuk yang dah buka, pilih:</span></div><ul><li><b>Penuh</b> = 1</li><li><b>Separuh</b> = 0.5</li><li><b>Bawah separuh</b> = 0</li></ul></div>
+        <div class="krule"><div><b>Cara kira</b><span>Kira yang belum buka dulu. Lepas tu tekan sekali untuk setiap satu yang dah buka (contoh 3 susu dibuka di 3 station = tekan 3 kali):</span></div><ul><li><b>Penuh</b> = 1</li><li><b>Separuh</b> = 0.5</li><li><b>Bawah separuh</b> = 0</li></ul></div>
         <label class="ck"><input type="checkbox" data-kam ${V.kam !== false ? "checked" : ""}>Termasuk barang am (kebersihan, POS)</label>
         <div class="note">${ic("lock")}<span>Kiraan buta: staf tak nampak angka sistem, supaya kiraan jujur. ${last ? `Kiraan lepas: <b>${tn(cDate(last), cDate(last))}</b> oleh <span translate="no">${esc(last.by)}</span>.` : ""}</span></div></div>
       ${cats.map(g => `<section class="card kcat"><div class="kh"><span class="ini" data-g="${D.CATINFO[g].tone}">${esc(D.GROUPS[g].split(/[^A-Za-z]+/).filter(w => /^[A-Z]/.test(w) || w.length > 2).map(w => w[0].toUpperCase()).join("").slice(0, 2))}</span><h3>${esc(D.GROUPS[g])}</h3><small>${list.filter(it => it.cat === g && isDone(it)).length}/${list.filter(it => it.cat === g).length}</small></div>
-        ${list.filter(it => it.cat === g).map(it => { const x = dr[it.code] || {}, v = kVal(x); return `<div class="krow${v != null ? " done" : ""}"><div class="kn"><b>${esc(it.name)}</b><small>${esc(it.pack)}${v != null ? ` · <b class="num">= ${pk(v)}</b> ${it.unit}` : ""}</small></div>
+        ${list.filter(it => it.cat === g).map(it => { const x = dr[it.code] || {}, v = kVal(x); return `<div class="krow${v != null ? " done" : ""}"><div class="kn"><b>${esc(it.name)}</b><small>${esc(it.pack)}${v != null ? ` · jumlah <b class="num">${pk(v)}</b> ${it.unit}` : ""}</small></div>
           <div class="kctl"><div class="kstep"><button class="ibtn" data-kq="${it.code}" data-d="-1" aria-label="Tolak 1">${ic("minus")}</button><input inputmode="numeric" data-kin="${it.code}" value="${x.n ?? ""}" placeholder="?" aria-label="${esc(it.name)}: belum buka"><button class="ibtn" data-kq="${it.code}" data-d="1" aria-label="Tambah 1">${ic("plus")}</button><span class="kl">belum buka</span></div>
-          <div class="kopen" role="group" aria-label="Yang dah buka">${[["f", "Penuh"], ["h", "Separuh"], ["b", "Bawah separuh"]].map(([k, t]) => `<button data-ko="${it.code}" data-o="${k}" aria-pressed="${x.o === k}">${t}</button>`).join("")}</div></div></div>`; }).join("")}</section>`).join("")}
+          <div class="kopen" role="group" aria-label="Yang dah buka">${[["f", "Penuh"], ["h", "Separuh"], ["b", "Bawah separuh"]].map(([k, t]) => { const c = x.o?.[k] || 0; return `<span class="ko${c ? " on" : ""}"><button data-ko="${it.code}" data-o="${k}" aria-label="Tambah satu yang dah buka: ${t}">${c ? `<b class="num">${c}×</b>` : ic("plus")}${t}</button>${c ? `<button class="kox" data-kox="${it.code}" data-o="${k}" aria-label="Kurang satu ${t}">${ic("minus")}</button>` : ""}</span>`; }).join("")}</div></div></div>`; }).join("")}</section>`).join("")}
       <div class="ksave card"><div class="fld"><label for="kby">Siapa yang kira?</label>${staff.length ? `<select id="kby">${staff.map(n => `<option ${n === V.kby ? "selected" : ""}>${esc(n)}</option>`).join("")}<option ${V.kby === "Akmal" ? "selected" : ""}>Akmal</option></select>` : `<input id="kby" value="${esc(S.who || "")}">`}</div>
         <button class="btn pri big" data-ksave>${ic("check")}Simpan kiraan (${done}/${list.length})</button>
         ${done < list.length ? `<p class="sub">${list.length - done} item belum dikira. Isi 0 kalau habis.</p>` : `<p class="sub">Lepas simpan, sistem terus banding dengan jangkaan ikut resepi.</p>`}</div>
@@ -920,7 +922,8 @@
     if (t.matches("[data-hb]")) { V.hb = t.dataset.hb; render(); return; }
     if (t.matches("[data-sb]")) { V.sb = t.dataset.sb; V.tFrom = V.tTo = undefined; render(); return; }
     if (t.matches("[data-kq]")) { const d = (S.cdraft[sBr()] ||= {}), x = (d[t.dataset.kq] ||= { n: "", o: "" }); x.n = Math.max(0, (+x.n || 0) + +t.dataset.d); save(); render(); return; }
-    if (t.matches("[data-ko]")) { const d = (S.cdraft[sBr()] ||= {}), x = (d[t.dataset.ko] ||= { n: "", o: "" }); x.o = x.o === t.dataset.o ? "" : t.dataset.o; if (x.n === "") x.n = 0; save(); render(); return; }
+    if (t.matches("[data-ko]")) { const d = (S.cdraft[sBr()] ||= {}), x = (d[t.dataset.ko] ||= { n: "", o: "" }), o = kO(x); o[t.dataset.o]++; if (x.n === "") x.n = 0; save(); render(); return; }
+    if (t.matches("[data-kox]")) { const d = (S.cdraft[sBr()] ||= {}), x = (d[t.dataset.kox] ||= { n: "", o: "" }), o = kO(x); o[t.dataset.o] = Math.max(0, o[t.dataset.o] - 1); save(); render(); return; }
     if (t.matches("[data-ksave]")) { const b = sBr(), d = S.cdraft[b] || {}, list = D.ITEMS.filter(it => V.kam !== false || !it.am), miss = list.filter(it => kVal(d[it.code]) == null);
       if (miss.length) { toast(L(`${miss.length} item belum dikira. Isi 0 kalau habis.`, `${miss.length} items not counted yet. Enter 0 if empty.`), "alert"); const el = $(`[data-kin="${miss[0].code}"]`); el?.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => el?.focus(), 400); return; }
       const by = $("#kby")?.value || S.who || "Staf"; V.kby = by; const q = {}; list.forEach(it => { q[it.code] = kVal(d[it.code]); S.stock[b][it.code] = q[it.code]; });

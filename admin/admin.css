@@ -581,9 +581,12 @@ i.cls{background:#9AA8B2}i.shf{background:var(--org);box-shadow:0 0 0 2px #fff}
 .kstep input:focus{outline:none;border-color:var(--org);box-shadow:0 0 0 3px rgba(214,70,20,.15)}
 .krow.done .kstep input{border-color:rgba(46,138,79,.45)}
 .kstep .kl{position:absolute;left:0;right:0;bottom:-15px;text-align:center;font-size:10px;color:var(--faint);font-weight:700}
-.kopen{display:inline-flex;background:var(--paper2);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px}
-.kopen button{padding:8px 10px;border-radius:9px;font:700 12.5px var(--hf);color:var(--ink2);white-space:nowrap}
-.kopen button[aria-pressed=true]{background:var(--ink);color:#fff}
+.kopen{display:inline-flex;gap:6px;flex-wrap:wrap}
+.kopen .ko{display:inline-flex;align-items:stretch;border:1.5px solid var(--line);border-radius:11px;background:#fff;overflow:hidden;transition:border-color .2s,background .2s}
+.kopen .ko button{display:inline-flex;align-items:center;gap:5px;padding:8px 10px;font:700 12.5px var(--hf);color:var(--ink2);white-space:nowrap}
+.kopen .ko button svg{width:14px;height:14px}
+.kopen .ko.on{border-color:var(--ink);background:var(--ink)}.kopen .ko.on button{color:#fff}.kopen .ko.on b{font:900 13px var(--hf)}
+.kopen .ko .kox{padding:8px 8px;border-left:1px solid rgba(255,255,255,.2)}
 .ksave{position:sticky;bottom:12px;padding:16px 18px;display:grid;grid-template-columns:220px 1fr;gap:10px 16px;align-items:end;box-shadow:0 10px 30px -10px rgba(40,20,10,.35);z-index:5}
 .ksave .sub{grid-column:1/-1;margin:0}.btn.big{height:48px;font-size:15px}
 @media (max-width:640px){.ksave{grid-template-columns:1fr;position:static;box-shadow:none}.krow{padding:12px 14px}.kctl{width:100%;justify-content:space-between}.kopen button{padding:8px 8px;font-size:12px}}
@@ -625,3 +628,4 @@ i.cls{background:#9AA8B2}i.shf{background:var(--org);box-shadow:0 0 0 2px #fff}
 .rtab .num{text-align:right;font-size:13px}
 @media (max-width:560px){.rtab .rh{display:none}.rtab .rr{grid-template-columns:1fr 100px 36px}.rtab .rr .num{display:none}}
 .ttab td:first-child{min-width:170px}.ttab th,.ttab td{padding-left:9px!important;padding-right:9px!important}.ttab td:first-child b{white-space:normal}
+.krow .kn small b{display:inline;font-size:12px}
