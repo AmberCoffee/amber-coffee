@@ -270,3 +270,6 @@ body.ps{background:var(--paper);padding-bottom:110px}
 .plo svg{width:15px;height:15px}.plo[hidden]{display:none}
 @media (max-width:370px){.plo span{display:none}.pst{display:none}}
 .pst{white-space:nowrap}@media (max-width:420px){.pstop:has(.plo:not([hidden])) .pst{display:none}}
+.lg-live.off{background:rgba(255,255,255,.12);color:rgba(255,255,255,.75)}.lg-live.off i{background:rgba(255,255,255,.6);animation:none}
+.lg-live.wait{background:rgba(242,165,22,.18);color:#F2A516}.lg-live.wait i{background:#F2A516}
+.btn.busy{opacity:.6;pointer-events:none}

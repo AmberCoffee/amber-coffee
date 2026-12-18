@@ -1,7 +1,7 @@
 /* Amber staff portal (phone). Shifts, QR check-in, class timetable, exam weeks, swap requests, leave/MC/claims.
    Uses the same store as the admin (hr.js). Until sign-in is ready (19 Dis) the staff member picks their own name. */
 (() => {
-  const D = window.AMBER_DATA, HR = window.AMBER_HR;
+  const D = window.AMBER_DATA, HR = window.AMBER_HR, SY = window.AMBER_SYNC;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const en = () => window.AmberLang && window.AmberLang.lang === "en";
@@ -166,7 +166,7 @@
     const tdy = HR.iso(HR.today()), days = HR.weekDays(ws);
     const keys = days.flatMap(d => HR.SLOTS.map(sl => HR.key(s.br, d, sl.id))), filled = keys.reduce((a, k) => a + Math.min(HR.needK(k), (H().roster[k] || []).length), 0), total = keys.reduce((a, k) => a + HR.needK(k), 0);
     const opn = (sid) => days.reduce((a, d) => { const n = HR.need(s.br, d, sid); return a + n - Math.min(n, (H().roster[HR.key(s.br, d, sid)] || []).length); }, 0), openP = opn("P"), openM = opn("M");
-    return `<section class="lg-card"><div class="lg-top"><span class="lg-live"><i></i>LIVE</span><b>${tn(`${BR[s.br].name} · ${dS(days[0])} – ${dS(days[6])}`, `${BR[s.br].name} · ${dS(days[0])} – ${dS(days[6])}`)}</b></div>
+    return `<section class="lg-card"><div class="lg-top">${SY.on ? `<span class="lg-live${SY.status === "live" ? "" : " wait"}"><i></i>${SY.status === "live" ? "LIVE" : tn("SAMBUNG...", "CONNECTING...")}</span>` : `<span class="lg-live off"><i></i>${tn("TELEFON INI", "THIS PHONE")}</span>`}<b>${tn(`${BR[s.br].name} · ${dS(days[0])} – ${dS(days[6])}`, `${BR[s.br].name} · ${dS(days[0])} – ${dS(days[6])}`)}</b></div>
       <div class="lg-bar"><span style="width:${Math.round(filled / total * 100)}%"></span></div>
       <div class="lg-st"><span><b class="num">${filled}</b>/${total} ${tn("tempat diisi", "places filled")}</span><span>${tn(`Kosong: Petang ${openP} · Malam ${openM}`, `Open: Evening ${openP} · Night ${openM}`)}</span></div>
       <div class="lg"><span></span>${days.map(d => `<span class="lgh${HR.iso(d) === tdy ? " td" : ""}">${tn(HR.DAYS_S[d.getUTCDay()], HR.DAYS_EN[d.getUTCDay()])}<b>${d.getUTCDate()}</b></span>`).join("")}
@@ -175,7 +175,7 @@
       <div class="lg-leg"><span><i class="k1"></i>${tn("Anda", "You")}</span><span><i class="k2"></i>Senior</span><span><i class="k3"></i>${tn("Kosong", "Open")}</span><span class="mine">${tn(`Syif anda: ${HR.shiftsOf(s.id, ws)}/${HR.MAXW}`, `Your shifts: ${HR.shiftsOf(s.id, ws)}/${HR.MAXW}`)}</span></div></section>`;
   };
   const pickCta = (s) => { if (!HR.isBarista(s)) return ""; const nws = HR.pickWeek(), open = HR.weekDays(nws).reduce((a, d) => a + HR.SLOTS.reduce((b, sl) => b + Math.max(0, HR.need(s.br, d, sl.id) - (H().roster[HR.key(s.br, d, sl.id)] || []).length), 0), 0), on = HR.pickWindow();
-    return `<button class="card pick-cta${on ? " on" : ""}" data-pick>${ic("cal")}<span><b>${tn("Pilih syif minggu depan", "Pick next week's shifts")}</b><small>${on ? tn(`DIBUKA · ${open} tempat kosong · anda ${HR.shiftsOf(s.id, nws)}/${HR.MAXW}`, `OPEN · ${open} places left · you ${HR.shiftsOf(s.id, nws)}/${HR.MAXW}`) : tn("Dibuka setiap Sabtu & Ahad · siapa cepat dia dapat", "Opens every Sat & Sun · first come, first served")}</small></span>${on ? `<span class="lg-live"><i></i>LIVE</span>` : ""}${ic("right")}</button>`; };
+    return `<button class="card pick-cta${on ? " on" : ""}" data-pick>${ic("cal")}<span><b>${tn("Pilih syif minggu depan", "Pick next week's shifts")}</b><small>${on ? tn(`DIBUKA · ${open} tempat kosong · anda ${HR.shiftsOf(s.id, nws)}/${HR.MAXW}`, `OPEN · ${open} places left · you ${HR.shiftsOf(s.id, nws)}/${HR.MAXW}`) : tn("Dibuka setiap Sabtu & Ahad · siapa cepat dia dapat", "Opens every Sat & Sun · first come, first served")}</small></span>${on && SY.on ? `<span class="lg-live"><i></i>LIVE</span>` : ""}${ic("right")}</button>`; };
   const vPickShift = () => {
     const s = who(), wo = V.pw ?? 1, ws = HR.addDays(HR.weekStart(HR.today()), 7 * wo), tdy = HR.iso(HR.today()), nw = HR.shiftsOf(s.id, ws), bar = HR.isBarista(s), shut = wo === 1 && !HR.pickWindow();
     const d0 = HR.weekDays(ws)[0], d6 = HR.weekDays(ws)[5], nTxt = (sid) => { const a = HR.need(s.br, d0, sid), b = HR.need(s.br, d6, sid); return a === b ? `${a}` : `${a} (Sab/Ahd ${b})`; }, nTxtE = (sid) => { const a = HR.need(s.br, d0, sid), b = HR.need(s.br, d6, sid); return a === b ? `${a}` : `${a} (Sat/Sun ${b})`; };
@@ -191,7 +191,7 @@
         const btn = !bar ? "" : mine ? (wo === 1 && !past && !shut ? `<button class="btn sec sm" data-drop="${k}">${ic("x")}${tn("Lepas", "Drop")}</button>` : `<span class="chip ok">${ic("check")}${tn("Syif anda", "Your shift")}</span>`) : c.ok ? `<button class="btn take sm" data-take="${k}">${ic("plus")}${tn("Ambil", "Take")}</button>` : `<span class="chip ${c.why === "penuh" ? "mute" : "warn"}">${ic("lock")}${tn(WHY[c.why][0], WHY[c.why][1])}</span>`;
         return `<div class="pks${mine ? " isme" : ""}${flash.has(k) ? " new" : ""}"><div class="pkt"><b>${tn(sl.name, sl.en)}</b><small>${tn(`${HR.hhmm(sl.from)}–${HR.hhmm(HR.slotEnd(sl.id, d))}`, `${HR.hhmm(sl.from, 1)}–${HR.hhmm(HR.slotEnd(sl.id, d), 1)}`)}</small></div>
           <div class="pkp">${Array.from({ length: HR.needK(k) }, (_, i) => { const x = SN(ids[i]); return x ? `<span class="pkn${x.id === s.id ? " my" : ""}">${av(x)}<span translate="no">${esc(x.id === s.id ? L("Anda", "You") : x.name)}</span>${posL(x)}</span>` : `<span class="pkn o"><span class="sav">+</span>${tn("Kosong", "Open")}</span>`; }).join("")}</div>${btn}</div>`; }).join("")}</section>`; }).join("")}</div>
-      <p class="sub" style="text-align:center;margin:14px 0 4px">${ic("info")} ${tn("Jadual dikemas kini secara live bila kawan ambil syif.", "The roster updates live as colleagues take shifts.")}</p>`;
+      <p class="sub" style="text-align:center;margin:14px 0 4px">${ic("info")} ${SY.on ? tn("Jadual dikemas kini secara live bila kawan ambil syif.", "The roster updates live as colleagues take shifts.") : tn("Belum dikongsi: pilihan disimpan dalam telefon ini sahaja.", "Not shared yet: picks are kept on this phone only.")}</p>`;
   };
 
   // ---------- SOP (visual drink guide, from sop.js) ----------
@@ -363,10 +363,13 @@
     if (t.matches("[data-take]")) { HR.reload(); const k = t.dataset.take, [, ds, sid] = k.split("|"), d = HR.fromIso(ds), c = HR.canTake(s, d, sid);
       if (k.split("|")[1] >= HR.iso(HR.pickWeek()) && !HR.pickWindow()) { c.ok = false; c.why = "tutup"; }
       if (!c.ok) { V.still = 1; render(); V.still = 0; return toast(L(`Tak boleh: ${WHY[c.why][0]}`, `Can't: ${WHY[c.why][1]}`), "alert"); }
-      (H().roster[k] ||= []).push(s.id); HR.save(); logAdmin(`${s.name} ambil syif ${ds} ${sid === "P" ? "Petang" : "Malam"}`, `${s.name} took the ${sid === "P" ? "evening" : "night"} shift on ${ds}`);
-      const y = window.scrollY; V.still = 1; render(); V.still = 0; window.scrollTo(0, y); toast(L("Syif diambil!", "Shift taken!")); return; }
-    if (t.matches("[data-drop]")) { HR.reload(); const k = t.dataset.drop, r = H().roster[k] || [], i = r.indexOf(s.id); if (i >= 0) r.splice(i, 1); HR.save(); logAdmin(`${s.name} lepas syif ${k.split("|")[1]}`, `${s.name} dropped the shift on ${k.split("|")[1]}`);
-      const y = window.scrollY; V.still = 1; render(); V.still = 0; window.scrollTo(0, y); toast(L("Syif dilepaskan", "Shift dropped")); return; }
+      t.disabled = true; t.classList.add("busy");
+      SY.change(k, (ids) => { if (ids.includes(s.id)) return ids; const c2 = HR.canTake(s, d, sid); if (!c2.ok) return { err: c2.why }; ids.push(s.id); return ids; }).then(res => {
+        const y = window.scrollY; V.still = 1; render(); V.still = 0; window.scrollTo(0, y);
+        if (res.err) return toast(WHY[res.err] ? L(`Tak dapat: ${WHY[res.err][0]}`, `Missed it: ${WHY[res.err][1]}`) : L("Talian lemah, cuba lagi", "Weak connection, try again"), "alert");
+        logAdmin(`${s.name} ambil syif ${ds} ${sid === "P" ? "Petang" : "Malam"}`, `${s.name} took the ${sid === "P" ? "evening" : "night"} shift on ${ds}`); toast(L("Syif diambil!", "Shift taken!")); }); return; }
+    if (t.matches("[data-drop]")) { const k = t.dataset.drop; t.disabled = true;
+      SY.change(k, (ids) => ids.filter(x => x !== s.id)).then(res => { const y = window.scrollY; V.still = 1; render(); V.still = 0; window.scrollTo(0, y); if (res.err) return toast(L("Talian lemah, cuba lagi", "Weak connection, try again"), "alert"); logAdmin(`${s.name} lepas syif ${k.split("|")[1]}`, `${s.name} dropped the shift on ${k.split("|")[1]}`); toast(L("Syif dilepaskan", "Shift dropped")); }); return; }
     if (t.matches("[data-sc]")) { V.sc = t.dataset.sc; V.still = 1; render(); V.still = 0; return; }
     if (t.matches("[data-sop]")) { V.sop = t.dataset.sop; V.prep = null; V.sv = 0; V.tick = {}; render(); window.scrollTo(0, 0); return; }
     if (t.matches("[data-prep]")) { V.prep = +t.dataset.prep; V.sop = null; V.tick = {}; render(); window.scrollTo(0, 0); return; }
@@ -400,7 +403,9 @@
   $("#scrim").addEventListener("click", close);
   document.addEventListener("amber-lang", render);
   document.addEventListener("keydown", (e) => { if (!V.pinFor || who()) return; const k = /^[0-9]$/.test(e.key) ? e.key : e.key === "Backspace" ? "del" : null; if (k) { const b = $(`[data-key="${k}"]`); if (b && !b.disabled) b.click(); } });
-  // live: another tab or phone (once the worker syncs) changed the roster
+  // live from the shared database: re-render when another phone takes a slot
+  document.addEventListener("amber-sync", () => { if (who() && (V.tab === "syif" || V.tab === "home") && !document.querySelector(".busy")) { const y = window.scrollY; V.still = 1; render(); V.still = 0; window.scrollTo(0, y); } });
+  // live: another tab changed the roster
   window.addEventListener("storage", (e) => { if (e.key !== HR.KEY) return; HR.reload(); if (V.tab === "syif" || V.tab === "home") { const y = window.scrollY; V.still = 1; render(); V.still = 0; window.scrollTo(0, y); } });
   render();
 })();
