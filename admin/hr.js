@@ -41,7 +41,7 @@ window.AMBER_HR = (() => {
     const TP = [["Izzuddin", "mgr"], ["Arrez", "sr"], ["Nadh", "sr"], ["Dhiah", "sr"], ["Fi", "sr"], ["Kechik", "jr"], ["Aiman", "jr"], ["Nas", "jr"], ["Odah", "jr"], ["Aida", "jr"], ["Dayana", "jr"], ["Shafiqah", "jr"], ["Im", "jr"], ["Syahir", "jr"], ["Fais", "mgr"], ["Qilly", "mkt"], ["Izzati", "mkt"], ["Izzah", "rider"]];
     TP.forEach(([n, p]) => people.push([n, "tp", p === "mgr" ? "sv" : "st", p, 1]));
     // Shah Alam: REAL list from the owner (18 Dec), nicknames only; senior/junior not given yet -> "br" (barista, level unknown)
-    ["Airil", "Fahmi", "Kpop", "Anis", "Mima", "Fauzan", "Irfan", "Aliyah", "Hasif", "Aisya", "Kuda"].forEach(n => people.push([n, "sa", "st", "br", 1]));
+    ["Airil", "Fahmi", "Kpop", "Anis", "Mima", "Fauzan", "Irfan", "Aliyah", "Hasif", "Aisya", "Kuda", "Amru"].forEach(n => people.push([n, "sa", "st", "br", 1]));
     const staff = people.map(([name, br, role, pos, real], i) => ({ id: real ? br + "-" + name.toLowerCase() : "s" + (i + 1), name, br, role, pos, real: !!real, phone: real ? "" : "01" + (2 + i % 8) + "-" + String(1000000 + Math.floor(r() * 8999999)).replace(/(\d{3})(\d{4})/, "$1 $2"), rate: 9 }));
     const tt = {}; // class timetable: [day 1..5, from, to, label]
     const CODES = ["CSC", "MAT", "ACC", "BEL", "CTU", "ECO", "MGT", "FIN", "LCC"];
@@ -158,6 +158,8 @@ window.AMBER_HR = (() => {
   let H;
   try { H = JSON.parse(localStorage.getItem(KEY) || "null"); } catch { H = null; }
   if (!H || H.v !== 5) { H = sample(); }
+  // real staff added after the store was made: add them without wiping the store
+  [["Amru", "sa", "br"]].forEach(([n, br, pos]) => { const id = br + "-" + n.toLowerCase(); if (!H.staff.some(x => x.id === id)) { H.staff.push({ id, name: n, br, role: "st", pos, real: true, phone: "", rate: 9 }); H.tt[id] = []; H.exam[id] = []; } });
   // 4-digit PIN per staff (owner 18 Dec): pins.js holds only SHA-256 hashes (the site is public); the owner has the list
   const PINS = window.AMBER_PINS || {};
   const hasPin = (id) => !!PINS[id];
