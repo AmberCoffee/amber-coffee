@@ -4,7 +4,9 @@
 window.AMBER_HR = (() => {
   const D = window.AMBER_DATA;
   const KEY = "amber-hr-v1";
-  const NEED = 2; // staff per shift
+  const NEED = 2; // staff per shift (owner 18 Dec: 2 per shift, 2 shifts a day = 4 people a day)
+  const MAXW = 4; // owner's sheet: maximum 4 shifts per week, no full day (both shifts on one day)
+  const POS = { mgr: ["Manager", "Manager"], sr: ["Senior Barista", "Senior Barista"], jr: ["Junior Barista", "Junior Barista"], mkt: ["Marketing", "Marketing"], rider: ["Rider", "Rider"] };
   const BUFFER = 0.5; // hours between class and shift (walk to the kiosk)
   const SLOTS = [{ id: "P", name: "Petang", en: "Evening", from: 17 }, { id: "M", name: "Malam", en: "Night", from: 20 }];
   const slotEnd = (sid, d) => { const we = d.getUTCDay() === 0 || d.getUTCDay() === 6; return sid === "P" ? 20 : we ? 24 : 23; };
@@ -24,18 +26,20 @@ window.AMBER_HR = (() => {
   // ---------- sample ----------
   const sample = () => {
     const r = D.rng(D.hash("hr-sample"));
-    // SAMPLE: 12-15 student staff per branch (owner, 18 Dec), 1-2 supervisors each
+    // Shah Alam + Puncak Alam: SAMPLE (12-15 student staff per branch). "*" = supervisor, "^" = senior barista.
+    // Tapah: REAL list from the owner (18 Dec), nicknames only (the site is public, so full names stay in the owner's sheet).
     const P = {
-      sa: ["Amaan*", "Aiman", "Nadia", "Hana", "Irfan", "Sofea", "Luqman", "Balqis", "Hakim", "Amirah", "Danish", "Farah*", "Zikri"],
-      tp: ["Syazwan*", "Hafiz", "Aqilah", "Haziq", "Nurul", "Syafiq", "Alya", "Iman", "Faris", "Qistina", "Adam", "Batrisya", "Harith", "Mira"],
-      pa: ["Amirul*", "Izzah", "Farhan", "Danial", "Aisyah", "Imran", "Syahirah", "Khairul", "Dania", "Rayyan", "Hanis*", "Arif"]
+      sa: ["Amaan*", "Aiman^", "Nadia^", "Hana", "Irfan", "Sofea^", "Luqman", "Balqis", "Hakim", "Amirah", "Danish", "Farah*", "Zikri"],
+      pa: ["Amirul*", "Izzah^", "Farhan", "Danial^", "Aisyah", "Imran", "Syahirah^", "Khairul", "Dania", "Rayyan", "Hanis*", "Arif"]
     };
-    const people = Object.entries(P).flatMap(([br, ns]) => ns.map(n => [n.replace("*", ""), br, n.endsWith("*") ? "sv" : ""]));
-    const staff = people.map(([name, br, role], i) => ({ id: "s" + (i + 1), name, br, role: role || "st", phone: "01" + (2 + i % 8) + "-" + String(1000000 + Math.floor(r() * 8999999)).replace(/(\d{3})(\d{4})/, "$1 $2"), rate: 9 }));
+    const people = Object.entries(P).flatMap(([br, ns]) => ns.map(n => [n.replace(/[*^]/, ""), br, n.endsWith("*") ? "sv" : "st", n.endsWith("*") || n.endsWith("^") ? "sr" : "jr", 0]));
+    const TP = [["Izzuddin", "mgr"], ["Arrez", "sr"], ["Nadh", "sr"], ["Dhiah", "sr"], ["Fi", "sr"], ["Kechik", "jr"], ["Aiman", "jr"], ["Nas", "jr"], ["Odah", "jr"], ["Aida", "jr"], ["Dayana", "jr"], ["Shafiqah", "jr"], ["Im", "jr"], ["Syahir", "jr"], ["Fais", "mgr"], ["Qilly", "mkt"], ["Izzati", "mkt"], ["Izzah", "rider"]];
+    TP.forEach(([n, p]) => people.push([n, "tp", p === "mgr" ? "sv" : "st", p, 1]));
+    const staff = people.map(([name, br, role, pos, real], i) => ({ id: br === "tp" ? "tp-" + name.toLowerCase() : "s" + (i + 1), name, br, role, pos, real: !!real, phone: real ? "" : "01" + (2 + i % 8) + "-" + String(1000000 + Math.floor(r() * 8999999)).replace(/(\d{3})(\d{4})/, "$1 $2"), rate: 9 }));
     const tt = {}; // class timetable: [day 1..5, from, to, label]
     const CODES = ["CSC", "MAT", "ACC", "BEL", "CTU", "ECO", "MGT", "FIN", "LCC"];
     staff.forEach(s => {
-      const blocks = [];
+      const blocks = []; if (s.real) { tt[s.id] = blocks; return; } // real staff fill in their own timetable
       [1, 2, 3, 4, 5].forEach(day => {
         const n = r() < 0.25 ? 0 : 1 + Math.floor(r() * 2);
         let h = 8 + Math.floor(r() * 3);
@@ -44,24 +48,24 @@ window.AMBER_HR = (() => {
       tt[s.id] = blocks;
     });
     // evening classes that clash with the 5pm shift, so the rule can be seen
-    const id = (n) => staff.find(x => x.name === n).id;
-    tt[id("Aiman")].push([2, 16, 18, "CTU552"]); tt[id("Hafiz")].push([4, 17, 19, "ECO415"]); tt[id("Izzah")].push([1, 16, 18, "MAT183"]); tt[id("Nadia")].push([3, 16, 17.5, "BEL311"]);
+    const id = (n) => staff.find(x => x.name === n && !x.real).id;
+    tt[id("Aiman")].push([2, 16, 18, "CTU552"]); tt[id("Hana")].push([4, 17, 19, "ECO415"]); tt[id("Izzah")].push([1, 16, 18, "MAT183"]); tt[id("Nadia")].push([3, 16, 17.5, "BEL311"]);
     const ws = weekStart(today());
     // exam weeks: most students sit finals in the same 2 weeks, so those weeks go short
-    const exam = {}; staff.forEach(x => { const q = r(); exam[x.id] = q < 0.45 ? [iso(addDays(ws, 28)), iso(addDays(ws, 35))] : q < 0.7 ? [iso(addDays(ws, 35))] : q < 0.8 ? [iso(addDays(ws, 28))] : []; });
+    const exam = {}; staff.forEach(x => { const q = r(); if (x.real) { exam[x.id] = []; return; } exam[x.id] = q < 0.45 ? [iso(addDays(ws, 28)), iso(addDays(ws, 35))] : q < 0.7 ? [iso(addDays(ws, 35))] : q < 0.8 ? [iso(addDays(ws, 28))] : []; });
     const leave = [
-      { id: "l1", sid: id("Hafiz"), kind: "mc", from: iso(addDays(today(), -1)), to: iso(addDays(today(), -1)), note: "Demam", st: "baru", t: Date.now() - 20 * 3600e3, photo: true },
+      { id: "l1", sid: id("Hana"), kind: "mc", from: iso(addDays(today(), -1)), to: iso(addDays(today(), -1)), note: "Demam", st: "baru", t: Date.now() - 20 * 3600e3, photo: true },
       { id: "l2", sid: id("Izzah"), kind: "cuti", from: iso(addDays(today(), 5)), to: iso(addDays(today(), 6)), note: "Balik kampung", st: "lulus", t: Date.now() - 50 * 3600e3 },
       { id: "l3", sid: id("Aiman"), kind: "tuntutan", amt: 12.5, note: "Beli ais 2 beg", st: "baru", t: Date.now() - 4 * 3600e3, photo: true },
-      { id: "l5", sid: id("Mira"), kind: "mc", from: iso(today()), to: iso(today()), note: "Sakit perut", st: "baru", t: Date.now() - 1 * 3600e3, photo: true },
+      { id: "l5", sid: id("Dania"), kind: "mc", from: iso(today()), to: iso(today()), note: "Sakit perut", st: "baru", t: Date.now() - 1 * 3600e3, photo: true },
       { id: "l6", sid: id("Rayyan"), kind: "tuntutan", amt: 8.4, note: "Gas tong kecil", st: "lulus", t: Date.now() - 30 * 3600e3, photo: true },
       { id: "l4", sid: id("Danial"), kind: "cuti", from: iso(addDays(today(), 9)), to: iso(addDays(today(), 9)), note: "Majlis keluarga", st: "baru", t: Date.now() - 2 * 3600e3 }
     ];
-    const H = { staff, tt, exam, leave, roster: {}, swaps: [], att: {}, v: 2 };
-    // roster for last week, this week and next week
+    const H = { staff, tt, exam, leave, roster: {}, swaps: [], att: {}, v: 3 };
+    // roster for last week and this week (arranged by the rules); next week is half picked so the live picker can be seen
     [-7, 0, 7].forEach(o => autoFill(H, addDays(ws, o), true));
-    // leave one slot short next week so the warning shows
-    const nk = key("tp", addDays(ws, 9), "M"); if (H.roster[nk]) H.roster[nk] = H.roster[nk].slice(0, 1);
+    weekDays(addDays(ws, 7)).forEach((d, i) => SLOTS.forEach((sl, j) => { const k = key("tp", d, sl.id); if (H.roster[k] && (i * 2 + j) % 7 > 2) H.roster[k] = H.roster[k].slice(0, (i + j) % 3 === 0 ? 0 : 1); }));
+    weekDays(addDays(ws, 7)).forEach((d, i) => SLOTS.forEach((sl, j) => { const k = key("sa", d, sl.id); if (i === 2 && j === 1 && H.roster[k]) H.roster[k] = H.roster[k].slice(0, 1); }));
     // a swap request waiting for the supervisor
     const fri = addDays(ws, 4), sk = key("sa", fri, "M");
     if (H.roster[sk]?.length) { const fromS = H.roster[sk][0]; const to = staff.find(s => s.br === "sa" && !H.roster[sk].includes(s.id) && avail(H, s, fri, "M").ok); if (to) H.swaps.push({ id: "w1", k: sk, from: fromS, to: to.id, st: "setuju", t: Date.now() - 3 * 3600e3, note: "Ada kuiz petang Jumaat" }); }
@@ -92,17 +96,41 @@ window.AMBER_HR = (() => {
     if (inExam(H, s, d)) return { ok: false, why: "exam" };
     return { ok: true };
   };
+  const isBarista = (s) => s && (s.pos === "sr" || s.pos === "jr");
+  const shiftsOf = (H, id, ws) => { const br = staffBr(H, id); return weekDays(ws).reduce((a, d) => a + SLOTS.filter(sl => (H.roster[key(br, d, sl.id)] || []).includes(id)).length, 0); };
+  // full rule check for putting s on a shift: barista only, class/exam/leave, no full day, max per week, one senior per shift
+  const canTake = (H, s, d, sid) => {
+    if (!isBarista(s)) return { ok: false, why: "bukan" };
+    const a = avail(H, s, d, sid); if (!a.ok) return a;
+    const cur = H.roster[key(s.br, d, sid)] || [];
+    if (cur.includes(s.id)) return { ok: true, on: true };
+    if (cur.length >= NEED) return { ok: false, why: "penuh" };
+    if ((H.roster[key(s.br, d, sid === "P" ? "M" : "P")] || []).includes(s.id)) return { ok: false, why: "fullday" };
+    if (shiftsOf(H, s.id, weekStart(d)) >= MAXW) return { ok: false, why: "maks" };
+    if (s.pos !== "sr" && cur.length === NEED - 1 && !cur.some(id => H.staff.find(x => x.id === id)?.pos === "sr")) return { ok: false, why: "senior" };
+    return { ok: true };
+  };
   const hoursOf = (H, sid, ws) => weekDays(ws).reduce((a, d) => a + SLOTS.reduce((b, sl) => b + (Object.keys(H.roster).some(k => k === key(staffBr(H, sid), d, sl.id) && H.roster[k].includes(sid)) ? slotEnd(sl.id, d) - sl.from : 0), 0), 0);
   const staffBr = (H, id) => H.staff.find(s => s.id === id)?.br;
+  // arrange a week: hardest slots first, a senior first in every shift, then whoever has the fewest shifts
   function autoFill(H, ws, fresh) {
     let added = 0;
-    D.BRANCHES.forEach(b => weekDays(ws).forEach(d => SLOTS.forEach(sl => {
-      const k = key(b.id, d, sl.id), cur = H.roster[k] ||= [];
-      if (fresh) cur.length = 0;
-      const pool = H.staff.filter(s => s.br === b.id && !cur.includes(s.id) && avail(H, s, d, sl.id).ok && !(H.roster[key(b.id, d, sl.id === "P" ? "M" : "P")] || []).includes(s.id))
-        .sort((a, c) => hoursOf(H, a.id, ws) - hoursOf(H, c.id, ws) || D.hash(k + a.id) % 7 - D.hash(k + c.id) % 7);
-      while (cur.length < NEED && pool.length) { cur.push(pool.shift().id); added++; }
-    })));
+    D.BRANCHES.forEach(b => {
+      const team = H.staff.filter(s => s.br === b.id && isBarista(s));
+      const slots = weekDays(ws).flatMap(d => SLOTS.map(sl => ({ d, sid: sl.id, k: key(b.id, d, sl.id) })));
+      if (fresh) slots.forEach(x => { H.roster[x.k] = []; });
+      slots.forEach(x => { H.roster[x.k] ||= []; });
+      const free = (x) => team.filter(s => canTake(H, s, x.d, x.sid).ok && !H.roster[x.k].includes(s.id)).length;
+      for (let round = 0; round < NEED; round++) {
+        slots.filter(x => H.roster[x.k].length <= round).sort((a, c) => free(a) - free(c)).forEach(x => {
+          const cur = H.roster[x.k]; if (cur.length >= NEED) return;
+          const needSr = !cur.some(id => H.staff.find(z => z.id === id)?.pos === "sr");
+          const pool = team.filter(s => !cur.includes(s.id) && canTake(H, s, x.d, x.sid).ok)
+            .sort((a, c) => (needSr ? (c.pos === "sr") - (a.pos === "sr") : (a.pos === "sr") - (c.pos === "sr")) || shiftsOf(H, a.id, ws) - shiftsOf(H, c.id, ws) || D.hash(x.k + a.id) % 7 - D.hash(x.k + c.id) % 7);
+          if (pool.length) { cur.push(pool[0].id); added++; }
+        });
+      }
+    });
     return added;
   }
   const lateMin = (H, k, id) => { const a = H.att[k]?.[id]; if (!a) return null; const from = SLOTS.find(x => x.id === k.split("|")[2]).from; return Math.round((a.in - from) * 60); };
@@ -120,10 +148,12 @@ window.AMBER_HR = (() => {
   // ---------- store ----------
   let H;
   try { H = JSON.parse(localStorage.getItem(KEY) || "null"); } catch { H = null; }
-  if (!H || H.v !== 2) { H = sample(); }
+  if (!H || H.v !== 3) { H = sample(); }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(H)); } catch {} };
   save();
   const reset = () => { H = sample(); save(); return H; };
+  // another tab / the picker changed the store: read it again (live view)
+  const reload = () => { try { const n = JSON.parse(localStorage.getItem(KEY) || "null"); if (n && n.v === 3) H = n; } catch {} return H; };
 
-  return { get H() { return H; }, save, reset, NEED, SLOTS, slotEnd, DAYS, DAYS_EN, DAYS_S, today, addDays, iso, fromIso, weekStart, weekDays, hhmm, key, avail, clash, inExam, onLeave, autoFill: (ws) => autoFill(H, ws), hoursOf: (id, ws) => hoursOf(H, id, ws), lateMin: (k, id) => lateMin(H, k, id), att: (k, id) => ATT_STATE(H, k, id), dayCode };
+  return { get H() { return H; }, save, reset, reload, KEY, NEED, MAXW, POS, isBarista, canTake: (s, d, sid) => canTake(H, s, d, sid), shiftsOf: (id, ws) => shiftsOf(H, id, ws), SLOTS, slotEnd, DAYS, DAYS_EN, DAYS_S, today, addDays, iso, fromIso, weekStart, weekDays, hhmm, key, avail, clash, inExam, onLeave, autoFill: (ws) => autoFill(H, ws), hoursOf: (id, ws) => hoursOf(H, id, ws), lateMin: (k, id) => lateMin(H, k, id), att: (k, id) => ATT_STATE(H, k, id), dayCode };
 })();

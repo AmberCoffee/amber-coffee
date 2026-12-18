@@ -674,3 +674,17 @@ i.cls{background:#9AA8B2}i.shf{background:var(--org);box-shadow:0 0 0 2px #fff}
 .wgh{display:flex;align-items:center;gap:8px;margin-bottom:8px}.wgh b{font:800 13.5px var(--hf)}.wgh .num{font:800 12.5px var(--hf);color:var(--ink2)}
 .wgh small{margin-left:auto;font-size:12px;color:var(--warn);font-weight:700}.wgh small.okt{color:var(--ok);display:inline-flex;align-items:center;gap:4px}.wgh small svg{width:14px}
 .wg:has(.okt) .wgh{margin-bottom:0}
+
+/* senior / junior badge + weekly roster status rows (owner sheet, 18 Dec) */
+.lv{font-style:normal;display:grid;place-items:center;width:16px;height:16px;border-radius:5px;font:900 9.5px var(--hf);flex:none}
+.lv.lvs{background:#3A261C;color:#F2A516}.lv.lvj{background:var(--paper2);color:var(--mute)}
+.pc .lv{width:15px;height:15px;font-size:9px}
+.rl.rst{padding:10px 12px;background:var(--paper)}.rl.rst b{font-size:12px;color:var(--ink2)}
+.rsc{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--paper);font:700 12px var(--hf);color:var(--ink2)}
+.rsc.ok{color:var(--ok)}.rsc.ok svg{width:16px;height:16px}.rsc.bad b{display:grid;place-items:center;min-width:24px;height:24px;border-radius:8px;background:var(--crit-bg);color:var(--crit);font-size:13px}
+.rsc.sj b{color:var(--ink)}.rsc.sj.warn span:first-child b{color:var(--crit)}
+.rleg .lv{display:inline-grid;margin-right:6px;vertical-align:-3px}
+.hgrp{display:flex;align-items:center;gap:8px;margin-top:6px;font:800 11px var(--hf);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}.hgrp span{padding:1px 7px;border-radius:99px;background:var(--paper2);letter-spacing:0}
+.hrs .hr{grid-template-columns:34px minmax(90px,130px) 1fr 76px 96px}.hrs .hr small{display:block;font-size:11px;color:var(--mute)}.hrs .hr .chip{justify-self:end}
+@media (max-width:900px){.hrs .hr{grid-template-columns:34px 1fr 64px 92px}}
+.pk b .lv{display:inline-grid;margin-left:5px;vertical-align:-2px}

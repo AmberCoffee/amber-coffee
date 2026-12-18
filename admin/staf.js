@@ -78,7 +78,7 @@
       <div class="qk"><div class="card"><b class="num">${hrs}</b><span>jam minggu ini</span></div><div class="card"><b class="num">${myShifts(ws, 7).length}</b><span>syif minggu ini</span></div><div class="card ${examSoon ? "" : "warnc"}"><b class="num">${examSoon}</b><span>minggu exam ditanda</span></div></div>
       ${toMe.length ? `<section class="card pc-sec"><h3>${ic("swap")}Kawan minta tolong ganti</h3>${toMe.map(w => { const f = H().staff.find(x => x.id === w.from), [, ds, sid] = w.k.split("|"), d = HR.fromIso(ds); return `<div class="rq"><b translate="no">${esc(f.name)}</b><small>${tn(dayL(d), dayL(d))} · ${tn(slotL(sid, d), slotL(sid, d))}</small>${w.note ? `<p class="rqn" translate="no">“${esc(w.note)}”</p>` : ""}<div class="rqa"><button class="btn sec sm" data-sw="${w.id}" data-ok="0">${ic("x")}Tak boleh</button><button class="btn pri sm" data-sw="${w.id}" data-ok="1">${ic("check")}Boleh, saya ganti</button></div></div>`; }).join("")}</section>` : ""}
       ${!examSoon ? `<button class="card nudge" data-tab="kelas">${ic("alert")}<div><b>Tanda minggu exam anda</b><small>Supaya jadual syif elak minggu exam.</small></div>${ic("right")}</button>` : ""}
-      ${(() => { const td = HR.today(), rows = HR.SLOTS.map(sl => ({ sl, ids: H().roster[HR.key(s.br, td, sl.id)] || [] })); return `<section class="card pc-sec today"><h3>${ic("users")}Hari ini di ${BR[s.br].name}</h3>${rows.map(r => `<div class="tdy"><span class="tdl"><b>${tn(r.sl.name, r.sl.en)}</b><small>${tn(slotL(r.sl.id, td).split(" · ")[1], slotL(r.sl.id, td).split(" · ")[1])}</small></span><span class="tdp">${r.ids.length ? r.ids.map(id => { const x = H().staff.find(y => y.id === id); return x ? `<span class="tdn${id === s.id ? " me" : ""}">${av(x)}<span translate="no">${esc(id === s.id ? L("Anda", "You") : x.name)}</span></span>` : ""; }).join("") : `<small class="sub">Tiada</small>`}</span></div>`).join("")}</section>`; })()}
+      ${(() => { const td = HR.today(), rows = HR.SLOTS.map(sl => ({ sl, ids: H().roster[HR.key(s.br, td, sl.id)] || [] })); return `<section class="card pc-sec today"><h3>${ic("users")}Hari ini di ${BR[s.br].name}</h3>${rows.map(r => `<div class="tdy"><span class="tdl"><b>${tn(r.sl.name, r.sl.en)}</b><small>${tn(slotL(r.sl.id, td).split(" · ")[1], slotL(r.sl.id, td).split(" · ")[1])}</small></span><span class="tdp">${r.ids.length ? r.ids.map(id => { const x = H().staff.find(y => y.id === id); return x ? `<span class="tdn${id === s.id ? " isme" : ""}">${av(x)}<span translate="no">${esc(id === s.id ? L("Anda", "You") : x.name)}</span></span>` : ""; }).join("") : `<small class="sub">Tiada</small>`}</span></div>`).join("")}</section>`; })()}
       <a class="card pc-link" href="index.html#kira?b=${s.br}">${ic("box")}<span><b>Kira stok cawangan</b><small>Penuh = 1, separuh = 0.5, bawah separuh = 0</small></span>${ic("right")}</a>
       <section class="card pc-sec"><h3>${ic("bell")}Pengumuman</h3>${anns.length ? anns.map(a => { const read = a.reads?.[s.name]; return `<article class="an${a.pin ? " pin" : ""}">${a.aud === "sv" ? `<span class="chip sv">${ic("lock")}Supervisor sahaja</span>` : ""}<b translate="no">${esc(a.title)}</b><p translate="no">${esc(a.body)}</p>${read ? `<span class="chip ok">${ic("check")}Dah baca</span>` : `<button class="btn pri sm" data-read="${a.id}">${ic("check")}Dah baca</button>`}</article>`; }).join("") : `<p class="sub">Tiada pengumuman</p>`}</section>`;
   };
@@ -86,7 +86,10 @@
     const s = who(), t = HR.today(), list = myShifts(HR.weekStart(t), 14), mine = H().swaps.filter(w => w.from === s.id).sort((a, b) => b.t - a.t);
     const stc = { minta: ["mute", "Tunggu kawan setuju"], setuju: ["org", "Tunggu supervisor lulus"], lulus: ["ok", "Diluluskan"], tolak: ["crit", "Ditolak"] };
     let lastW = "";
-    return `<h2 class="ph">Syif saya</h2><p class="sub">Nak tukar? Minta di sini. Syif kekal nama anda sehingga supervisor lulus.</p>
+    if (V.pick) return vPickShift();
+    const nws = HR.addDays(HR.weekStart(t), 7), open = HR.weekDays(nws).reduce((a, d) => a + HR.SLOTS.reduce((b, sl) => b + Math.max(0, HR.NEED - (H().roster[HR.key(s.br, d, sl.id)] || []).length), 0), 0);
+    return `<button class="card pick-cta" data-pick>${ic("cal")}<span><b>${tn("Pilih syif minggu depan", "Pick next week's shifts")}</b><small>${tn(`${open} tempat masih kosong · anda ${HR.shiftsOf(s.id, nws)}/${HR.MAXW}`, `${open} places still open · you ${HR.shiftsOf(s.id, nws)}/${HR.MAXW}`)}</small></span><span class="lg-live"><i></i>LIVE</span>${ic("right")}</button>
+      <h2 class="ph">Syif saya</h2><p class="sub">Nak tukar? Minta di sini. Syif kekal nama anda sehingga supervisor lulus.</p>
       <div class="sl">${list.length ? list.map(x => { const past = HR.iso(x.d) < HR.iso(t), w = HR.iso(HR.weekStart(x.d)) === HR.iso(HR.weekStart(t)) ? L("Minggu ini", "This week") : L("Minggu depan", "Next week"); const head = w !== lastW ? `<h4>${tn(w, w)}</h4>` : ""; lastW = w;
         const a = HR.att(x.k, s.id), pend = H().swaps.find(z => z.k === x.k && z.from === s.id && (z.st === "minta" || z.st === "setuju"));
         const mates = (H().roster[x.k] || []).filter(id => id !== s.id).map(id => H().staff.find(z => z.id === id)?.name).filter(Boolean);
@@ -135,6 +138,40 @@
       <div class="two"><div class="fld"><label for="cF">Mula</label><input id="cF" type="time" value="08:00" step="900"></div><div class="fld"><label for="cT">Tamat</label><input id="cT" type="time" value="10:00" step="900"></div></div>
       <div class="fld"><label for="cC">Kod subjek</label><input id="cC" placeholder="contoh CSC110" autocapitalize="characters"></div></div>
       <div class="sf"><button class="btn sec" data-close>Batal</button><button class="btn pri" data-savec>${ic("check")}Simpan</button></div>`);
+
+  // ---------- pick shifts: live week grid on top (owner 18 Dec) ----------
+  const WHY = { bukan: ["Bukan barista", "Not a barista"], penuh: ["Penuh", "Full"], fullday: ["Dah ada syif hari ini", "Already on shift that day"], maks: ["Dah cukup 4 syif", "Already 4 shifts"], senior: ["Untuk senior", "Senior only"], kelas: ["Ada kelas", "Class"], exam: ["Minggu exam", "Exam week"], mc: ["MC", "MC"], cuti: ["Cuti", "Leave"], past: ["Dah lepas", "Past"] };
+  const posL = (s) => s.pos === "sr" ? `<i class="lv lvs">S</i>` : s.pos === "jr" ? `<i class="lv lvj">J</i>` : "";
+  const SN = (id) => H().staff.find(x => x.id === id);
+  let lastSnap = {}, flash = new Set();
+  const snap = (br, ws) => Object.fromEntries(HR.weekDays(ws).flatMap(d => HR.SLOTS.map(sl => { const k = HR.key(br, d, sl.id); return [k, (H().roster[k] || []).join(",")]; })));
+  const liveGrid = (s, ws) => {
+    const tdy = HR.iso(HR.today()), days = HR.weekDays(ws);
+    const keys = days.flatMap(d => HR.SLOTS.map(sl => HR.key(s.br, d, sl.id))), filled = keys.reduce((a, k) => a + Math.min(HR.NEED, (H().roster[k] || []).length), 0), total = keys.length * HR.NEED;
+    const openP = days.reduce((a, d) => a + HR.NEED - Math.min(HR.NEED, (H().roster[HR.key(s.br, d, "P")] || []).length), 0), openM = days.reduce((a, d) => a + HR.NEED - Math.min(HR.NEED, (H().roster[HR.key(s.br, d, "M")] || []).length), 0);
+    return `<section class="lg-card"><div class="lg-top"><span class="lg-live"><i></i>LIVE</span><b>${tn(`${BR[s.br].name} · ${dS(days[0])} – ${dS(days[6])}`, `${BR[s.br].name} · ${dS(days[0])} – ${dS(days[6])}`)}</b></div>
+      <div class="lg-bar"><span style="width:${Math.round(filled / total * 100)}%"></span></div>
+      <div class="lg-st"><span><b class="num">${filled}</b>/${total} ${tn("tempat diisi", "places filled")}</span><span>${tn(`Kosong: Petang ${openP} · Malam ${openM}`, `Open: Evening ${openP} · Night ${openM}`)}</span></div>
+      <div class="lg"><span></span>${days.map(d => `<span class="lgh${HR.iso(d) === tdy ? " td" : ""}">${tn(HR.DAYS_S[d.getUTCDay()], HR.DAYS_EN[d.getUTCDay()])}<b>${d.getUTCDate()}</b></span>`).join("")}
+        ${HR.SLOTS.map(sl => `<span class="lgr">${tn(sl.id === "P" ? "Ptg" : "Mlm", sl.id === "P" ? "Eve" : "Night")}</span>` + days.map(d => { const k = HR.key(s.br, d, sl.id), ids = H().roster[k] || [], past = HR.iso(d) < tdy, mine = ids.includes(s.id);
+          return `<button class="lgc${mine ? " isme" : ""}${past ? " past" : ""}${ids.length >= HR.NEED ? " full" : ""}${flash.has(k) ? " new" : ""}" data-jump="${HR.iso(d)}" aria-label="${esc(dayL(d))}">${Array.from({ length: HR.NEED }, (_, i) => { const x = SN(ids[i]); return x ? `<span class="dt${x.id === s.id ? " my" : ""}${x.pos === "sr" ? " dsr" : ""}" style="--c:${AVC[D.hash(x.name) % AVC.length]}" translate="no">${esc(x.name.slice(0, 2))}</span>` : `<span class="dt o"></span>`; }).join("")}</button>`; }).join("")).join("")}</div>
+      <div class="lg-leg"><span><i class="k1"></i>${tn("Anda", "You")}</span><span><i class="k2"></i>Senior</span><span><i class="k3"></i>${tn("Kosong", "Open")}</span><span class="mine">${tn(`Syif anda: ${HR.shiftsOf(s.id, ws)}/${HR.MAXW}`, `Your shifts: ${HR.shiftsOf(s.id, ws)}/${HR.MAXW}`)}</span></div></section>`;
+  };
+  const vPickShift = () => {
+    const s = who(), wo = V.pw ?? 1, ws = HR.addDays(HR.weekStart(HR.today()), 7 * wo), tdy = HR.iso(HR.today()), nw = HR.shiftsOf(s.id, ws), bar = HR.isBarista(s);
+    const cur = snap(s.br, ws); flash = new Set(Object.keys(cur).filter(k => lastSnap[k] !== undefined && lastSnap[k] !== cur[k])); lastSnap = cur;
+    return `<button class="pb-back" data-pickback>${ic("back")}${tn("Syif saya", "My shifts")}</button>
+      <h2 class="ph">${tn("Pilih syif", "Pick shifts")}</h2><p class="sub">${tn(`2 orang setiap syif (1 senior). Maksimum ${HR.MAXW} syif seminggu, tak boleh dua syif sehari.`, `2 people per shift (1 senior). Up to ${HR.MAXW} shifts a week, never both shifts in one day.`)}</p>
+      <div class="seg pw"><button aria-pressed="${wo === 0}" data-pw="0">${tn("Minggu ini", "This week")}</button><button aria-pressed="${wo === 1}" data-pw="1">${tn("Minggu depan", "Next week")}</button></div>
+      <div class="lg-stick">${liveGrid(s, ws)}</div>
+      ${!bar ? `<div class="note">${ic("info")}<span>${tn(`Jawatan anda ${HR.POS[s.pos]?.[0] || ""}: jadual ini untuk rujukan sahaja.`, `Your role is ${HR.POS[s.pos]?.[1] || ""}: this roster is for reference only.`)}</span></div>` : nw >= HR.MAXW ? `<div class="note okn">${ic("check")}<span>${tn(`Lengkap! Anda dah pilih ${HR.MAXW} syif minggu ini.`, `All set! You picked ${HR.MAXW} shifts this week.`)}</span></div>` : ""}
+      <div class="pk-days">${HR.weekDays(ws).map(d => { const past = HR.iso(d) < tdy; return `<section class="card pkd${past ? " past" : ""}" id="d-${HR.iso(d)}"><h3>${tn(dayL(d), dayL(d))}${HR.iso(d) === tdy ? `<span class="chip org">${tn("Hari ini", "Today")}</span>` : ""}</h3>${HR.SLOTS.map(sl => {
+        const k = HR.key(s.br, d, sl.id), ids = H().roster[k] || [], c = past ? { ok: false, why: "past" } : HR.canTake(s, d, sl.id), mine = ids.includes(s.id);
+        const btn = !bar ? "" : mine ? (wo === 1 && !past ? `<button class="btn sec sm" data-drop="${k}">${ic("x")}${tn("Lepas", "Drop")}</button>` : `<span class="chip ok">${ic("check")}${tn("Syif anda", "Your shift")}</span>`) : c.ok ? `<button class="btn take sm" data-take="${k}">${ic("plus")}${tn("Ambil", "Take")}</button>` : `<span class="chip ${c.why === "penuh" ? "mute" : "warn"}">${ic("lock")}${tn(WHY[c.why][0], WHY[c.why][1])}</span>`;
+        return `<div class="pks${mine ? " isme" : ""}${flash.has(k) ? " new" : ""}"><div class="pkt"><b>${tn(sl.name, sl.en)}</b><small>${tn(`${HR.hhmm(sl.from)}–${HR.hhmm(HR.slotEnd(sl.id, d))}`, `${HR.hhmm(sl.from, 1)}–${HR.hhmm(HR.slotEnd(sl.id, d), 1)}`)}</small></div>
+          <div class="pkp">${Array.from({ length: HR.NEED }, (_, i) => { const x = SN(ids[i]); return x ? `<span class="pkn${x.id === s.id ? " my" : ""}">${av(x)}<span translate="no">${esc(x.id === s.id ? L("Anda", "You") : x.name)}</span>${posL(x)}</span>` : `<span class="pkn o"><span class="sav">+</span>${tn("Kosong", "Open")}</span>`; }).join("")}</div>${btn}</div>`; }).join("")}</section>`; }).join("")}</div>
+      <p class="sub" style="text-align:center;margin:14px 0 4px">${ic("info")} ${tn("Jadual dikemas kini secara live bila kawan ambil syif.", "The roster updates live as colleagues take shifts.")}</p>`;
+  };
 
   // ---------- SOP (visual drink guide, from sop.js) ----------
   const SOP = window.AMBER_SOP;
@@ -271,8 +308,18 @@
     if (t.matches("[data-pb]")) { V.pb = t.dataset.pb; V.pq = ""; if (V.pb) localStorage.setItem(BRKEY, V.pb); else localStorage.removeItem(BRKEY); render(); window.scrollTo(0, 0); return; }
     if (t.matches("[data-me]")) { me = t.dataset.me; localStorage.setItem(MEKEY, me); V.tab = "home"; render(); window.scrollTo(0, 0); return; }
     if (t.matches("[data-switch]")) { me = ""; localStorage.removeItem(MEKEY); V.pb = who()?.br; render(); return; }
-    if (t.matches("[data-tab]")) { if (V.tab === "sop" && t.dataset.tab === "sop") { V.sop = null; V.prep = null; } V.tab = t.dataset.tab; render(); window.scrollTo(0, 0); return; }
+    if (t.matches("[data-tab]")) { if (t.dataset.tab !== "syif" || V.tab === "syif") V.pick = 0; if (V.tab === "sop" && t.dataset.tab === "sop") { V.sop = null; V.prep = null; } V.tab = t.dataset.tab; render(); window.scrollTo(0, 0); return; }
     if (t.matches("[data-close]")) { close(); return; }
+    if (t.matches("[data-pick]")) { V.pick = 1; V.pw = 1; lastSnap = {}; render(); window.scrollTo(0, 0); return; }
+    if (t.matches("[data-pickback]")) { V.pick = 0; render(); window.scrollTo(0, 0); return; }
+    if (t.matches("[data-pw]")) { V.pw = +t.dataset.pw; lastSnap = {}; V.still = 1; render(); V.still = 0; return; }
+    if (t.matches("[data-jump]")) { const el = $("#d-" + t.dataset.jump); if (el) { window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - ($(".lg-stick")?.offsetHeight || 0) - 70, behavior: "smooth" }); el.classList.remove("hl"); void el.offsetWidth; el.classList.add("hl"); } return; }
+    if (t.matches("[data-take]")) { HR.reload(); const k = t.dataset.take, [, ds, sid] = k.split("|"), d = HR.fromIso(ds), c = HR.canTake(s, d, sid);
+      if (!c.ok) { V.still = 1; render(); V.still = 0; return toast(L(`Tak boleh: ${WHY[c.why][0]}`, `Can't: ${WHY[c.why][1]}`), "alert"); }
+      (H().roster[k] ||= []).push(s.id); HR.save(); logAdmin(`${s.name} ambil syif ${ds} ${sid === "P" ? "Petang" : "Malam"}`, `${s.name} took the ${sid === "P" ? "evening" : "night"} shift on ${ds}`);
+      const y = window.scrollY; V.still = 1; render(); V.still = 0; window.scrollTo(0, y); toast(L("Syif diambil!", "Shift taken!")); return; }
+    if (t.matches("[data-drop]")) { HR.reload(); const k = t.dataset.drop, r = H().roster[k] || [], i = r.indexOf(s.id); if (i >= 0) r.splice(i, 1); HR.save(); logAdmin(`${s.name} lepas syif ${k.split("|")[1]}`, `${s.name} dropped the shift on ${k.split("|")[1]}`);
+      const y = window.scrollY; V.still = 1; render(); V.still = 0; window.scrollTo(0, y); toast(L("Syif dilepaskan", "Shift dropped")); return; }
     if (t.matches("[data-sc]")) { V.sc = t.dataset.sc; V.still = 1; render(); V.still = 0; return; }
     if (t.matches("[data-sop]")) { V.sop = t.dataset.sop; V.prep = null; V.sv = 0; V.tick = {}; render(); window.scrollTo(0, 0); return; }
     if (t.matches("[data-prep]")) { V.prep = +t.dataset.prep; V.sop = null; V.tick = {}; render(); window.scrollTo(0, 0); return; }
@@ -305,5 +352,7 @@
   document.addEventListener("change", (e) => { if (e.target.id === "fP" && e.target.files[0]) $("#fPn").textContent = e.target.files[0].name; });
   $("#scrim").addEventListener("click", close);
   document.addEventListener("amber-lang", render);
+  // live: another tab or phone (once the worker syncs) changed the roster
+  window.addEventListener("storage", (e) => { if (e.key !== HR.KEY) return; HR.reload(); if (V.tab === "syif" || V.tab === "home") { const y = window.scrollY; V.still = 1; render(); V.still = 0; window.scrollTo(0, y); } });
   render();
 })();
