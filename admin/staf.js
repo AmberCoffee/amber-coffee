@@ -16,8 +16,10 @@
   const nowH = () => { const n = D.myNow(); return n.getUTCHours() + n.getUTCMinutes() / 60; };
   const H = () => HR.H;
   const MEKEY = "amber-staf-me";
-  if (localStorage.getItem("amber-staf-v") !== "3") { localStorage.removeItem(MEKEY); localStorage.setItem("amber-staf-v", "3"); } // v3: PIN sign-in
-  let me = localStorage.getItem(MEKEY) || "";
+  // sign-in lasts only for this visit (owner 18 Dec): opening the link again always asks for a name + PIN
+  localStorage.removeItem(MEKEY); localStorage.removeItem("amber-staf-adm");
+  const SS = window.sessionStorage;
+  let me = SS.getItem(MEKEY) || "";
   const V = { tab: "home" };
   const params = new URLSearchParams(location.search), CI = params.get("ci"), CK = params.get("k");
   const logAdmin = (bm, enT) => { try { const k = "amber-admin-v1", S = JSON.parse(localStorage.getItem(k) || "null"); if (!S) return; (S.act ||= []).unshift({ t: Date.now(), who: who().name, bm, en: enT, k: "staf" }); localStorage.setItem(k, JSON.stringify(S)); } catch {} };
@@ -34,7 +36,7 @@
   // ---------- pick who you are (until sign-in) ----------
   const BRKEY = "amber-staf-br";
   // PIN pad after picking a name (owner 18 Dec): stops anyone picking someone else's name
-  const ADMKEY = "amber-staf-adm", admMode = () => localStorage.getItem(ADMKEY) || "";
+  const ADMKEY = "amber-staf-adm", admMode = () => SS.getItem(ADMKEY) || "";
   const PLEN = () => V.pinFor === "__adm" ? 6 : 4;
   const admBar = () => admMode() ? `<div class="adm-bar">${ic("lock")}<span>${tn(`Mod ${admMode() === "dev" ? "developer" : "admin"}: masuk akaun staf tanpa PIN`, `${admMode() === "dev" ? "Developer" : "Admin"} mode: open staff accounts without a PIN`)}</span><button data-admoff>${tn("Keluar", "Exit")}</button></div>` : "";
   const vPin = () => {
@@ -87,7 +89,7 @@
     const anns = (S?.ann || []).filter(a => a.br.includes(s.br) && (a.aud !== "sv" || s.role === "sv")).sort((a, b) => (b.pin - a.pin) || (b.t - a.t)).slice(0, 3);
     const examSoon = (H().exam[s.id] || []).length;
     return `${ciCard()}
-      <section class="hi"><div>${av(s)}</div><div><small>${tn(dayL(t), dayL(t))}</small><h1>Hai, <span translate="no">${esc(s.name)}</span></h1></div><button class="btn ghost sm" data-switch>Tukar</button></section>${admBar()}
+      <section class="hi"><div>${av(s)}</div><div><small>${tn(dayL(t), dayL(t))}</small><h1>Hai, <span translate="no">${esc(s.name)}</span></h1></div><button class="btn ghost sm" data-logout>${ic("out")}Log keluar</button></section>${admBar()}
       ${pickCta(s)}
       ${next ? `<section class="nx"><small>Syif seterusnya</small><h2>${tn(HR.iso(next.d) === HR.iso(t) ? "Hari ini" : dayL(next.d), HR.iso(next.d) === HR.iso(t) ? "Today" : dayL(next.d))}</h2><p>${tn(slotL(next.sid, next.d), slotL(next.sid, next.d))}</p>
         <div class="nx-f"><span>${ic("pin")}${BR[s.br].name}</span>${mates.length ? `<span>${ic("users")}<span translate="no">${esc(mates.join(", "))}</span></span>` : ""}</div><img src="../img/logo-mark-w.png" alt="" class="nx-fox"></section>` : `<section class="nx empty-nx"><h2>Tiada syif lagi</h2><p>Jadual minggu depan akan keluar di sini.</p></section>`}
@@ -312,6 +314,7 @@
   const TABS = [["home", "Utama", "home"], ["syif", "Syif", "cal"], ["sop", "SOP", "cup"], ["kelas", "Kelas", "book"], ["mohon", "Mohon", "file"]];
   const render = () => {
     const m = $("#pv");
+    const lo = $("#plogout"); if (lo) lo.hidden = !who();
     if (!who()) { m.innerHTML = vPick(); $("#ptab").hidden = true; return; }
     $("#ptab").hidden = false;
     const pend = H().swaps.filter(w => w.to === me && w.st === "minta").length;
@@ -326,15 +329,15 @@
     const s = who();
     if (t.matches("[data-pb]")) { V.pb = t.dataset.pb; V.pq = ""; if (V.pb) localStorage.setItem(BRKEY, V.pb); else localStorage.removeItem(BRKEY); render(); window.scrollTo(0, 0); return; }
     if (t.matches("[data-adm]")) { V.pinFor = "__adm"; V.pin = ""; V.pinBad = 0; render(); window.scrollTo(0, 0); return; }
-    if (t.matches("[data-admoff]")) { localStorage.removeItem(ADMKEY); toast(L("Keluar mod admin", "Left admin mode")); render(); return; }
-    if (t.matches("[data-me]")) { const id = t.dataset.me; if (!HR.hasPin(id) || admMode()) { me = id; localStorage.setItem(MEKEY, me); V.tab = "home"; render(); window.scrollTo(0, 0); return; } V.pinFor = id; V.pin = ""; V.pinBad = 0; render(); window.scrollTo(0, 0); return; }
+    if (t.matches("[data-admoff]")) { SS.removeItem(ADMKEY); me = ""; SS.removeItem(MEKEY); V.tab = "home"; V.pick = 0; toast(L("Keluar mod admin", "Left admin mode")); render(); window.scrollTo(0, 0); return; }
+    if (t.matches("[data-me]")) { const id = t.dataset.me; if (!HR.hasPin(id) || admMode()) { me = id; SS.setItem(MEKEY, me); V.tab = "home"; render(); window.scrollTo(0, 0); return; } V.pinFor = id; V.pin = ""; V.pinBad = 0; render(); window.scrollTo(0, 0); return; }
     if (t.matches("[data-pinback]")) { V.pinFor = null; render(); return; }
     if (t.matches("[data-key]")) { if ((V.lockUntil || 0) > Date.now()) return; const k = t.dataset.key; V.pinBad = 0;
       if (k === "del") V.pin = (V.pin || "").slice(0, -1); else if ((V.pin || "").length < PLEN()) V.pin = (V.pin || "") + k;
       if (V.pin.length === PLEN() && V.pinFor === "__adm") {
         const p = V.pin; V.still = 1; render(); V.still = 0;
         Promise.all([HR.checkPin("__admin", p), HR.checkPin("__dev", p)]).then(([a, d]) => {
-          if (a || d) { localStorage.setItem(ADMKEY, a ? "admin" : "dev"); V.pinFor = null; V.pin = ""; V.tries = 0; render(); window.scrollTo(0, 0); toast(L("Mod admin aktif. Tekan mana-mana nama.", "Admin mode on. Tap any name.")); return; }
+          if (a || d) { SS.setItem(ADMKEY, a ? "admin" : "dev"); V.pinFor = null; V.pin = ""; V.tries = 0; render(); window.scrollTo(0, 0); toast(L("Mod admin aktif. Tekan mana-mana nama.", "Admin mode on. Tap any name.")); return; }
           V.tries = (V.tries || 0) + 1; V.pin = ""; V.pinBad = 1; if (navigator.vibrate) navigator.vibrate(120);
           if (V.tries >= 5) { V.tries = 0; V.lockUntil = Date.now() + 30e3; const tick = setInterval(() => { if (Date.now() > V.lockUntil) clearInterval(tick); if (V.pinFor) render(); }, 1000); }
           V.still = 1; render(); V.still = 0; });
@@ -343,14 +346,14 @@
       if (V.pin.length === 4 && V.pinFor !== "__adm") {
         const id = V.pinFor, p = V.pin; V.still = 1; render(); V.still = 0;
         HR.checkPin(id, p).then(ok => {
-          if (ok) { me = id; localStorage.setItem(MEKEY, me); V.pinFor = null; V.pin = ""; V.tries = 0; V.tab = "home"; render(); window.scrollTo(0, 0); toast(L(`Selamat datang, ${who().name}!`, `Welcome, ${who().name}!`)); return; }
+          if (ok) { me = id; SS.setItem(MEKEY, me); V.pinFor = null; V.pin = ""; V.tries = 0; V.tab = "home"; render(); window.scrollTo(0, 0); toast(L(`Selamat datang, ${who().name}!`, `Welcome, ${who().name}!`)); return; }
           V.tries = (V.tries || 0) + 1; V.pin = ""; V.pinBad = 1; if (navigator.vibrate) navigator.vibrate(120);
           if (V.tries >= 5) { V.tries = 0; V.lockUntil = Date.now() + 30e3; const tick = setInterval(() => { if (Date.now() > V.lockUntil) clearInterval(tick); if (V.pinFor) render(); }, 1000); }
           V.still = 1; render(); V.still = 0; });
         return;
       }
       V.still = 1; render(); V.still = 0; return; }
-    if (t.matches("[data-switch]")) { me = ""; localStorage.removeItem(MEKEY); V.pb = who()?.br; render(); return; }
+    if (t.matches("[data-switch]") || t.matches("[data-logout]")) { V.pb = who()?.br; me = ""; SS.removeItem(MEKEY); V.tab = "home"; V.pick = 0; V.pinFor = null; render(); window.scrollTo(0, 0); toast(L("Anda dah log keluar", "You are signed out")); return; }
     if (t.matches("[data-tab]")) { if (t.dataset.tab !== "syif" || V.tab === "syif") V.pick = 0; if (V.tab === "sop" && t.dataset.tab === "sop") { V.sop = null; V.prep = null; } V.tab = t.dataset.tab; render(); window.scrollTo(0, 0); return; }
     if (t.matches("[data-close]")) { close(); return; }
     if (t.matches("[data-pick]")) { V.tab = "syif"; V.pick = 1; V.pw = 1; lastSnap = {}; render(); window.scrollTo(0, 0); return; }

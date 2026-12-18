@@ -266,3 +266,7 @@ body.ps{background:var(--paper);padding-bottom:110px}
 .adm-bar svg{width:16px;height:16px;flex:none}.adm-bar span{flex:1;color:#fff}
 .adm-bar button{padding:6px 12px;border-radius:99px;background:#F2A516;color:#211812;font:800 12px var(--hf)}
 .pin-who .sav.adm{background:#211812;color:#F2A516;--c:#211812}.pin-who .sav.adm svg{width:32px;height:32px}
+.plo{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 10px;border-radius:99px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;font:800 12px var(--hf)}
+.plo svg{width:15px;height:15px}.plo[hidden]{display:none}
+@media (max-width:370px){.plo span{display:none}.pst{display:none}}
+.pst{white-space:nowrap}@media (max-width:420px){.pstop:has(.plo:not([hidden])) .pst{display:none}}
