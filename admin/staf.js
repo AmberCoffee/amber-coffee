@@ -41,7 +41,7 @@
   const admBar = () => admMode() ? `<div class="adm-bar">${ic("lock")}<span>${tn(`Mod ${admMode() === "dev" ? "developer" : "admin"}: masuk akaun staf tanpa PIN`, `${admMode() === "dev" ? "Developer" : "Admin"} mode: open staff accounts without a PIN`)}</span><button data-admoff>${tn("Keluar", "Exit")}</button></div>` : "";
   const vPin = () => {
     const adm = V.pinFor === "__adm", x = adm ? { name: "Admin" } : H().staff.find(z => z.id === V.pinFor), lock = (V.lockUntil || 0) > Date.now(), left = Math.ceil(((V.lockUntil || 0) - Date.now()) / 1000);
-    return `<section class="pin-wrap fade"><button class="pb-back" data-pinback>${ic("back")}<span>${tn("Bukan saya", "Not me")}</span></button>
+    return `<section class="pin-wrap${V.still ? "" : " fade"}"><button class="pb-back" data-pinback>${ic("back")}<span>${tn("Bukan saya", "Not me")}</span></button>
       <div class="pin-who">${adm ? `<span class="sav adm">${ic("lock")}</span><h1>${tn("Admin / Developer", "Admin / Developer")}</h1><p>${tn("Masukkan PIN 6 digit admin atau developer", "Enter the 6-digit admin or developer PIN")}</p>` : `${av(x)}<h1 translate="no">${esc(x.name)}</h1><p>${tn("Masukkan PIN 4 digit anda", "Enter your 4-digit PIN")}</p>`}</div>
       <div class="pin-dots${V.pinBad ? " bad" : ""}">${Array.from({ length: PLEN() }, (_, i) => i).map(i => `<i class="${i < (V.pin || "").length ? "on" : ""}"></i>`).join("")}</div>
       <p class="pin-msg">${lock ? tn(`Terlalu banyak cubaan. Cuba lagi dalam ${left} saat.`, `Too many tries. Try again in ${left} s.`) : V.pinBad ? tn("PIN salah, cuba lagi", "Wrong PIN, try again") : "&nbsp;"}</p>
@@ -52,11 +52,11 @@
     if (V.pinFor) return vPin();
     const pb = V.pb || "";
     const admTop = admMode() ? admBar() : `<div class="adm-ask"><button data-adm>${ic("lock")}${tn("Admin / developer?", "Admin / developer?")}</button></div>`;
-    if (!BR[pb]) return `${admTop}<section class="pick-me fade"><img src="../img/logo-mark-o.png" alt="" class="pm-fox"><h1>Selamat datang</h1><p>Anda kerja di cawangan mana?</p>
+    if (!BR[pb]) return `${admTop}<section class="pick-me${V.still ? "" : " fade"}"><img src="../img/logo-mark-o.png" alt="" class="pm-fox"><h1>Selamat datang</h1><p>Anda kerja di cawangan mana?</p>
       <div class="pb-list">${D.BRANCHES.map(b => { const n = H().staff.filter(x => x.br === b.id).length; return `<button class="pb" data-pb="${b.id}" style="--c:${b.color}"><span class="pb-ic">${esc(b.name.split(" ").map(w => w[0]).join(""))}</span><span class="pb-t"><b>${b.name}</b><small>${esc(b.full)}</small></span><span class="pb-n"><b class="num">${n}</b><small>staf</small></span>${ic("right")}</button>`; }).join("")}</div>
       <p class="sub" style="text-align:center;margin-top:18px">Nama staf ialah contoh sehingga senarai sebenar dimasukkan.</p></section>`;
     const q = (V.pq || "").trim().toLowerCase(), team = H().staff.filter(x => x.br === pb).sort((x, y) => x.name.localeCompare(y.name)), list = team.filter(x => !q || x.name.toLowerCase().includes(q));
-    return `${admTop}<section class="pick-me fade"><button class="pb-back" data-pb="">${ic("back")}<span>Tukar cawangan</span></button>
+    return `${admTop}<section class="pick-me${V.still ? "" : " fade"}"><button class="pb-back" data-pb="">${ic("back")}<span>Tukar cawangan</span></button>
       <div class="pb-head" style="--c:${BR[pb].color}"><i class="dot" style="--c:${BR[pb].color}"></i><div><h1>${BR[pb].name}</h1><p>Tekan nama anda, kemudian masukkan PIN 4 digit.</p></div></div>
       <label class="search pq">${ic("search")}<input id="pq" type="search" placeholder="Cari nama..." value="${esc(V.pq || "")}" autocomplete="off"></label>
       <div class="pm-grid">${list.map(x => `<button class="pm2" data-me="${x.id}">${av(x)}<b translate="no">${esc(x.name)}</b>${x.role === "sv" ? `<small class="svb">Supervisor</small>` : `<small>Staf</small>`}</button>`).join("") || `<p class="sub">Tiada nama "${esc(V.pq)}"</p>`}</div></section>`;
@@ -323,7 +323,8 @@
   };
   const tm = (v) => { const [h, mm] = (v || "0:0").split(":").map(Number); return h + mm / 60; };
 
-  document.addEventListener("input", (e) => { if (e.target.id === "sq") { V.sq = e.target.value; const pos = e.target.selectionStart; render(); const n = $("#sq"); n.focus(); n.setSelectionRange(pos, pos); return; } if (e.target.id === "pq") { V.pq = e.target.value; const pos = e.target.selectionStart; render(); const n = $("#pq"); n.focus(); n.setSelectionRange(pos, pos); } });
+  const rr = () => { const y = window.scrollY; V.still = 1; render(); V.still = 0; window.scrollTo(0, y); };
+  document.addEventListener("input", (e) => { if (e.target.id === "sq") { V.sq = e.target.value; const pos = e.target.selectionStart; rr(); const n = $("#sq"); n.focus(); n.setSelectionRange(pos, pos); return; } if (e.target.id === "pq") { V.pq = e.target.value; const pos = e.target.selectionStart; rr(); const n = $("#pq"); n.focus(); n.setSelectionRange(pos, pos); } });
   document.addEventListener("click", (e) => {
     const t = e.target.closest("button,[data-tab]"); if (!t) return;
     const s = who();
@@ -339,7 +340,7 @@
         Promise.all([HR.checkPin("__admin", p), HR.checkPin("__dev", p)]).then(([a, d]) => {
           if (a || d) { SS.setItem(ADMKEY, a ? "admin" : "dev"); V.pinFor = null; V.pin = ""; V.tries = 0; render(); window.scrollTo(0, 0); toast(L("Mod admin aktif. Tekan mana-mana nama.", "Admin mode on. Tap any name.")); return; }
           V.tries = (V.tries || 0) + 1; V.pin = ""; V.pinBad = 1; if (navigator.vibrate) navigator.vibrate(120);
-          if (V.tries >= 5) { V.tries = 0; V.lockUntil = Date.now() + 30e3; const tick = setInterval(() => { if (Date.now() > V.lockUntil) clearInterval(tick); if (V.pinFor) render(); }, 1000); }
+          if (V.tries >= 5) { V.tries = 0; V.lockUntil = Date.now() + 30e3; const tick = setInterval(() => { if (Date.now() > V.lockUntil) clearInterval(tick); if (V.pinFor) { V.still = 1; render(); V.still = 0; } }, 1000); }
           V.still = 1; render(); V.still = 0; });
         return;
       }
@@ -348,7 +349,7 @@
         HR.checkPin(id, p).then(ok => {
           if (ok) { me = id; SS.setItem(MEKEY, me); V.pinFor = null; V.pin = ""; V.tries = 0; V.tab = "home"; render(); window.scrollTo(0, 0); toast(L(`Selamat datang, ${who().name}!`, `Welcome, ${who().name}!`)); return; }
           V.tries = (V.tries || 0) + 1; V.pin = ""; V.pinBad = 1; if (navigator.vibrate) navigator.vibrate(120);
-          if (V.tries >= 5) { V.tries = 0; V.lockUntil = Date.now() + 30e3; const tick = setInterval(() => { if (Date.now() > V.lockUntil) clearInterval(tick); if (V.pinFor) render(); }, 1000); }
+          if (V.tries >= 5) { V.tries = 0; V.lockUntil = Date.now() + 30e3; const tick = setInterval(() => { if (Date.now() > V.lockUntil) clearInterval(tick); if (V.pinFor) { V.still = 1; render(); V.still = 0; } }, 1000); }
           V.still = 1; render(); V.still = 0; });
         return;
       }
@@ -381,23 +382,23 @@
     if (t.matches("[data-ci]")) { const k = t.dataset.k, a = (H().att[k] ||= {}); const h = nowH();
       if (t.dataset.ci === "in") { a[s.id] = { in: h }; logAdmin(`Check-in ${BR[CI].name}`, `Checked in at ${BR[CI].name}`); toast(L("Check-in berjaya. Selamat bekerja!", "Checked in. Have a good shift!")); }
       else { a[s.id].out = h; logAdmin(`Check-out ${BR[CI].name}`, `Checked out at ${BR[CI].name}`); toast(L("Check-out berjaya. Terima kasih!", "Checked out. Thank you!")); }
-      HR.save(); render(); return; }
-    if (t.matches("[data-sw]")) { const w = H().swaps.find(x => x.id === t.dataset.sw); w.st = t.dataset.ok === "1" ? "setuju" : "tolak"; HR.save(); render(); toast(w.st === "setuju" ? L("Terima kasih! Tunggu supervisor lulus.", "Thanks! Waiting for the supervisor.") : L("Permintaan ditolak", "Request declined")); return; }
-    if (t.matches("[data-read]")) { try { const k = "amber-admin-v1", S = JSON.parse(localStorage.getItem(k)); const a = S.ann.find(x => String(x.id) === t.dataset.read); a.reads[s.name] = Date.now(); localStorage.setItem(k, JSON.stringify(S)); } catch {} render(); return; }
+      HR.save(); rr(); return; }
+    if (t.matches("[data-sw]")) { const w = H().swaps.find(x => x.id === t.dataset.sw); w.st = t.dataset.ok === "1" ? "setuju" : "tolak"; HR.save(); rr(); toast(w.st === "setuju" ? L("Terima kasih! Tunggu supervisor lulus.", "Thanks! Waiting for the supervisor.") : L("Permintaan ditolak", "Request declined")); return; }
+    if (t.matches("[data-read]")) { try { const k = "amber-admin-v1", S = JSON.parse(localStorage.getItem(k)); const a = S.ann.find(x => String(x.id) === t.dataset.read); a.reads[s.name] = Date.now(); localStorage.setItem(k, JSON.stringify(S)); } catch {} rr(); return; }
     if (t.matches("[data-ask]")) { askSheet(t.dataset.ask); return; }
     if (t.matches("[data-sendsw]")) { const to = $("input[name=sw]:checked"); if (!to) return toast(L("Pilih siapa yang ganti", "Pick who will cover"), "alert");
-      H().swaps.push({ id: "w" + Date.now(), k: t.dataset.sendsw, from: s.id, to: to.value, st: "minta", t: Date.now(), note: $("#swN").value.trim() }); HR.save(); close(); render(); toast(L("Permintaan dihantar kepada kawan anda", "Request sent to your colleague")); return; }
+      H().swaps.push({ id: "w" + Date.now(), k: t.dataset.sendsw, from: s.id, to: to.value, st: "minta", t: Date.now(), note: $("#swN").value.trim() }); HR.save(); close(); rr(); toast(L("Permintaan dihantar kepada kawan anda", "Request sent to your colleague")); return; }
     if (t.matches("[data-addc]")) { classSheet(); return; }
     if (t.matches("[data-savec]")) { const f = tm($("#cF").value), to = tm($("#cT").value); if (!(to > f)) return toast(L("Masa tamat mesti selepas masa mula", "End time must be after start"), "alert");
-      (H().tt[s.id] ||= []).push([+$("#cD").value, f, to, ($("#cC").value.trim() || "KELAS").toUpperCase()]); HR.save(); close(); render(); toast(L("Kelas disimpan", "Class saved")); return; }
-    if (t.matches("[data-delc]")) { H().tt[s.id].splice(+t.dataset.delc, 1); HR.save(); render(); return; }
-    if (t.matches("[data-exam]")) { const ex = (H().exam[s.id] ||= []), w = t.dataset.exam, i = ex.indexOf(w); if (i >= 0) ex.splice(i, 1); else ex.push(w); HR.save(); render(); return; }
+      (H().tt[s.id] ||= []).push([+$("#cD").value, f, to, ($("#cC").value.trim() || "KELAS").toUpperCase()]); HR.save(); close(); rr(); toast(L("Kelas disimpan", "Class saved")); return; }
+    if (t.matches("[data-delc]")) { H().tt[s.id].splice(+t.dataset.delc, 1); HR.save(); rr(); return; }
+    if (t.matches("[data-exam]")) { const ex = (H().exam[s.id] ||= []), w = t.dataset.exam, i = ex.indexOf(w); if (i >= 0) ex.splice(i, 1); else ex.push(w); HR.save(); rr(); return; }
     if (t.matches("[data-form]")) { formSheet(t.dataset.form); return; }
     if (t.matches("[data-sendform]")) { const k = t.dataset.sendform, note = $("#fN").value.trim(), o = { id: "l" + Date.now(), sid: s.id, kind: k, note, st: "baru", t: Date.now(), photo: !!$("#fP")?.files?.length };
       if (k === "tuntutan") { o.amt = +$("#fA").value || 0; if (!o.amt) return toast(L("Masukkan jumlah", "Enter the amount"), "alert"); }
       else { o.from = $("#fF").value; o.to = $("#fT").value || o.from; if (!o.from || o.to < o.from) return toast(L("Semak tarikh", "Check the dates"), "alert"); }
       if (k !== "cuti" && !o.photo) return toast(L("Ambil gambar dulu", "Take a photo first"), "alert");
-      H().leave.push(o); HR.save(); close(); render(); toast(L("Dihantar. Boss akan semak.", "Sent. The boss will review it.")); return; }
+      H().leave.push(o); HR.save(); close(); rr(); toast(L("Dihantar. Boss akan semak.", "Sent. The boss will review it.")); return; }
   });
   document.addEventListener("change", (e) => { if (e.target.id === "fP" && e.target.files[0]) $("#fPn").textContent = e.target.files[0].name; });
   $("#scrim").addEventListener("click", close);
