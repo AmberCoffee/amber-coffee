@@ -858,7 +858,7 @@
     drawSheet(); $("#scrim").classList.add("on"); $("#sheet").classList.add("on"); $("#sheet").setAttribute("aria-hidden", "false");
     setTimeout(() => $("#sheet .bigstep input")?.focus({ preventScroll: true }), 350);
   };
-  const closeSheet = () => { $("#scrim").classList.remove("on"); $("#sheet").classList.remove("on"); $("#sheet").setAttribute("aria-hidden", "true"); };
+  const closeSheet = () => { if (!$("#app").classList.contains("drawer")) $("#scrim").classList.remove("on"); $("#sheet").classList.remove("on"); $("#sheet").setAttribute("aria-hidden", "true"); };
   const drawSheet = () => {
     const it = ITEM[SH.code], have = S.stock[SH.b][SH.code] ?? 0, after = SH.kind === "in" ? have + (+SH.q || 0) : (+SH.q || 0), s = st(after, it);
     $("#sheet").innerHTML = `<div class="sh"><span style="display:grid;width:38px;height:38px;border-radius:12px;place-items:center;background:${SH.kind === "in" ? "var(--ok-bg)" : "var(--paper2)"};color:${SH.kind === "in" ? "var(--ok)" : "var(--ink2)"}">${ic(SH.kind === "in" ? "plus" : "count")}</span><h3>${SH.kind === "in" ? "Terima stok" : "Kira stok"}</h3><button class="ibtn" data-close aria-label="Tutup">${ic("x")}</button></div>
@@ -1009,6 +1009,13 @@
   const verify = () => { const c = ($("#vc")?.value || "").trim().toUpperCase().replace(/\s+/g, "").replace(/^MUSANG(?!-)/, "MUSANG-"); if (!c) return;
     const u = S.used.find(x => x.code === c); CHK = { code: c, st: !CODE_RE.test(c) ? "bad" : u ? "used" : "ok", u }; render(); };
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "vc") verify(); });
+  // scrim is on only while the sheet or the mobile drawer is open (fixes a stuck blurred page on iPhone)
+  const syncScrim = () => { const on = $("#sheet").classList.contains("on") || $("#app").classList.contains("drawer"); $("#scrim").classList.toggle("on", on); };
+  new MutationObserver(syncScrim).observe($("#sheet"), { attributes: true, attributeFilter: ["class"] });
+  new MutationObserver(syncScrim).observe($("#app"), { attributes: true, attributeFilter: ["class"] });
+  window.addEventListener("pageshow", () => { closeSheet(); $("#app").classList.remove("drawer"); syncScrim(); });
+  window.addEventListener("hashchange", () => closeSheet());
+  document.addEventListener("click", (e) => { if (e.target.closest(".side a")) { $("#app").classList.remove("drawer"); syncScrim(); } });
   $("#scrim").addEventListener("click", () => { closeSheet(); $("#app").classList.remove("drawer"); $("#scrim").classList.remove("on"); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeSheet(); $("#app").classList.remove("drawer"); } });
   document.addEventListener("change", (e) => {

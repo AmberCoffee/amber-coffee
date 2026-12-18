@@ -315,7 +315,7 @@
   const render = () => {
     const m = $("#pv");
     const lo = $("#plogout"); if (lo) lo.hidden = !who();
-    if (!who()) { m.innerHTML = vPick(); $("#ptab").hidden = true; return; }
+    if (!who()) { close(); m.innerHTML = vPick(); $("#ptab").hidden = true; return; }
     $("#ptab").hidden = false;
     const pend = H().swaps.filter(w => w.to === me && w.st === "minta").length;
     $("#ptab").innerHTML = TABS.map(([id, t, i]) => `<button class="${V.tab === id ? "on" : ""}" data-tab="${id}">${ic(i)}<span>${t}</span>${id === "home" && pend ? `<span class="pip">${pend}</span>` : ""}</button>`).join("");
@@ -402,6 +402,8 @@
   });
   document.addEventListener("change", (e) => { if (e.target.id === "fP" && e.target.files[0]) $("#fPn").textContent = e.target.files[0].name; });
   $("#scrim").addEventListener("click", close);
+  new MutationObserver(() => $("#scrim").classList.toggle("on", $("#sheet").classList.contains("on"))).observe($("#sheet"), { attributes: true, attributeFilter: ["class"] });
+  window.addEventListener("pageshow", close);
   document.addEventListener("amber-lang", render);
   document.addEventListener("keydown", (e) => { if (!V.pinFor || who()) return; const k = /^[0-9]$/.test(e.key) ? e.key : e.key === "Backspace" ? "del" : null; if (k) { const b = $(`[data-key="${k}"]`); if (b && !b.disabled) b.click(); } });
   // live from the shared database: re-render when another phone takes a slot
