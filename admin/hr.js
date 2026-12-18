@@ -4,7 +4,13 @@
 window.AMBER_HR = (() => {
   const D = window.AMBER_DATA;
   const KEY = "amber-hr-v1";
-  const NEED = 2; // staff per shift (owner 18 Dec: 2 per shift, 2 shifts a day = 4 people a day)
+  const NEED = 2; // default staff per shift
+  // staff per shift per branch [weekday, Sat/Sun] (owner 18 Dec): Shah Alam 2 everywhere; Tapah keeps its sheet
+  // (evening 2, Sat/Sun 3; night 3 every day); Puncak Alam set up the same as Tapah
+  const NEEDS = { sa: { P: [2, 2], M: [2, 2] }, tp: { P: [2, 3], M: [3, 3] }, pa: { P: [2, 3], M: [3, 3] } };
+  const isWE = (d) => d.getUTCDay() === 0 || d.getUTCDay() === 6;
+  const need = (br, d, sid) => (NEEDS[br]?.[sid] || [NEED, NEED])[isWE(d) ? 1 : 0];
+  const needK = (k) => { const [br, ds, sid] = k.split("|"); return need(br, fromIso(ds), sid); };
   const MAXW = 4; // owner's sheet: maximum 4 shifts per week, no full day (both shifts on one day)
   const POS = { mgr: ["Manager", "Manager"], sr: ["Senior Barista", "Senior Barista"], jr: ["Junior Barista", "Junior Barista"], mkt: ["Marketing", "Marketing"], rider: ["Rider", "Rider"] };
   const BUFFER = 0.5; // hours between class and shift (walk to the kiosk)
@@ -61,11 +67,9 @@ window.AMBER_HR = (() => {
       { id: "l6", sid: id("Rayyan"), kind: "tuntutan", amt: 8.4, note: "Gas tong kecil", st: "lulus", t: Date.now() - 30 * 3600e3, photo: true },
       { id: "l4", sid: id("Danial"), kind: "cuti", from: iso(addDays(today(), 9)), to: iso(addDays(today(), 9)), note: "Majlis keluarga", st: "baru", t: Date.now() - 2 * 3600e3 }
     ];
-    const H = { staff, tt, exam, leave, roster: {}, swaps: [], att: {}, v: 3 };
-    // roster for last week and this week (arranged by the rules); next week is half picked so the live picker can be seen
-    [-7, 0, 7].forEach(o => autoFill(H, addDays(ws, o), true));
-    weekDays(addDays(ws, 7)).forEach((d, i) => SLOTS.forEach((sl, j) => { const k = key("tp", d, sl.id); if (H.roster[k] && (i * 2 + j) % 7 > 2) H.roster[k] = H.roster[k].slice(0, (i + j) % 3 === 0 ? 0 : 1); }));
-    weekDays(addDays(ws, 7)).forEach((d, i) => SLOTS.forEach((sl, j) => { const k = key("sa", d, sl.id); if (i === 2 && j === 1 && H.roster[k]) H.roster[k] = H.roster[k].slice(0, 1); }));
+    const H = { staff, tt, exam, leave, roster: {}, swaps: [], att: {}, v: 4, pickOpen: true };
+    // last week and this week arranged by the rules; next week stays EMPTY: staff pick first come first served on Sat/Sun (owner 18 Dec)
+    [-7, 0].forEach(o => autoFill(H, addDays(ws, o), true));
     // a swap request waiting for the supervisor
     const fri = addDays(ws, 4), sk = key("sa", fri, "M");
     if (H.roster[sk]?.length) { const fromS = H.roster[sk][0]; const to = staff.find(s => s.br === "sa" && !H.roster[sk].includes(s.id) && avail(H, s, fri, "M").ok); if (to) H.swaps.push({ id: "w1", k: sk, from: fromS, to: to.id, st: "setuju", t: Date.now() - 3 * 3600e3, note: "Ada kuiz petang Jumaat" }); }
@@ -104,10 +108,10 @@ window.AMBER_HR = (() => {
     const a = avail(H, s, d, sid); if (!a.ok) return a;
     const cur = H.roster[key(s.br, d, sid)] || [];
     if (cur.includes(s.id)) return { ok: true, on: true };
-    if (cur.length >= NEED) return { ok: false, why: "penuh" };
+    const n = need(s.br, d, sid); if (cur.length >= n) return { ok: false, why: "penuh" };
     if ((H.roster[key(s.br, d, sid === "P" ? "M" : "P")] || []).includes(s.id)) return { ok: false, why: "fullday" };
     if (shiftsOf(H, s.id, weekStart(d)) >= MAXW) return { ok: false, why: "maks" };
-    if (s.pos !== "sr" && cur.length === NEED - 1 && !cur.some(id => H.staff.find(x => x.id === id)?.pos === "sr")) return { ok: false, why: "senior" };
+    if (s.pos !== "sr" && cur.length === n - 1 && !cur.some(id => H.staff.find(x => x.id === id)?.pos === "sr")) return { ok: false, why: "senior" };
     return { ok: true };
   };
   const hoursOf = (H, sid, ws) => weekDays(ws).reduce((a, d) => a + SLOTS.reduce((b, sl) => b + (Object.keys(H.roster).some(k => k === key(staffBr(H, sid), d, sl.id) && H.roster[k].includes(sid)) ? slotEnd(sl.id, d) - sl.from : 0), 0), 0);
@@ -121,9 +125,9 @@ window.AMBER_HR = (() => {
       if (fresh) slots.forEach(x => { H.roster[x.k] = []; });
       slots.forEach(x => { H.roster[x.k] ||= []; });
       const free = (x) => team.filter(s => canTake(H, s, x.d, x.sid).ok && !H.roster[x.k].includes(s.id)).length;
-      for (let round = 0; round < NEED; round++) {
+      for (let round = 0; round < 3; round++) {
         slots.filter(x => H.roster[x.k].length <= round).sort((a, c) => free(a) - free(c)).forEach(x => {
-          const cur = H.roster[x.k]; if (cur.length >= NEED) return;
+          const cur = H.roster[x.k]; if (cur.length >= needK(x.k)) return;
           const needSr = !cur.some(id => H.staff.find(z => z.id === id)?.pos === "sr");
           const pool = team.filter(s => !cur.includes(s.id) && canTake(H, s, x.d, x.sid).ok)
             .sort((a, c) => (needSr ? (c.pos === "sr") - (a.pos === "sr") : (a.pos === "sr") - (c.pos === "sr")) || shiftsOf(H, a.id, ws) - shiftsOf(H, c.id, ws) || D.hash(x.k + a.id) % 7 - D.hash(x.k + c.id) % 7);
@@ -148,12 +152,15 @@ window.AMBER_HR = (() => {
   // ---------- store ----------
   let H;
   try { H = JSON.parse(localStorage.getItem(KEY) || "null"); } catch { H = null; }
-  if (!H || H.v !== 3) { H = sample(); }
+  if (!H || H.v !== 4) { H = sample(); }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(H)); } catch {} };
   save();
   const reset = () => { H = sample(); save(); return H; };
   // another tab / the picker changed the store: read it again (live view)
-  const reload = () => { try { const n = JSON.parse(localStorage.getItem(KEY) || "null"); if (n && n.v === 3) H = n; } catch {} return H; };
+  const reload = () => { try { const n = JSON.parse(localStorage.getItem(KEY) || "null"); if (n && n.v === 4) H = n; } catch {} return H; };
 
-  return { get H() { return H; }, save, reset, reload, KEY, NEED, MAXW, POS, isBarista, canTake: (s, d, sid) => canTake(H, s, d, sid), shiftsOf: (id, ws) => shiftsOf(H, id, ws), SLOTS, slotEnd, DAYS, DAYS_EN, DAYS_S, today, addDays, iso, fromIso, weekStart, weekDays, hhmm, key, avail, clash, inExam, onLeave, autoFill: (ws) => autoFill(H, ws), hoursOf: (id, ws) => hoursOf(H, id, ws), lateMin: (k, id) => lateMin(H, k, id), att: (k, id) => ATT_STATE(H, k, id), dayCode };
+  // picking window: every Saturday and Sunday for next week (first come first served); the boss can open it early
+  const pickWindow = () => { const t = today(); return isWE(t) || !!H.pickOpen; };
+  const pickWeek = () => addDays(weekStart(today()), 7);
+  return { get H() { return H; }, save, reset, reload, KEY, NEED, need, needK, pickWindow, pickWeek, MAXW, POS, isBarista, canTake: (s, d, sid) => canTake(H, s, d, sid), shiftsOf: (id, ws) => shiftsOf(H, id, ws), SLOTS, slotEnd, DAYS, DAYS_EN, DAYS_S, today, addDays, iso, fromIso, weekStart, weekDays, hhmm, key, avail, clash, inExam, onLeave, autoFill: (ws) => autoFill(H, ws), hoursOf: (id, ws) => hoursOf(H, id, ws), lateMin: (k, id) => lateMin(H, k, id), att: (k, id) => ATT_STATE(H, k, id), dayCode };
 })();

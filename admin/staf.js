@@ -73,6 +73,7 @@
     const examSoon = (H().exam[s.id] || []).length;
     return `${ciCard()}
       <section class="hi"><div>${av(s)}</div><div><small>${tn(dayL(t), dayL(t))}</small><h1>Hai, <span translate="no">${esc(s.name)}</span></h1></div><button class="btn ghost sm" data-switch>Tukar</button></section>
+      ${pickCta(s)}
       ${next ? `<section class="nx"><small>Syif seterusnya</small><h2>${tn(HR.iso(next.d) === HR.iso(t) ? "Hari ini" : dayL(next.d), HR.iso(next.d) === HR.iso(t) ? "Today" : dayL(next.d))}</h2><p>${tn(slotL(next.sid, next.d), slotL(next.sid, next.d))}</p>
         <div class="nx-f"><span>${ic("pin")}${BR[s.br].name}</span>${mates.length ? `<span>${ic("users")}<span translate="no">${esc(mates.join(", "))}</span></span>` : ""}</div><img src="../img/logo-mark-w.png" alt="" class="nx-fox"></section>` : `<section class="nx empty-nx"><h2>Tiada syif lagi</h2><p>Jadual minggu depan akan keluar di sini.</p></section>`}
       <div class="qk"><div class="card"><b class="num">${hrs}</b><span>jam minggu ini</span></div><div class="card"><b class="num">${myShifts(ws, 7).length}</b><span>syif minggu ini</span></div><div class="card ${examSoon ? "" : "warnc"}"><b class="num">${examSoon}</b><span>minggu exam ditanda</span></div></div>
@@ -87,8 +88,7 @@
     const stc = { minta: ["mute", "Tunggu kawan setuju"], setuju: ["org", "Tunggu supervisor lulus"], lulus: ["ok", "Diluluskan"], tolak: ["crit", "Ditolak"] };
     let lastW = "";
     if (V.pick) return vPickShift();
-    const nws = HR.addDays(HR.weekStart(t), 7), open = HR.weekDays(nws).reduce((a, d) => a + HR.SLOTS.reduce((b, sl) => b + Math.max(0, HR.NEED - (H().roster[HR.key(s.br, d, sl.id)] || []).length), 0), 0);
-    return `<button class="card pick-cta" data-pick>${ic("cal")}<span><b>${tn("Pilih syif minggu depan", "Pick next week's shifts")}</b><small>${tn(`${open} tempat masih kosong · anda ${HR.shiftsOf(s.id, nws)}/${HR.MAXW}`, `${open} places still open · you ${HR.shiftsOf(s.id, nws)}/${HR.MAXW}`)}</small></span><span class="lg-live"><i></i>LIVE</span>${ic("right")}</button>
+    return `${pickCta(s)}
       <h2 class="ph">Syif saya</h2><p class="sub">Nak tukar? Minta di sini. Syif kekal nama anda sehingga supervisor lulus.</p>
       <div class="sl">${list.length ? list.map(x => { const past = HR.iso(x.d) < HR.iso(t), w = HR.iso(HR.weekStart(x.d)) === HR.iso(HR.weekStart(t)) ? L("Minggu ini", "This week") : L("Minggu depan", "Next week"); const head = w !== lastW ? `<h4>${tn(w, w)}</h4>` : ""; lastW = w;
         const a = HR.att(x.k, s.id), pend = H().swaps.find(z => z.k === x.k && z.from === s.id && (z.st === "minta" || z.st === "setuju"));
@@ -140,36 +140,40 @@
       <div class="sf"><button class="btn sec" data-close>Batal</button><button class="btn pri" data-savec>${ic("check")}Simpan</button></div>`);
 
   // ---------- pick shifts: live week grid on top (owner 18 Dec) ----------
-  const WHY = { bukan: ["Bukan barista", "Not a barista"], penuh: ["Penuh", "Full"], fullday: ["Dah ada syif hari ini", "Already on shift that day"], maks: ["Dah cukup 4 syif", "Already 4 shifts"], senior: ["Untuk senior", "Senior only"], kelas: ["Ada kelas", "Class"], exam: ["Minggu exam", "Exam week"], mc: ["MC", "MC"], cuti: ["Cuti", "Leave"], past: ["Dah lepas", "Past"] };
+  const WHY = { bukan: ["Bukan barista", "Not a barista"], penuh: ["Penuh", "Full"], fullday: ["Dah ada syif hari ini", "Already on shift that day"], maks: ["Dah cukup 4 syif", "Already 4 shifts"], senior: ["Untuk senior", "Senior only"], kelas: ["Ada kelas", "Class"], exam: ["Minggu exam", "Exam week"], mc: ["MC", "MC"], cuti: ["Cuti", "Leave"], past: ["Dah lepas", "Past"], tutup: ["Dibuka Sabtu", "Opens Saturday"] };
   const posL = (s) => s.pos === "sr" ? `<i class="lv lvs">S</i>` : s.pos === "jr" ? `<i class="lv lvj">J</i>` : "";
   const SN = (id) => H().staff.find(x => x.id === id);
   let lastSnap = {}, flash = new Set();
   const snap = (br, ws) => Object.fromEntries(HR.weekDays(ws).flatMap(d => HR.SLOTS.map(sl => { const k = HR.key(br, d, sl.id); return [k, (H().roster[k] || []).join(",")]; })));
   const liveGrid = (s, ws) => {
     const tdy = HR.iso(HR.today()), days = HR.weekDays(ws);
-    const keys = days.flatMap(d => HR.SLOTS.map(sl => HR.key(s.br, d, sl.id))), filled = keys.reduce((a, k) => a + Math.min(HR.NEED, (H().roster[k] || []).length), 0), total = keys.length * HR.NEED;
-    const openP = days.reduce((a, d) => a + HR.NEED - Math.min(HR.NEED, (H().roster[HR.key(s.br, d, "P")] || []).length), 0), openM = days.reduce((a, d) => a + HR.NEED - Math.min(HR.NEED, (H().roster[HR.key(s.br, d, "M")] || []).length), 0);
+    const keys = days.flatMap(d => HR.SLOTS.map(sl => HR.key(s.br, d, sl.id))), filled = keys.reduce((a, k) => a + Math.min(HR.needK(k), (H().roster[k] || []).length), 0), total = keys.reduce((a, k) => a + HR.needK(k), 0);
+    const opn = (sid) => days.reduce((a, d) => { const n = HR.need(s.br, d, sid); return a + n - Math.min(n, (H().roster[HR.key(s.br, d, sid)] || []).length); }, 0), openP = opn("P"), openM = opn("M");
     return `<section class="lg-card"><div class="lg-top"><span class="lg-live"><i></i>LIVE</span><b>${tn(`${BR[s.br].name} · ${dS(days[0])} – ${dS(days[6])}`, `${BR[s.br].name} · ${dS(days[0])} – ${dS(days[6])}`)}</b></div>
       <div class="lg-bar"><span style="width:${Math.round(filled / total * 100)}%"></span></div>
       <div class="lg-st"><span><b class="num">${filled}</b>/${total} ${tn("tempat diisi", "places filled")}</span><span>${tn(`Kosong: Petang ${openP} · Malam ${openM}`, `Open: Evening ${openP} · Night ${openM}`)}</span></div>
       <div class="lg"><span></span>${days.map(d => `<span class="lgh${HR.iso(d) === tdy ? " td" : ""}">${tn(HR.DAYS_S[d.getUTCDay()], HR.DAYS_EN[d.getUTCDay()])}<b>${d.getUTCDate()}</b></span>`).join("")}
         ${HR.SLOTS.map(sl => `<span class="lgr">${tn(sl.id === "P" ? "Ptg" : "Mlm", sl.id === "P" ? "Eve" : "Night")}</span>` + days.map(d => { const k = HR.key(s.br, d, sl.id), ids = H().roster[k] || [], past = HR.iso(d) < tdy, mine = ids.includes(s.id);
-          return `<button class="lgc${mine ? " isme" : ""}${past ? " past" : ""}${ids.length >= HR.NEED ? " full" : ""}${flash.has(k) ? " new" : ""}" data-jump="${HR.iso(d)}" aria-label="${esc(dayL(d))}">${Array.from({ length: HR.NEED }, (_, i) => { const x = SN(ids[i]); return x ? `<span class="dt${x.id === s.id ? " my" : ""}${x.pos === "sr" ? " dsr" : ""}" style="--c:${AVC[D.hash(x.name) % AVC.length]}" translate="no">${esc(x.name.slice(0, 2))}</span>` : `<span class="dt o"></span>`; }).join("")}</button>`; }).join("")).join("")}</div>
+          return `<button class="lgc${mine ? " isme" : ""}${past ? " past" : ""}${ids.length >= HR.needK(k) ? " full" : ""}${flash.has(k) ? " new" : ""}" data-jump="${HR.iso(d)}" aria-label="${esc(dayL(d))}">${Array.from({ length: HR.needK(k) }, (_, i) => { const x = SN(ids[i]); return x ? `<span class="dt${x.id === s.id ? " my" : ""}${x.pos === "sr" ? " dsr" : ""}" style="--c:${AVC[D.hash(x.name) % AVC.length]}" translate="no">${esc(x.name.slice(0, 2))}</span>` : `<span class="dt o"></span>`; }).join("")}</button>`; }).join("")).join("")}</div>
       <div class="lg-leg"><span><i class="k1"></i>${tn("Anda", "You")}</span><span><i class="k2"></i>Senior</span><span><i class="k3"></i>${tn("Kosong", "Open")}</span><span class="mine">${tn(`Syif anda: ${HR.shiftsOf(s.id, ws)}/${HR.MAXW}`, `Your shifts: ${HR.shiftsOf(s.id, ws)}/${HR.MAXW}`)}</span></div></section>`;
   };
+  const pickCta = (s) => { if (!HR.isBarista(s)) return ""; const nws = HR.pickWeek(), open = HR.weekDays(nws).reduce((a, d) => a + HR.SLOTS.reduce((b, sl) => b + Math.max(0, HR.need(s.br, d, sl.id) - (H().roster[HR.key(s.br, d, sl.id)] || []).length), 0), 0), on = HR.pickWindow();
+    return `<button class="card pick-cta${on ? " on" : ""}" data-pick>${ic("cal")}<span><b>${tn("Pilih syif minggu depan", "Pick next week's shifts")}</b><small>${on ? tn(`DIBUKA · ${open} tempat kosong · anda ${HR.shiftsOf(s.id, nws)}/${HR.MAXW}`, `OPEN · ${open} places left · you ${HR.shiftsOf(s.id, nws)}/${HR.MAXW}`) : tn("Dibuka setiap Sabtu & Ahad · siapa cepat dia dapat", "Opens every Sat & Sun · first come, first served")}</small></span>${on ? `<span class="lg-live"><i></i>LIVE</span>` : ""}${ic("right")}</button>`; };
   const vPickShift = () => {
-    const s = who(), wo = V.pw ?? 1, ws = HR.addDays(HR.weekStart(HR.today()), 7 * wo), tdy = HR.iso(HR.today()), nw = HR.shiftsOf(s.id, ws), bar = HR.isBarista(s);
+    const s = who(), wo = V.pw ?? 1, ws = HR.addDays(HR.weekStart(HR.today()), 7 * wo), tdy = HR.iso(HR.today()), nw = HR.shiftsOf(s.id, ws), bar = HR.isBarista(s), shut = wo === 1 && !HR.pickWindow();
+    const d0 = HR.weekDays(ws)[0], d6 = HR.weekDays(ws)[5], nTxt = (sid) => { const a = HR.need(s.br, d0, sid), b = HR.need(s.br, d6, sid); return a === b ? `${a}` : `${a} (Sab/Ahd ${b})`; }, nTxtE = (sid) => { const a = HR.need(s.br, d0, sid), b = HR.need(s.br, d6, sid); return a === b ? `${a}` : `${a} (Sat/Sun ${b})`; };
     const cur = snap(s.br, ws); flash = new Set(Object.keys(cur).filter(k => lastSnap[k] !== undefined && lastSnap[k] !== cur[k])); lastSnap = cur;
     return `<button class="pb-back" data-pickback>${ic("back")}${tn("Syif saya", "My shifts")}</button>
-      <h2 class="ph">${tn("Pilih syif", "Pick shifts")}</h2><p class="sub">${tn(`2 orang setiap syif (1 senior). Maksimum ${HR.MAXW} syif seminggu, tak boleh dua syif sehari.`, `2 people per shift (1 senior). Up to ${HR.MAXW} shifts a week, never both shifts in one day.`)}</p>
+      <h2 class="ph">${tn("Pilih syif", "Pick shifts")}</h2><p class="sub">${tn(`Petang ${nTxt("P")} orang, Malam ${nTxt("M")} orang, setiap syif 1 senior. Maksimum ${HR.MAXW} syif seminggu, tak boleh dua syif sehari. Siapa cepat, dia dapat.`, `Evening ${nTxtE("P")} people, night ${nTxtE("M")}, 1 senior per shift. Up to ${HR.MAXW} shifts a week, never both shifts in one day. First come, first served.`)}</p>
       <div class="seg pw"><button aria-pressed="${wo === 0}" data-pw="0">${tn("Minggu ini", "This week")}</button><button aria-pressed="${wo === 1}" data-pw="1">${tn("Minggu depan", "Next week")}</button></div>
       <div class="lg-stick">${liveGrid(s, ws)}</div>
+      ${shut ? `<div class="note warnn">${ic("lock")}<span>${tn("Pilihan syif minggu depan dibuka setiap Sabtu dan Ahad. Siapa cepat, dia dapat.", "Picking for next week opens every Saturday and Sunday. First come, first served.")}</span></div>` : ""}
       ${!bar ? `<div class="note">${ic("info")}<span>${tn(`Jawatan anda ${HR.POS[s.pos]?.[0] || ""}: jadual ini untuk rujukan sahaja.`, `Your role is ${HR.POS[s.pos]?.[1] || ""}: this roster is for reference only.`)}</span></div>` : nw >= HR.MAXW ? `<div class="note okn">${ic("check")}<span>${tn(`Lengkap! Anda dah pilih ${HR.MAXW} syif minggu ini.`, `All set! You picked ${HR.MAXW} shifts this week.`)}</span></div>` : ""}
       <div class="pk-days">${HR.weekDays(ws).map(d => { const past = HR.iso(d) < tdy; return `<section class="card pkd${past ? " past" : ""}" id="d-${HR.iso(d)}"><h3>${tn(dayL(d), dayL(d))}${HR.iso(d) === tdy ? `<span class="chip org">${tn("Hari ini", "Today")}</span>` : ""}</h3>${HR.SLOTS.map(sl => {
-        const k = HR.key(s.br, d, sl.id), ids = H().roster[k] || [], c = past ? { ok: false, why: "past" } : HR.canTake(s, d, sl.id), mine = ids.includes(s.id);
-        const btn = !bar ? "" : mine ? (wo === 1 && !past ? `<button class="btn sec sm" data-drop="${k}">${ic("x")}${tn("Lepas", "Drop")}</button>` : `<span class="chip ok">${ic("check")}${tn("Syif anda", "Your shift")}</span>`) : c.ok ? `<button class="btn take sm" data-take="${k}">${ic("plus")}${tn("Ambil", "Take")}</button>` : `<span class="chip ${c.why === "penuh" ? "mute" : "warn"}">${ic("lock")}${tn(WHY[c.why][0], WHY[c.why][1])}</span>`;
+        const k = HR.key(s.br, d, sl.id), ids = H().roster[k] || [], c = past ? { ok: false, why: "past" } : shut ? { ok: false, why: "tutup" } : HR.canTake(s, d, sl.id), mine = ids.includes(s.id);
+        const btn = !bar ? "" : mine ? (wo === 1 && !past && !shut ? `<button class="btn sec sm" data-drop="${k}">${ic("x")}${tn("Lepas", "Drop")}</button>` : `<span class="chip ok">${ic("check")}${tn("Syif anda", "Your shift")}</span>`) : c.ok ? `<button class="btn take sm" data-take="${k}">${ic("plus")}${tn("Ambil", "Take")}</button>` : `<span class="chip ${c.why === "penuh" ? "mute" : "warn"}">${ic("lock")}${tn(WHY[c.why][0], WHY[c.why][1])}</span>`;
         return `<div class="pks${mine ? " isme" : ""}${flash.has(k) ? " new" : ""}"><div class="pkt"><b>${tn(sl.name, sl.en)}</b><small>${tn(`${HR.hhmm(sl.from)}–${HR.hhmm(HR.slotEnd(sl.id, d))}`, `${HR.hhmm(sl.from, 1)}–${HR.hhmm(HR.slotEnd(sl.id, d), 1)}`)}</small></div>
-          <div class="pkp">${Array.from({ length: HR.NEED }, (_, i) => { const x = SN(ids[i]); return x ? `<span class="pkn${x.id === s.id ? " my" : ""}">${av(x)}<span translate="no">${esc(x.id === s.id ? L("Anda", "You") : x.name)}</span>${posL(x)}</span>` : `<span class="pkn o"><span class="sav">+</span>${tn("Kosong", "Open")}</span>`; }).join("")}</div>${btn}</div>`; }).join("")}</section>`; }).join("")}</div>
+          <div class="pkp">${Array.from({ length: HR.needK(k) }, (_, i) => { const x = SN(ids[i]); return x ? `<span class="pkn${x.id === s.id ? " my" : ""}">${av(x)}<span translate="no">${esc(x.id === s.id ? L("Anda", "You") : x.name)}</span>${posL(x)}</span>` : `<span class="pkn o"><span class="sav">+</span>${tn("Kosong", "Open")}</span>`; }).join("")}</div>${btn}</div>`; }).join("")}</section>`; }).join("")}</div>
       <p class="sub" style="text-align:center;margin:14px 0 4px">${ic("info")} ${tn("Jadual dikemas kini secara live bila kawan ambil syif.", "The roster updates live as colleagues take shifts.")}</p>`;
   };
 
@@ -310,11 +314,12 @@
     if (t.matches("[data-switch]")) { me = ""; localStorage.removeItem(MEKEY); V.pb = who()?.br; render(); return; }
     if (t.matches("[data-tab]")) { if (t.dataset.tab !== "syif" || V.tab === "syif") V.pick = 0; if (V.tab === "sop" && t.dataset.tab === "sop") { V.sop = null; V.prep = null; } V.tab = t.dataset.tab; render(); window.scrollTo(0, 0); return; }
     if (t.matches("[data-close]")) { close(); return; }
-    if (t.matches("[data-pick]")) { V.pick = 1; V.pw = 1; lastSnap = {}; render(); window.scrollTo(0, 0); return; }
+    if (t.matches("[data-pick]")) { V.tab = "syif"; V.pick = 1; V.pw = 1; lastSnap = {}; render(); window.scrollTo(0, 0); return; }
     if (t.matches("[data-pickback]")) { V.pick = 0; render(); window.scrollTo(0, 0); return; }
     if (t.matches("[data-pw]")) { V.pw = +t.dataset.pw; lastSnap = {}; V.still = 1; render(); V.still = 0; return; }
     if (t.matches("[data-jump]")) { const el = $("#d-" + t.dataset.jump); if (el) { window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - ($(".lg-stick")?.offsetHeight || 0) - 70, behavior: "smooth" }); el.classList.remove("hl"); void el.offsetWidth; el.classList.add("hl"); } return; }
     if (t.matches("[data-take]")) { HR.reload(); const k = t.dataset.take, [, ds, sid] = k.split("|"), d = HR.fromIso(ds), c = HR.canTake(s, d, sid);
+      if (k.split("|")[1] >= HR.iso(HR.pickWeek()) && !HR.pickWindow()) { c.ok = false; c.why = "tutup"; }
       if (!c.ok) { V.still = 1; render(); V.still = 0; return toast(L(`Tak boleh: ${WHY[c.why][0]}`, `Can't: ${WHY[c.why][1]}`), "alert"); }
       (H().roster[k] ||= []).push(s.id); HR.save(); logAdmin(`${s.name} ambil syif ${ds} ${sid === "P" ? "Petang" : "Malam"}`, `${s.name} took the ${sid === "P" ? "evening" : "night"} shift on ${ds}`);
       const y = window.scrollY; V.still = 1; render(); V.still = 0; window.scrollTo(0, y); toast(L("Syif diambil!", "Shift taken!")); return; }
