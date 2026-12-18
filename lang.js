@@ -44,7 +44,7 @@ window.AMBER_T = {
   "Kafe kecil di dalam kampus, dibuka waktu petang hingga lewat malam, dengan order melalui app dan penghantaran terus ke kolej kediaman.":
     "Small cafés on campus, open from late afternoon until late at night, with ordering through the app and delivery straight to the residential colleges.",
   "cawangan di kampus UiTM": "branches on UiTM campuses", "minuman dalam menu": "drinks on the menu",
-  "kolej kediaman yang kami hantar": "residential colleges we deliver to", "malam seminggu, buka 4:30 ptg": "nights a week, open from 4:30 pm",
+  "kolej kediaman yang kami hantar": "residential colleges we deliver to", "malam seminggu, buka 5 ptg": "nights a week, open from 5 pm",
   "Cara order Amber": "How to order from Amber",
   "Pilih air, kampus dan masa": "Choose your drink, campus and time", "Dibancuh segar": "Freshly made",
   "Disediakan di cawangan": "Prepared at the branch", "Ambil atau dihantar": "Pick up or delivered",
@@ -52,7 +52,7 @@ window.AMBER_T = {
   "QR atau tunai sahaja": "QR or cash only", "Di dalam kampus": "Right on campus",
   "Cawangan di UiTM Shah Alam, Tapah dan Puncak Alam, dekat dengan tempat pelajar tinggal dan belajar.": "Branches at UiTM Shah Alam, Tapah and Puncak Alam, close to where students live and study.",
   "Waktu pelajar": "Student hours",
-  "Buka 4:30 petang hingga 11 malam, dan 11:30 malam pada hujung minggu, waktu pelajar paling perlukan minuman.": "Open 4:30 pm to 11 pm, and until 11:30 pm on weekends, when students need a drink the most.",
+  "Buka 5 petang hingga 11 malam, dan 12 tengah malam pada hujung minggu, waktu pelajar paling perlukan minuman.": "Open 5 pm to 11 pm, and until midnight on weekends, when students need a drink the most.",
   "Si musang sebagai maskot": "The fox as our mascot",
   "Amber si musang ada di setiap cawan, kaunter dan dalam app, jadi jenama mudah dikenali dan diingati.": "Amber the fox is on every cup, counter and in the app, so the brand is easy to spot and remember.",
   "Digital dari awal": "Digital from day one",
@@ -199,7 +199,7 @@ window.AMBER_T = {
   // FAQ
   "Soalan": "Frequently", "lazim.": "asked questions.", "Jawapan ringkas untuk soalan yang selalu pelanggan tanya.": "Quick answers to what customers often ask.",
   "Pukul berapa Amber buka?": "What time does Amber open?",
-  "Setiap hari dari 4:30 petang hingga 11 malam. Sabtu dan Ahad, kami buka hingga 11:30 malam. Waktu ini sama untuk ketiga-tiga cawangan.": "Every day from 4:30 pm to 11 pm. On Saturday and Sunday, we're open until 11:30 pm. These hours are the same at all three branches.",
+  "Setiap hari dari 5 petang hingga 11 malam. Sabtu dan Ahad, kami buka hingga 12 tengah malam. Waktu ini sama untuk ketiga-tiga cawangan.": "Every day from 5 pm to 11 pm. On Saturday and Sunday, we're open until midnight. These hours are the same at all three branches.",
   "Macam mana nak order?": "How do I order?", "Semua order melalui": "All orders go through the", "app Amber": "Amber app",
   ". Pilih air, pilih kampus, kemudian hantar order. App akan buka WhatsApp dengan order anda yang dah siap ditaip.": ". Choose your drink and campus, then send your order. The app opens WhatsApp with your order already typed out.",
   "Bayar dulu atau masa ambil?": "Do I pay first or on pickup?",
@@ -209,7 +209,7 @@ window.AMBER_T = {
   "Berapa lama air siap?": "How long does a drink take?",
   "Biasanya 5 hingga 10 minit. Masa ini boleh jadi lebih lama pada waktu puncak, ketika hujan, atau bila banyak order serentak. Anda juga boleh pilih masa ambil atau hantar dalam app.": "Usually 5 to 10 minutes. It can take longer at peak times, when it rains, or when lots of orders come in at once. You can also choose a pickup or delivery time in the app.",
   "Boleh order masa kedai tutup?": "Can I order while the shop is closed?",
-  "Boleh. Hantar order bila-bila masa, dan kami akan proses order anda sebaik sahaja kedai buka pukul 4:30 petang.": "Yes. Send your order any time, and we'll process it as soon as the shop opens at 4:30 pm.",
+  "Boleh. Hantar order bila-bila masa, dan kami akan proses order anda sebaik sahaja kedai buka pukul 5 petang.": "Yes. Send your order any time, and we'll process it as soon as the shop opens at 5 pm.",
   "Nak batal atau tukar order?": "Want to cancel or change an order?",
   "Mesej staf yang sama dalam WhatsApp secepat mungkin, sebelum air mula dibuat.": "Message the same staff member on WhatsApp as soon as possible, before we start making your drink.",
   "Boleh order banyak untuk event?": "Can I order a lot for an event?",
@@ -236,7 +236,7 @@ window.AMBER_T = {
   "Amber Coffee · Di bawah seliaan MASMED UiTM · UiTM Shah Alam · UiTM Tapah · UiTM Puncak Alam": "Amber Coffee · Under the supervision of MASMED UiTM · UiTM Shah Alam · UiTM Tapah · UiTM Puncak Alam",
   "Program": "Programmes", "Workshop latte art": "Latte art workshop"
 };
-const amberTime = (s) => s.replace(/(\d{1,2}(?::\d{2})?) ?(ptg|mlm|petang|malam)\b/g, "$1 pm").replace(/(\d{1,2}(?::\d{2})?) ?pagi\b/g, "$1 am");
+const amberTime = (s) => s.replace(/(\d{1,2}(?::\d{2})?) ?(tgh malam|tengah malam|tgh mlm)/g, "$1 am").replace(/(\d{1,2}(?::\d{2})?) ?(ptg|mlm|petang|malam)\b/g, "$1 pm").replace(/(\d{1,2}(?::\d{2})?) ?pagi\b/g, "$1 am");
 const amberMon = { Jan: "Jan", Feb: "Feb", Mac: "Mar", Apr: "Apr", Mei: "May", Jun: "Jun", Jul: "Jul", Ogo: "Aug", Sep: "Sep", Okt: "Oct", Nov: "Nov", Dis: "Dec" };
 window.AMBER_R = [
   [/^Buka sekarang · hingga (.+)$/, (_, t) => "Open now · until " + amberTime(t)],
@@ -247,6 +247,7 @@ window.AMBER_R = [
   [/^Esok pukul (.+)$/, (_, t) => "Tomorrow at " + amberTime(t)],
   [/^(\d+)j (\d+)m$/, "$1h $2m"],
   [/^(\d{1,2}:\d{2}) (ptg|mlm) – (\d{1,2}:\d{2}) (ptg|mlm)$/, "$1 pm – $3 pm"],
+  [/^(\d{1,2}:\d{2}) ptg – 12:00 tgh malam$/, "$1 pm – 12:00 am"],
   [/^(\d{1,2}) (Jan|Feb|Mac|Apr|Mei|Jun|Jul|Ogo|Sep|Okt|Nov|Dis) (\d{4})$/, (_, d, m, y) => `${d} ${amberMon[m]} ${y}`],
   [/^(\d+) gambar dari Amber (.+)\. Tekan gambar untuk lihat besar\.$/, "$1 photos from Amber $2. Tap a photo to see it bigger."],
   [/^Gambar Amber (.+) akan datang\.$/, "Photos of Amber $1 coming soon."],

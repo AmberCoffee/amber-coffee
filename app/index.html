@@ -699,12 +699,12 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const QR_IMAGE = "";
   // Online payment (toyyibPay, FPX/card) through the amber-pay worker. Empty = off; QR screenshot and cash still work.
   const PAY_API = "";
-  const OPEN = 16 * 60 + 30;
+  const OPEN = 17 * 60; // owner 18 Dec: 5pm-11pm, Sat/Sun until 12 midnight
   const PREP = "5 hingga 10 minit", FEE = "RM2", DFEE = 2; // flat delivery fee to any college (owner 16 Dis)
   const BULK_MIN = 10, BULK_BIG = 60, OWNER = 0; // bulk orders: from 10 cups; 60+ cups go straight to the owner (Akmal)
   const isWE = (d) => d === 0 || d === 6;
-  const closeOf = (d) => isWE(d) ? 23 * 60 + 30 : 23 * 60;
-  const fmt = (m) => { const h = Math.floor(m / 60), mm = m % 60; return `${h % 12 || 12}:${String(mm).padStart(2, "0")} ${h < 12 ? "pagi" : h < 19 ? "ptg" : "mlm"}`; };
+  const closeOf = (d) => isWE(d) ? 24 * 60 : 23 * 60;
+  const fmt = (m) => { const h = Math.floor(m / 60), mm = m % 60; return `${h % 12 || 12}:${String(mm).padStart(2, "0")} ${h >= 24 ? "tgh malam" : h < 12 ? "pagi" : h < 19 ? "ptg" : "mlm"}`; };
   const nowM = () => { const n = new Date(); return [n.getDay(), n.getHours() * 60 + n.getMinutes()]; };
   const openNow = () => { const [d, m] = nowM(); return m >= OPEN && m < closeOf(d); };
   const nextOpen = () => { const [, m] = nowM(); return `${m >= OPEN ? "esok " : ""}${fmt(OPEN)}`; };

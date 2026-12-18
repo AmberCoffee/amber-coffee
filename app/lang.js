@@ -169,12 +169,13 @@ window.AMBER_T = {
   "Terima kasih! Tunjuk resit ni masa ambil air.": "Thank you! Show this receipt when you collect your drink.",
   "Bayar dulu, baru air dibuat. Harga, caj hantar dan diskaun disahkan oleh staf.": "Pay first, then we make your drink. Prices, delivery fee and discounts are confirmed by our staff.", "-5 m laju!": "-5 m boost!"
 };
-const amberTime = (s) => s.replace(/(\d{1,2}(?::\d{2})?) ?(ptg|mlm|petang|malam)\b/g, "$1 pm").replace(/(\d{1,2}(?::\d{2})?) ?pagi\b/g, "$1 am");
+const amberTime = (s) => s.replace(/(\d{1,2}(?::\d{2})?) ?(tgh malam|tengah malam|tgh mlm)/g, "$1 am").replace(/(\d{1,2}(?::\d{2})?) ?(ptg|mlm|petang|malam)\b/g, "$1 pm").replace(/(\d{1,2}(?::\d{2})?) ?pagi\b/g, "$1 am");
 const amberDays = { Ahad: "Sun", Isnin: "Mon", Selasa: "Tue", Rabu: "Wed", Khamis: "Thu", Jumaat: "Fri", Sabtu: "Sat" };
 const amberMon = { Jan: "Jan", Feb: "Feb", Mac: "Mar", Apr: "Apr", Mei: "May", Jun: "Jun", Jul: "Jul", Ogo: "Aug", Sep: "Sep", Okt: "Oct", Nov: "Nov", Dis: "Dec" };
 const amberOpts = (s) => s.replace(/Kurang manis/g, "Less sugar").replace(/Lebih manis/g, "More sugar").replace(/Tanpa ais/g, "No ice").replace(/Kurang ais/g, "Less ice").replace(/Lebih ais/g, "More ice");
 const amberTr = (s) => (window.AmberLang ? window.AmberLang.t(s) : s);
 window.AMBER_R = [
+  [/^(\d{1,2}:\d{2}) tgh malam$/, "$1 am"],
   [/^(\d{1,2}:\d{2}) (pagi|ptg|mlm)$/, (_, t, p) => `${t} ${p === "pagi" ? "am" : "pm"}`],
   [/^(\d{1,2}:\d{2} (?:ptg|mlm)) – (\d{1,2}:\d{2} (?:ptg|mlm))$/, (m) => amberTime(m)],
   [/^Buka · hingga (.+)$/, (_, t) => "Open till " + amberTime(t)],

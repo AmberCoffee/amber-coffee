@@ -134,8 +134,8 @@
     ["sparkling-mango", "Sparkling Mango", 6.9, 3], ["mocha-frappe", "Mocha Frappe", 11.9, 3]
   ].map(([img, name, price, w]) => ({ img, name, price, w }));
 
-  // Shop hours (Malaysia time): every day 4:30pm, close 11pm, Sat/Sun 11:30pm.
-  const HOURS = { open: 16.5, close: 23, closeWeekend: 23.5 };
+  // Shop hours (Malaysia time): every day 5pm, close 11pm, Sat/Sun 12 midnight (owner 18 Dec).
+  const HOURS = { open: 17, close: 23, closeWeekend: 24 };
 
   // ---------- SAMPLE generator (seeded, so numbers stay the same on every refresh) ----------
   const rng = (seed) => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };

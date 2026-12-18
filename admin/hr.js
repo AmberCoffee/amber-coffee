@@ -6,8 +6,8 @@ window.AMBER_HR = (() => {
   const KEY = "amber-hr-v1";
   const NEED = 2; // staff per shift
   const BUFFER = 0.5; // hours between class and shift (walk to the kiosk)
-  const SLOTS = [{ id: "P", name: "Petang", en: "Evening", from: 16.5 }, { id: "M", name: "Malam", en: "Night", from: 20 }];
-  const slotEnd = (sid, d) => { const we = d.getUTCDay() === 0 || d.getUTCDay() === 6; return sid === "P" ? 20 : we ? 23.5 : 23; };
+  const SLOTS = [{ id: "P", name: "Petang", en: "Evening", from: 17 }, { id: "M", name: "Malam", en: "Night", from: 20 }];
+  const slotEnd = (sid, d) => { const we = d.getUTCDay() === 0 || d.getUTCDay() === 6; return sid === "P" ? 20 : we ? 24 : 23; };
   const DAYS = ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu"], DAYS_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const DAYS_S = ["Ahd", "Isn", "Sel", "Rab", "Kha", "Jum", "Sab"];
 
@@ -18,7 +18,7 @@ window.AMBER_HR = (() => {
   const fromIso = (s) => new Date(s + "T00:00:00Z");
   const weekStart = (d) => addDays(d, -((d.getUTCDay() + 6) % 7)); // Monday
   const weekDays = (ws) => [0, 1, 2, 3, 4, 5, 6].map(i => addDays(ws, i));
-  const hhmm = (h, en) => { const H = Math.floor(h), M = Math.round((h - H) * 60); const pm = H >= 12; const h12 = H % 12 || 12; return `${h12}${M ? ":" + String(M).padStart(2, "0") : ""}${en ? (pm ? "pm" : "am") : (pm ? (H >= 19 ? "mlm" : "ptg") : "pg")}`; };
+  const hhmm = (h, en) => { const H = Math.floor(h), M = Math.round((h - H) * 60); const pm = H >= 12 && H < 24; const h12 = H % 12 || 12; return `${h12}${M ? ":" + String(M).padStart(2, "0") : ""}${en ? (pm ? "pm" : "am") : (H >= 24 ? "tgh mlm" : pm ? (H >= 19 ? "mlm" : "ptg") : "pg")}`; };
   const key = (br, d, sid) => `${br}|${iso(d)}|${sid}`;
 
   // ---------- sample ----------
@@ -43,7 +43,7 @@ window.AMBER_HR = (() => {
       });
       tt[s.id] = blocks;
     });
-    // evening classes that clash with the 4:30pm shift, so the rule can be seen
+    // evening classes that clash with the 5pm shift, so the rule can be seen
     const id = (n) => staff.find(x => x.name === n).id;
     tt[id("Aiman")].push([2, 16, 18, "CTU552"]); tt[id("Hafiz")].push([4, 17, 19, "ECO415"]); tt[id("Izzah")].push([1, 16, 18, "MAT183"]); tt[id("Nadia")].push([3, 16, 17.5, "BEL311"]);
     const ws = weekStart(today());

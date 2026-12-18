@@ -291,7 +291,7 @@
         <div class="hi">${tn(dLong(now), dLong(now))}</div>
         <h2>${greet()}, Akmal</h2>
         <p>${open ? "Semua cawangan sedang buka. Ini ringkasan jualan, order app dan stok." : "Kedai belum buka sekarang. Ini ringkasan jualan, order app dan stok anda."}</p>
-        <div class="st">${D.BRANCHES.map(b => `<span><i class="${open ? "on" : ""}"></i>${b.name} · ${open ? "Buka" : "Tutup"}</span>`).join("")}<span>${ic("clock")}${tn(open ? "Tutup 11:00 mlm" : "Buka 4:30 ptg", open ? "Closes 11:00 pm" : "Opens 4:30 pm")}</span></div>
+        <div class="st">${D.BRANCHES.map(b => `<span><i class="${open ? "on" : ""}"></i>${b.name} · ${open ? "Buka" : "Tutup"}</span>`).join("")}<span>${ic("clock")}${tn(open ? (D.myNow().getUTCDay() % 6 === 0 ? "Tutup 12:00 tgh mlm" : "Tutup 11:00 mlm") : "Buka 5:00 ptg", open ? (D.myNow().getUTCDay() % 6 === 0 ? "Closes 12:00 am" : "Closes 11:00 pm") : "Opens 5:00 pm")}</span></div>
       </div>
       <div class="acts">
         <a class="btn t" href="#stok">${ic("plus")}Terima stok</a>
