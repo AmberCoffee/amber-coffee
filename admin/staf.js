@@ -17,7 +17,7 @@
   const H = () => HR.H;
   const MEKEY = "amber-staf-me";
   // sign-in lasts only for this visit (owner 18 Dec): opening the link again always asks for a name + PIN
-  localStorage.removeItem(MEKEY); localStorage.removeItem("amber-staf-adm");
+  localStorage.removeItem(MEKEY); localStorage.removeItem("amber-staf-adm"); localStorage.removeItem("amber-staf-br");
   const SS = window.sessionStorage;
   let me = SS.getItem(MEKEY) || "";
   const V = { tab: "home" };
@@ -50,7 +50,7 @@
   };
   const vPick = () => {
     if (V.pinFor) return vPin();
-    const pb = V.pb || localStorage.getItem(BRKEY) || "";
+    const pb = V.pb || "";
     const admTop = admMode() ? admBar() : `<div class="adm-ask"><button data-adm>${ic("lock")}${tn("Admin / developer?", "Admin / developer?")}</button></div>`;
     if (!BR[pb]) return `${admTop}<section class="pick-me fade"><img src="../img/logo-mark-o.png" alt="" class="pm-fox"><h1>Selamat datang</h1><p>Anda kerja di cawangan mana?</p>
       <div class="pb-list">${D.BRANCHES.map(b => { const n = H().staff.filter(x => x.br === b.id).length; return `<button class="pb" data-pb="${b.id}" style="--c:${b.color}"><span class="pb-ic">${esc(b.name.split(" ").map(w => w[0]).join(""))}</span><span class="pb-t"><b>${b.name}</b><small>${esc(b.full)}</small></span><span class="pb-n"><b class="num">${n}</b><small>staf</small></span>${ic("right")}</button>`; }).join("")}</div>
@@ -327,7 +327,7 @@
   document.addEventListener("click", (e) => {
     const t = e.target.closest("button,[data-tab]"); if (!t) return;
     const s = who();
-    if (t.matches("[data-pb]")) { V.pb = t.dataset.pb; V.pq = ""; if (V.pb) localStorage.setItem(BRKEY, V.pb); else localStorage.removeItem(BRKEY); render(); window.scrollTo(0, 0); return; }
+    if (t.matches("[data-pb]")) { V.pb = t.dataset.pb; V.pq = ""; render(); window.scrollTo(0, 0); return; }
     if (t.matches("[data-adm]")) { V.pinFor = "__adm"; V.pin = ""; V.pinBad = 0; render(); window.scrollTo(0, 0); return; }
     if (t.matches("[data-admoff]")) { SS.removeItem(ADMKEY); me = ""; SS.removeItem(MEKEY); V.tab = "home"; V.pick = 0; toast(L("Keluar mod admin", "Left admin mode")); render(); window.scrollTo(0, 0); return; }
     if (t.matches("[data-me]")) { const id = t.dataset.me; if (!HR.hasPin(id) || admMode()) { me = id; SS.setItem(MEKEY, me); V.tab = "home"; render(); window.scrollTo(0, 0); return; } V.pinFor = id; V.pin = ""; V.pinBad = 0; render(); window.scrollTo(0, 0); return; }
