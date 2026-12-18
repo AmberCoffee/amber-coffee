@@ -9,7 +9,7 @@ window.AMBER_SOP = (() => {
     mineral: ["Air mineral", "Mineral water", "SPRITZER", 1, "#DCEBF2"],
     shot: ["Espresso shot (36 g)", "Espresso shot (36 g)", "BEAN", 18, "#4A2A1C"], // 36 g shot pulled from ~18 g beans (double shot): confirm with owner
     honey: ["Madu", "Honey", "HONEY", 1, "#E8A33A"],
-    cham: ["Susu cham", "Cham milk", "CONDENSED", 0.5, "#EBD9B8"], // 1 can condensed : 1 can evaporated (evaporated not in stock master)
+    cham: ["Susu cham", "Cham milk", "CONDENSED", 0.5, "#EBD9B8", ["EVAP", 0.5]], // 1 can condensed : 1 can evaporated
     caramel: ["Sirap caramel", "Caramel syrup", "SY-CARAMEL", 1, "#C27A2C"],
     flav: ["Sirap perisa pilihan", "Chosen flavour syrup", "FLAV", 1, "#C98B3E"],
     chocsauce: ["Sos coklat", "Chocolate sauce", "SAUCE-CH", 1, "#3E2116"],
@@ -99,7 +99,7 @@ window.AMBER_SOP = (() => {
       const amount = u === "pump" ? q * x * ing[3] : q * ing[3];
       if (ing[2] === "FLAV") put(FLAV[variant.split(" ")[0]], amount);
       else if (ing[2] === "MBASE") { put("MATCHA-Y", amount * 60 / MB); put("SUGAR", amount * 50 / MB); }
-      else put(ing[2], amount);
+      else { put(ing[2], amount); if (ing[5]) put(ing[5][0], amount / ing[3] * ing[5][1]); }
     }));
     const out = Object.entries(add).map(([c, q]) => [c, q]);
     out.push(["CUP-PL", 1], [d.dome ? "LID-D" : "LID-F", 1], ["STRAW", 1]);

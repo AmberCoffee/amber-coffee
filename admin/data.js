@@ -30,6 +30,7 @@
     ["LID-D", "Penutup Dome", "pk", "50 pcs", 10, 30, 0, 11, 50, "pcs"],
     ["MILK", "Fresh Milk (1Lx12)", "ds", "1 ctn", 2, 10, 67.5, 3, 12000, "ml"],
     ["CONDENSED", "Condensed Milk - Gold Coin", "ds", "1 tin", 3, 10, 3.1, 4, 390, "ml"],
+    ["EVAP", "Evaporated Milk (susu cair)", "ds", "1 tin", 3, 10, 0, 0, 390, "ml"], // added 18 Dec for susu cham (owner OK'd); price + Tapah count still to fill
     ["HONEY", "Honey CED", "ds", "500 ml", 5, 10, 12.9, 6, 500, "ml"],
     ["SUGAR", "Tian Sugar", "ds", "3 L", 1, 3, 28.5, 2, 3000, "ml"],
     ["FN-SPARK", "F&N Sparkling (325ml x24)", "rtd", "1 ctn", 3, 6, 35, 4, 7800, "ml"],
