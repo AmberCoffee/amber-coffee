@@ -16,7 +16,7 @@
   const nowH = () => { const n = D.myNow(); return n.getUTCHours() + n.getUTCMinutes() / 60; };
   const H = () => HR.H;
   const MEKEY = "amber-staf-me";
-  if (localStorage.getItem("amber-staf-v") !== "2") { localStorage.removeItem(MEKEY); localStorage.setItem("amber-staf-v", "2"); }
+  if (localStorage.getItem("amber-staf-v") !== "3") { localStorage.removeItem(MEKEY); localStorage.setItem("amber-staf-v", "3"); } // v3: PIN sign-in
   let me = localStorage.getItem(MEKEY) || "";
   const V = { tab: "home" };
   const params = new URLSearchParams(location.search), CI = params.get("ci"), CK = params.get("k");
@@ -33,14 +33,25 @@
 
   // ---------- pick who you are (until sign-in) ----------
   const BRKEY = "amber-staf-br";
+  // PIN pad after picking a name (owner 18 Dec): stops anyone picking someone else's name
+  const vPin = () => {
+    const x = H().staff.find(z => z.id === V.pinFor), lock = (V.lockUntil || 0) > Date.now(), left = Math.ceil(((V.lockUntil || 0) - Date.now()) / 1000);
+    return `<section class="pin-wrap fade"><button class="pb-back" data-pinback>${ic("back")}<span>${tn("Bukan saya", "Not me")}</span></button>
+      <div class="pin-who">${av(x)}<h1 translate="no">${esc(x.name)}</h1><p>${tn("Masukkan PIN 4 digit anda", "Enter your 4-digit PIN")}</p></div>
+      <div class="pin-dots${V.pinBad ? " bad" : ""}">${[0, 1, 2, 3].map(i => `<i class="${i < (V.pin || "").length ? "on" : ""}"></i>`).join("")}</div>
+      <p class="pin-msg">${lock ? tn(`Terlalu banyak cubaan. Cuba lagi dalam ${left} saat.`, `Too many tries. Try again in ${left} s.`) : V.pinBad ? tn("PIN salah, cuba lagi", "Wrong PIN, try again") : "&nbsp;"}</p>
+      <div class="pin-pad">${["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"].map(k => k === "" ? "<span></span>" : `<button data-key="${k}" ${lock ? "disabled" : ""} aria-label="${k === "del" ? "Padam" : k}">${k === "del" ? ic("back") : k}</button>`).join("")}</div>
+      <p class="sub" style="text-align:center;margin-top:16px">${tn("Lupa PIN? Minta pada manager cawangan.", "Forgot your PIN? Ask your branch manager.")}</p></section>`;
+  };
   const vPick = () => {
+    if (V.pinFor) return vPin();
     const pb = V.pb || localStorage.getItem(BRKEY) || "";
     if (!BR[pb]) return `<section class="pick-me fade"><img src="../img/logo-mark-o.png" alt="" class="pm-fox"><h1>Selamat datang</h1><p>Anda kerja di cawangan mana?</p>
       <div class="pb-list">${D.BRANCHES.map(b => { const n = H().staff.filter(x => x.br === b.id).length; return `<button class="pb" data-pb="${b.id}" style="--c:${b.color}"><span class="pb-ic">${esc(b.name.split(" ").map(w => w[0]).join(""))}</span><span class="pb-t"><b>${b.name}</b><small>${esc(b.full)}</small></span><span class="pb-n"><b class="num">${n}</b><small>staf</small></span>${ic("right")}</button>`; }).join("")}</div>
       <p class="sub" style="text-align:center;margin-top:18px">Nama staf ialah contoh sehingga senarai sebenar dimasukkan.</p></section>`;
     const q = (V.pq || "").trim().toLowerCase(), team = H().staff.filter(x => x.br === pb).sort((x, y) => x.name.localeCompare(y.name)), list = team.filter(x => !q || x.name.toLowerCase().includes(q));
     return `<section class="pick-me fade"><button class="pb-back" data-pb="">${ic("back")}<span>Tukar cawangan</span></button>
-      <div class="pb-head" style="--c:${BR[pb].color}"><i class="dot" style="--c:${BR[pb].color}"></i><div><h1>${BR[pb].name}</h1><p>Tekan nama anda. Nanti anda log masuk dengan e-mel.</p></div></div>
+      <div class="pb-head" style="--c:${BR[pb].color}"><i class="dot" style="--c:${BR[pb].color}"></i><div><h1>${BR[pb].name}</h1><p>Tekan nama anda, kemudian masukkan PIN 4 digit.</p></div></div>
       <label class="search pq">${ic("search")}<input id="pq" type="search" placeholder="Cari nama..." value="${esc(V.pq || "")}" autocomplete="off"></label>
       <div class="pm-grid">${list.map(x => `<button class="pm2" data-me="${x.id}">${av(x)}<b translate="no">${esc(x.name)}</b>${x.role === "sv" ? `<small class="svb">Supervisor</small>` : `<small>Staf</small>`}</button>`).join("") || `<p class="sub">Tiada nama "${esc(V.pq)}"</p>`}</div></section>`;
   };
@@ -310,7 +321,20 @@
     const t = e.target.closest("button,[data-tab]"); if (!t) return;
     const s = who();
     if (t.matches("[data-pb]")) { V.pb = t.dataset.pb; V.pq = ""; if (V.pb) localStorage.setItem(BRKEY, V.pb); else localStorage.removeItem(BRKEY); render(); window.scrollTo(0, 0); return; }
-    if (t.matches("[data-me]")) { me = t.dataset.me; localStorage.setItem(MEKEY, me); V.tab = "home"; render(); window.scrollTo(0, 0); return; }
+    if (t.matches("[data-me]")) { const id = t.dataset.me; if (!HR.hasPin(id)) { me = id; localStorage.setItem(MEKEY, me); V.tab = "home"; render(); window.scrollTo(0, 0); return; } V.pinFor = id; V.pin = ""; V.pinBad = 0; render(); window.scrollTo(0, 0); return; }
+    if (t.matches("[data-pinback]")) { V.pinFor = null; render(); return; }
+    if (t.matches("[data-key]")) { if ((V.lockUntil || 0) > Date.now()) return; const k = t.dataset.key; V.pinBad = 0;
+      if (k === "del") V.pin = (V.pin || "").slice(0, -1); else if ((V.pin || "").length < 4) V.pin = (V.pin || "") + k;
+      if (V.pin.length === 4) {
+        const id = V.pinFor, p = V.pin; V.still = 1; render(); V.still = 0;
+        HR.checkPin(id, p).then(ok => {
+          if (ok) { me = id; localStorage.setItem(MEKEY, me); V.pinFor = null; V.pin = ""; V.tries = 0; V.tab = "home"; render(); window.scrollTo(0, 0); toast(L(`Selamat datang, ${who().name}!`, `Welcome, ${who().name}!`)); return; }
+          V.tries = (V.tries || 0) + 1; V.pin = ""; V.pinBad = 1; if (navigator.vibrate) navigator.vibrate(120);
+          if (V.tries >= 5) { V.tries = 0; V.lockUntil = Date.now() + 30e3; const tick = setInterval(() => { if (Date.now() > V.lockUntil) clearInterval(tick); if (V.pinFor) render(); }, 1000); }
+          V.still = 1; render(); V.still = 0; });
+        return;
+      }
+      V.still = 1; render(); V.still = 0; return; }
     if (t.matches("[data-switch]")) { me = ""; localStorage.removeItem(MEKEY); V.pb = who()?.br; render(); return; }
     if (t.matches("[data-tab]")) { if (t.dataset.tab !== "syif" || V.tab === "syif") V.pick = 0; if (V.tab === "sop" && t.dataset.tab === "sop") { V.sop = null; V.prep = null; } V.tab = t.dataset.tab; render(); window.scrollTo(0, 0); return; }
     if (t.matches("[data-close]")) { close(); return; }
@@ -357,6 +381,7 @@
   document.addEventListener("change", (e) => { if (e.target.id === "fP" && e.target.files[0]) $("#fPn").textContent = e.target.files[0].name; });
   $("#scrim").addEventListener("click", close);
   document.addEventListener("amber-lang", render);
+  document.addEventListener("keydown", (e) => { if (!V.pinFor || who()) return; const k = /^[0-9]$/.test(e.key) ? e.key : e.key === "Backspace" ? "del" : null; if (k) { const b = $(`[data-key="${k}"]`); if (b && !b.disabled) b.click(); } });
   // live: another tab or phone (once the worker syncs) changed the roster
   window.addEventListener("storage", (e) => { if (e.key !== HR.KEY) return; HR.reload(); if (V.tab === "syif" || V.tab === "home") { const y = window.scrollY; V.still = 1; render(); V.still = 0; window.scrollTo(0, y); } });
   render();

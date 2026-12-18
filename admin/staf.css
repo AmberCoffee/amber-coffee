@@ -243,3 +243,20 @@ body.ps{background:var(--paper);padding-bottom:110px}
 .note.warnn{background:var(--warn-bg);color:var(--warn)}
 .lgc{min-height:52px}
 .lgc{gap:2px;padding:4px 0;min-height:46px}.dt{width:18px;height:18px;border-radius:6px;font-size:8.5px}
+
+/* ---------- PIN sign-in ---------- */
+.pin-wrap{max-width:360px;margin:0 auto;padding-top:4px}
+.pin-who{display:flex;flex-direction:column;align-items:center;text-align:center;margin:14px 0 8px}
+.pin-who .sav{width:72px;height:72px;border-radius:24px;font-size:30px;margin-bottom:10px;box-shadow:0 14px 28px -14px var(--c)}
+.pin-who p{color:var(--mute);margin-top:4px}
+.pin-dots{display:flex;justify-content:center;gap:16px;margin:18px 0 6px}
+.pin-dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink2);transition:all .15s}
+.pin-dots i.on{background:var(--org);border-color:var(--org);transform:scale(1.1)}
+.pin-dots.bad{animation:shake .4s}.pin-dots.bad i{border-color:var(--crit)}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.pin-msg{text-align:center;font:700 13px var(--hf);color:var(--crit);min-height:20px}
+.pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:10px}
+.pin-pad button{height:64px;border-radius:20px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);font:800 26px var(--hf);color:var(--ink);display:grid;place-items:center;transition:transform .08s,background .15s}
+.pin-pad button:active{transform:scale(.94);background:var(--org-50)}
+.pin-pad button[data-key=del]{background:transparent;box-shadow:none;border-color:transparent}.pin-pad button svg{width:26px;height:26px}
+.pin-pad button:disabled{opacity:.4}

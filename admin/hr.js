@@ -153,6 +153,10 @@ window.AMBER_HR = (() => {
   let H;
   try { H = JSON.parse(localStorage.getItem(KEY) || "null"); } catch { H = null; }
   if (!H || H.v !== 4) { H = sample(); }
+  // 4-digit PIN per staff (owner 18 Dec): pins.js holds only SHA-256 hashes (the site is public); the owner has the list
+  const PINS = window.AMBER_PINS || {};
+  const hasPin = (id) => !!PINS[id];
+  const checkPin = async (id, p) => { if (!PINS[id]) return true; const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`amber-pin|${id}|${p}`)); return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("") === PINS[id]; };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(H)); } catch {} };
   save();
   const reset = () => { H = sample(); save(); return H; };
@@ -162,5 +166,5 @@ window.AMBER_HR = (() => {
   // picking window: every Saturday and Sunday for next week (first come first served); the boss can open it early
   const pickWindow = () => { const t = today(); return isWE(t) || !!H.pickOpen; };
   const pickWeek = () => addDays(weekStart(today()), 7);
-  return { get H() { return H; }, save, reset, reload, KEY, NEED, need, needK, pickWindow, pickWeek, MAXW, POS, isBarista, canTake: (s, d, sid) => canTake(H, s, d, sid), shiftsOf: (id, ws) => shiftsOf(H, id, ws), SLOTS, slotEnd, DAYS, DAYS_EN, DAYS_S, today, addDays, iso, fromIso, weekStart, weekDays, hhmm, key, avail, clash, inExam, onLeave, autoFill: (ws) => autoFill(H, ws), hoursOf: (id, ws) => hoursOf(H, id, ws), lateMin: (k, id) => lateMin(H, k, id), att: (k, id) => ATT_STATE(H, k, id), dayCode };
+  return { get H() { return H; }, save, reset, reload, hasPin, checkPin, KEY, NEED, need, needK, pickWindow, pickWeek, MAXW, POS, isBarista, canTake: (s, d, sid) => canTake(H, s, d, sid), shiftsOf: (id, ws) => shiftsOf(H, id, ws), SLOTS, slotEnd, DAYS, DAYS_EN, DAYS_S, today, addDays, iso, fromIso, weekStart, weekDays, hhmm, key, avail, clash, inExam, onLeave, autoFill: (ws) => autoFill(H, ws), hoursOf: (id, ws) => hoursOf(H, id, ws), lateMin: (k, id) => lateMin(H, k, id), att: (k, id) => ATT_STATE(H, k, id), dayCode };
 })();
