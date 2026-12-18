@@ -260,3 +260,9 @@ body.ps{background:var(--paper);padding-bottom:110px}
 .pin-pad button:active{transform:scale(.94);background:var(--org-50)}
 .pin-pad button[data-key=del]{background:transparent;box-shadow:none;border-color:transparent}.pin-pad button svg{width:26px;height:26px}
 .pin-pad button:disabled{opacity:.4}
+.adm-ask{display:flex;justify-content:flex-end;margin:-4px 0 -6px}
+.adm-ask button{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);font:700 12.5px var(--hf);color:var(--ink2)}.adm-ask svg{width:14px;height:14px}
+.adm-bar{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:0 0 12px;border-radius:14px;background:#211812;color:#F2A516;font:700 12.5px var(--hf)}
+.adm-bar svg{width:16px;height:16px;flex:none}.adm-bar span{flex:1;color:#fff}
+.adm-bar button{padding:6px 12px;border-radius:99px;background:#F2A516;color:#211812;font:800 12px var(--hf)}
+.pin-who .sav.adm{background:#211812;color:#F2A516;--c:#211812}.pin-who .sav.adm svg{width:32px;height:32px}

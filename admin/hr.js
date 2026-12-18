@@ -156,7 +156,7 @@ window.AMBER_HR = (() => {
   // 4-digit PIN per staff (owner 18 Dec): pins.js holds only SHA-256 hashes (the site is public); the owner has the list
   const PINS = window.AMBER_PINS || {};
   const hasPin = (id) => !!PINS[id];
-  const checkPin = async (id, p) => { if (!PINS[id]) return true; const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`amber-pin|${id}|${p}`)); return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("") === PINS[id]; };
+  const checkPin = async (id, p) => { if (!PINS[id]) return !String(id).startsWith("__"); const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`amber-pin|${id}|${p}`)); return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("") === PINS[id]; };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(H)); } catch {} };
   save();
   const reset = () => { H = sample(); save(); return H; };
