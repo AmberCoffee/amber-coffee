@@ -77,7 +77,7 @@
   // RECIPES: ANGGARAN (estimates) for a 16 oz cup until the owner sends the drink SOPs. Editable in Admin (Resepi).
   // drink -> [[item code, quantity in recipe units (g / ml / pcs)]]
   const CUP = [["CUP-PL", 1], ["LID-F", 1], ["STRAW", 1]], CUPD = [["CUP-PL", 1], ["LID-D", 1], ["STRAW", 1]];
-  const RECIPES = {
+  const EST = {
     "Signature Amber Latte": [["BEAN", 18], ["MILK", 200], ["HONEY", 15], ...CUP],
     "Caramel Latte": [["BEAN", 18], ["MILK", 200], ["SY-CARAMEL", 20], ...CUP],
     "Hazelnut Latte": [["BEAN", 18], ["MILK", 200], ["SY-HAZELNUT", 20], ...CUP],
@@ -110,6 +110,10 @@
     "Sparkling Strawberry Lychee": [["FD-STRAW", 20], ["SY-LYCHEE", 15], ["FN-SPARK", 200], ...CUP],
     "Sparkling Kiwi": [["FM-KIWI", 35], ["FN-SPARK", 200], ...CUP]
   };
+  // 18 Dec: owner's SOP sheets (sop.js) replace the estimates; drinks without an SOP keep the estimate.
+  const SOPR = (window.AMBER_SOP || {}).RECIPES || {};
+  const RECIPES = Object.assign({}, EST, SOPR);
+  const FROM_SOP = Object.keys(SOPR).filter(n => n in EST);
   const RCAT = { Kopi: ["Signature Amber Latte", "Caramel Latte", "Hazelnut Latte", "Vanilla Latte", "Mocha", "Salted Caramel Macchiato", "Spanish Latte", "Cappuccino", "Cafe Latte", "Americano"],
     Matcha: ["Honey Matcha Latte", "Matcha Latte", "Strawberry Matcha Latte"],
     Coklat: ["Signature Chocolate", "Australian Chocolate", "Hazelnut Chocolate", "Caramel Chocolate", "Vanilla Chocolate", "Blackforest Chocolate", "Strawberry Chocolate"],
@@ -201,7 +205,7 @@
     return out;
   };
 
-  window.AMBER_DATA = { BRANCHES, ITEMS, GROUPS, CATINFO, RECIPES, RCAT, sampleSold, DRINKS, HOURS, myNow, dayKey, daySales, openFrac, sampleStock, sampleAppOrders, rng, hash };
+  window.AMBER_DATA = { BRANCHES, ITEMS, GROUPS, CATINFO, RECIPES, FROM_SOP, RCAT, sampleSold, DRINKS, HOURS, myNow, dayKey, daySales, openFrac, sampleStock, sampleAppOrders, rng, hash };
 
   // English names for item / category / unit words (used by the BM/EN switch)
   const T = window.AMBER_T = window.AMBER_T || {};

@@ -136,27 +136,151 @@
       <div class="fld"><label for="cC">Kod subjek</label><input id="cC" placeholder="contoh CSC110" autocapitalize="characters"></div></div>
       <div class="sf"><button class="btn sec" data-close>Batal</button><button class="btn pri" data-savec>${ic("check")}Simpan</button></div>`);
 
+  // ---------- SOP (visual drink guide, from sop.js) ----------
+  const SOP = window.AMBER_SOP;
+  Object.assign(P, { stir: "M16 3 9.5 13M7 13.5h6.5L12 21H8.5z", blend: "M7 3h10l-2 10H9zM9 13h6v3H9zM8 16h8v5H8z", drizzle: "M3 8c3-3 5 3 9 0s6 3 9 0M3 15c3-3 5 3 9 0s6 3 9 0", crush: "M8 3h8v5H8zM12 8v5M5 17h14l-2 4H7z", pour: "M3 5h10v4l-3 3H3zM13 7l4 4M18 14v3M15 16v4M21 16v4", info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7.5h.01", ice: "M4 10h8v8H4zM12 4h8v8h-8z", pump: "M9 3h7M13 3v4M9 7h8v3l2 3v8H7v-8l2-3z", shot: "M6 8h12l-1.5 11.5a2 2 0 0 1-2 1.5h-5a2 2 0 0 1-2-1.5zM10 2.5c0 1.5 1.5 2 1.5 3.5M14 2.5c0 1.5-1.5 2-1.5 3.5", scale: "M4 20h16l-2.5-9h-11zM9 11a3 3 0 0 1 6 0M12 4v4", jug: "M7 4h9l-1 16H8zM16 7h2.5v5H16M9.5 9h3M9.5 13h3", lid: "M3 14h18M5.5 14c0-4.5 3-8 6.5-8s6.5 3.5 6.5 8M12 3v3", cup: "M6 6h12l-1.5 15h-9zM4.5 6h15M10 2.5h4", list: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01", reset: "M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 4v4.5h4.5" });
+  const XA = { pourmix: ["Tuang campuran dari cawan sukat", "Pour in the mix from the measurement cup", "pour"], pourb: ["Tuang ke dalam cawan hidang", "Pour into the serving cup", "pour"] };
+  const CC = Object.fromEntries(SOP.CATS.map(c => [c.id, c]));
+  const isPrep = (d) => SOP.PREP.includes(d);
+  // add the steps the sheets leave implied: pour the mix, pour the blend, put the lid on
+  const stagesOf = (d) => {
+    const st = d.st.map(([s, steps]) => [s, steps.slice()]);
+    if (isPrep(d)) return st;
+    const has = (s) => st.find(x => x[0] === s), h = has("hidang");
+    if (has("ukur") && h && !h[1].some(x => x[1] === "act" && x[2] === "mix")) h[1].push([0, "act", "pourmix"]);
+    if (has("blender")) { if (h) h[1].push([0, "act", "pourb"]); else st.push(["hidang", [[0, "act", "pourb"]]]); }
+    (has("hidang") || st[st.length - 1])[1].push([0, "lid", d.dome ? "dome" : "flat"]);
+    return st;
+  };
+  const hexMix = (parts) => { let r = 0, g = 0, b = 0, w = 0; parts.forEach(([c, q]) => { const n = parseInt(c.slice(1), 16); r += (n >> 16) * q; g += (n >> 8 & 255) * q; b += (n & 255) * q; w += q; }); if (!w) return "#EEE"; const h = (x) => Math.round(x / w).toString(16).padStart(2, "0"); return "#" + h(r) + h(g) + h(b); };
+  const LIGHT = ["milk", "water", "mineral", "soda", "foam", "ice"];
+  const volOf = (q, u, k, x) => u === "ml" ? q : u === "g" ? q * 0.8 : u === "pump" ? q * x : u === "shot" ? 36 * q : 0;
+  const tint = (k, v) => [SOP.ING[k][4], v * (LIGHT.includes(k) ? 1 : 8)];
+  // layered picture of the finished cup
+  const CAP = 260;
+  const cupModel = (d) => {
+    const layers = [], m = { ice: 0, dome: !!d.dome, wall: null, top: null, fizz: d.c === "refresher" };
+    let mix = null, blend = null;
+    stagesOf(d).forEach(([s, steps]) => steps.forEach(([q, u, k, x]) => {
+      if (u === "lid") return;
+      if (s === "ukur") { if (u === "act") return; const v = volOf(q, u, k, x); mix ||= { v: 0, t: [] }; mix.v += v; mix.t.push(tint(k, v)); return; }
+      if (s === "blender") { if (u === "act" || u === "ice") { if (u === "ice") m.ice = 0; return; } const v = volOf(q, u, k, x); blend ||= { v: 0, t: [] }; blend.v += v; blend.t.push(tint(k, v)); return; }
+      if (u === "ice") { m.ice = 1; return; }
+      if (u === "act") {
+        if (k === "stir" && layers.length > 1) { const v = layers.reduce((a, l) => a + l.v, 0), c = hexMix(layers.map(l => [l.c, l.w])); layers.length = 0; layers.push({ v, c, w: v }); }
+        else if (k === "wall") m.wall = SOP.ING[x][4];
+        else if (k === "top") m.top = (SOP.ING[d.st[1]?.[1].find(z => z[2] === "wall")?.[3]] || SOP.ING.scsauce)[4];
+        else if (k === "pourmix" || k === "mix") { if (mix) layers.push({ v: mix.v, c: hexMix(mix.t), w: mix.v * 3 }); mix = null; }
+        else if (k === "pourb" && blend) layers.push({ v: CAP * 0.95, c: hexMix(blend.t), w: 1, frappe: 1 });
+        return;
+      }
+      if (x === "drizzle") return;
+      const cur = layers.reduce((a, l) => a + l.v, 0), v = u === "half" ? Math.max(0, CAP * 0.5 - cur) : volOf(q, u, k, x);
+      const last = layers[layers.length - 1];
+      if (last && last.k === k) { last.v += v; last.w += v; } else layers.push({ k, v, c: SOP.ING[k][4], w: v * (LIGHT.includes(k) ? 1 : 8) });
+    }));
+    if (d.c === "refresher" && layers.length > 1) { const top = layers.pop(), mixd = layers.reduce((a, l) => a + l.v, 0); layers.length = 0; layers.push({ v: mixd, c: hexMix([[SOP.ING[d.st[0][1].find(z => z[1] !== "act")[2]][4], 3], ["#FFFFFF", 1]]) }, top); }
+    const tot = layers.reduce((a, l) => a + l.v, 0), sc = tot > CAP ? CAP / tot : 1;
+    m.layers = layers.map(l => ({ ...l, f: l.v * sc / CAP }));
+    return m;
+  };
+  const cupSvg = (d, big) => {
+    const m = cupModel(d), id = "c" + Math.abs(D.hash(d.n + (big ? "b" : ""))), Y0 = 160, HH = 142, yf = (f) => Y0 - f * HH * 0.94;
+    let f0 = 0, rects = "";
+    m.layers.forEach(l => { const f1 = f0 + l.f; rects += `<rect x="0" y="${yf(f1).toFixed(1)}" width="120" height="${(yf(f0) - yf(f1) + 0.6).toFixed(1)}" fill="${l.c}"/>`; f0 = f1; });
+    const topY = yf(f0);
+    const ice = m.ice ? [[30, 0.18, 14], [58, 0.12, -8], [80, 0.22, 10], [44, 0.4, -14], [70, 0.46, 6], [34, 0.62, 8], [62, 0.7, -10], [84, 0.58, 16]].filter(([, f]) => f < f0 - 0.06).map(([x, f, r]) => `<rect x="${x - 9}" y="${(yf(f) - 9).toFixed(1)}" width="18" height="18" rx="4" transform="rotate(${r} ${x} ${yf(f).toFixed(1)})" fill="#fff" fill-opacity=".45" stroke="#fff" stroke-opacity=".7"/>`).join("") : "";
+    const fizz = m.fizz ? Array.from({ length: 14 }, (_, i) => { const x = 22 + (i * 37) % 76, f = 0.08 + ((i * 53) % 80) / 100 * (f0 - 0.1); return `<circle cx="${x}" cy="${yf(f).toFixed(1)}" r="${1.4 + (i % 3) * 0.7}" fill="#fff" fill-opacity=".8" class="fz" style="animation-delay:${(i * 0.23).toFixed(2)}s"/>`; }).join("") : "";
+    const wall = m.wall ? Array.from({ length: 7 }, (_, i) => `<path d="M${10 + i * 16} ${topY - 2} q 6 ${30 + (i % 3) * 14} -2 ${60 + (i % 2) * 30}" stroke="${m.wall}" stroke-width="3.2" fill="none" stroke-linecap="round" opacity=".9"/>`).join("") : "";
+    const top = m.top ? `<path d="M26 ${topY + 3} l10 -4 10 4 10 -4 10 4 10 -4 10 4 10 -4" stroke="${m.top}" stroke-width="2.6" fill="none" stroke-linecap="round"/>` : "";
+    const dome = m.dome ? `<path d="M10 18 Q60 -22 110 18Z" fill="#fff" fill-opacity=".55" stroke="#C9BBA9" stroke-width="1.5"/><path d="M14 18 Q60 -8 106 18" fill="${m.layers[0]?.c || "#fff"}" fill-opacity=".35"/>` : `<rect x="8" y="12" width="104" height="7" rx="3.5" fill="#fff" fill-opacity=".7" stroke="#C9BBA9" stroke-width="1.5"/>`;
+    return `<svg class="so-cup${big ? " big" : ""}" viewBox="0 -8 120 172" role="img" aria-label="${esc(d.n)}"><defs><clipPath id="${id}"><path d="M12 19 L108 19 L96 160 Q95 163 92 163 L28 163 Q25 163 24 160 Z"/></clipPath><linearGradient id="${id}g" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".25" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient></defs>
+      <path d="M60 -20 L72 60" stroke="${CC[d.c]?.c || "#D64614"}" stroke-width="5" stroke-linecap="round" opacity=".9"/>
+      <g clip-path="url(#${id})"><rect x="0" y="0" width="120" height="170" fill="#FCF8F2"/>${rects}${wall}${ice}${fizz}${top}<rect x="0" y="0" width="120" height="170" fill="url(#${id}g)"/></g>
+      <path d="M12 19 L108 19 L96 160 Q95 163 92 163 L28 163 Q25 163 24 160 Z" fill="none" stroke="#C9BBA9" stroke-width="1.6"/>${dome}</svg>`;
+  };
+  // cup line guide (16 oz)
+  const guideSvg = () => {
+    const Y0 = 160, HH = 142, yf = (f) => Y0 - f * HH, xr = (f) => 96 + (108 - 96) * f;
+    return `<svg class="so-guide" viewBox="0 0 250 176" role="img" aria-label="Panduan cawan"><path d="M12 19 L108 19 L96 160 Q95 163 92 163 L28 163 Q25 163 24 160 Z" fill="#fff" stroke="#C9BBA9" stroke-width="1.6"/>
+      ${SOP.LINES.map(([, bm, enL, p, c]) => { const y = yf(p / 100), xl = 24 - (12 * p / 100); return `<line x1="${xl + 2}" y1="${y}" x2="${xr(p / 100) - 2}" y2="${y}" stroke="${c}" stroke-width="3" stroke-dasharray="6 4" stroke-linecap="round"/><circle cx="${xr(p / 100) + 6}" cy="${y}" r="3" fill="${c}"/><text x="${xr(p / 100) + 14}" y="${y + 4}" font-size="11.5" font-weight="800" fill="#1A1410">${esc(L(bm, enL))}</text>`; }).join("")}</svg>`;
+  };
+  const unitTxt = (q, u, x) => u === "pump" ? [`${q} pam`, `${q} pump${q > 1 ? "s" : ""}`] : u === "shot" ? [`${q} shot`, `${q} shot`] : u === "ml" ? [`${q} ml`, `${q} ml`] : u === "g" ? [`${q} g`, `${q} g`] : ["", ""];
+  const pumps = (q) => `<span class="so-pumps">${Array.from({ length: Math.ceil(q) }, (_, i) => `<i class="${q - i < 1 ? "hf" : ""}">${ic("pump")}</i>`).join("")}</span>`;
+  const stepHtml = (d, si, i, [q, u, k, x], n, variant) => {
+    const key = `${d.n}|${si}|${i}`, done = V.tick?.[key];
+    let col = "#C9BBA9", icon = "info", title = ["", ""], qty = "", sub = ["", ""];
+    if (u === "act") { const a = SOP.ACT[k] || XA[k]; icon = a[2]; title = [a[0], a[1]]; if (x && SOP.ING[x]) { col = SOP.ING[x][4]; sub = [SOP.ING[x][0], SOP.ING[x][1]]; } else col = CC[d.c].c; }
+    else if (u === "lid") { icon = "lid"; col = CC[d.c].c; title = x === "dome" ? ["Tutup dengan penutup dome", "Close with a dome lid"] : ["Tutup dengan penutup lid", "Close with a flat lid"]; sub = ["Letak straw. Siap!", "Add a straw. Done!"]; }
+    else if (u === "ice") { icon = "ice"; col = "#8FC7DC"; title = ["Masukkan ais", "Add ice"]; }
+    else if (u === "half") { icon = "jug"; col = SOP.ING[k][4]; title = [`${SOP.ING[k][0]} hingga separuh cawan`, `${SOP.ING[k][1]} up to half the cup`]; sub = ["Ikut garis separuh cawan", "Use the half-cup line"]; }
+    else { const g = SOP.ING[k]; col = g[4]; icon = { pump: "pump", g: "scale", shot: "shot" }[u] || "jug";
+      let nm = [g[0], g[1]]; if (k === "flav" && variant) { const f = variant.split(" ")[0], fe = { Hazelnut: ["Sirap hazelnut", "Hazelnut syrup"], Vanilla: ["Sirap vanilla", "Vanilla syrup"], Caramel: ["Sirap caramel", "Caramel syrup"] }[f]; if (fe) nm = fe; }
+      title = nm; const ut = unitTxt(q, u, x); qty = tn(ut[0], ut[1]);
+      if (u === "pump") sub = [`${x} ml setiap pam = ${Math.round(q * x * 10) / 10} ml`, `${x} ml per pump = ${Math.round(q * x * 10) / 10} ml`];
+      if (x === "drizzle") sub = ["Untuk drizzle", "For the drizzle"]; }
+    const light = /^#(F|E|D[9A-F])/i.test(col);
+    return `<button class="so-step${done ? " done" : ""}" data-tick="${esc(key)}" style="--sc:${col}"><span class="so-n">${done ? ic("check") : n}</span><span class="so-ic${light ? " lt" : ""}">${ic(icon)}</span>
+      <span class="so-tx"><b>${tn(title[0], title[1])}</b>${sub[0] ? `<small>${tn(sub[0], sub[1])}</small>` : ""}${u === "pump" ? pumps(q) : ""}</span>${qty ? `<span class="so-q">${qty}</span>` : ""}</button>`;
+  };
+  const vSopList = () => {
+    const q = (V.sq || "").trim().toLowerCase(), c = V.sc || "";
+    const list = SOP.DRINKS.filter(d => (!c || d.c === c) && (!q || [d.n, d.label || "", ...(d.v || [])].join(" ").toLowerCase().includes(q)));
+    return `<h2 class="ph">${tn("SOP air", "Drink SOPs")}</h2><p class="sub">${tn("Cara buat setiap air ikut SOP Amber. Tekan air untuk tengok langkah demi langkah.", "How to make every drink the Amber way. Tap a drink for the step by step guide.")}</p>
+      <label class="search pq so-sr">${ic("search")}<input id="sq" type="search" placeholder="${esc(L("Cari air...", "Search drinks..."))}" value="${esc(V.sq || "")}" autocomplete="off"></label>
+      <div class="so-cats"><button class="${!c ? "on" : ""}" data-sc="" style="--cc:#1A1410">${tn("Semua", "All")}</button>${SOP.CATS.map(x => `<button class="${c === x.id ? "on" : ""}" data-sc="${x.id}" style="--cc:${x.c}"><i></i>${tn(x.bm, x.en)}</button>`).join("")}</div>
+      ${!q && !c ? `<div class="so-tools"><button class="card so-tool" data-guide>${ic("cup")}<span><b>${tn("Panduan cawan", "Cup guide")}</b><small>${tn("4 garis pada cawan", "4 lines on the cup")}</small></span></button>
+        ${SOP.PREP.map((p, i) => `<button class="card so-tool" data-prep="${i}" style="--cc:${CC[p.c].c}">${ic(p.st.length ? "blend" : "jug")}<span><b>${tn(p.n, p.en || p.n)}</b><small>${tn("Sediakan awal", "Prep ahead")}</small></span></button>`).join("")}</div>` : ""}
+      ${SOP.CATS.filter(x => !c || x.id === c).map(x => { const ds = list.filter(d => d.c === x.id); return ds.length ? `<h4><i class="so-dot" style="background:${x.c}"></i>${tn(x.bm, x.en)}<span class="so-cnt">${ds.length}</span></h4><div class="so-grid">${ds.map(d => `<button class="so-card" data-sop="${esc(d.n)}" style="--cc:${x.c}"><span class="so-ph"><img src="../img/sm/${d.img}.webp" alt="" loading="lazy"></span><b translate="no">${esc(d.label || d.n)}</b><small>${tn(`${stagesOf(d).reduce((a, s) => a + s[1].length, 0)} langkah`, `${stagesOf(d).reduce((a, s) => a + s[1].length, 0)} steps`)}${d.dome ? " · dome" : ""}</small>${d.off ? `<span class="so-off">${tn("Bukan menu", "Not on menu")}</span>` : ""}</button>`).join("")}</div>` : ""; }).join("") || `<div class="card empty">${tn(`Tiada air "${V.sq}"`, `No drink "${V.sq}"`)}</div>`}`;
+  };
+  const vSopOne = () => {
+    const d = V.prep != null ? SOP.PREP[V.prep] : SOP.byName(V.sop), cc = CC[d.c], variant = d.v ? d.v[V.sv || 0] : null;
+    const st = stagesOf(d), total = st.reduce((a, s) => a + s[1].length, 0), done = st.reduce((a, [, s], si) => a + s.filter((_, i) => V.tick?.[`${d.n}|${si}|${i}`]).length, 0);
+    const ings = {}; st.forEach(([, s]) => s.forEach(([q, u, k, x]) => { if (["act", "lid", "ice"].includes(u) || !SOP.ING[k]) return; const key = k + u; (ings[key] ||= { k, u, q: 0, x })["q"] += u === "half" ? 0 : q; }));
+    let n = 0;
+    return `<button class="pb-back" data-sopback>${ic("back")}${tn("Semua SOP", "All SOPs")}</button>
+      <section class="so-hero" style="--cc:${cc.c}"><div class="so-ht"><span class="so-catl">${tn(cc.bm, cc.en)}</span><h1 translate="no">${esc(variant || d.label || d.n)}</h1>
+        <div class="so-chips">${isPrep(d) ? "" : `<span>${ic("cup")}16 oz</span><span>${ic("lid")}${d.dome ? "Dome" : "Lid"}</span>`}${total ? `<span>${ic("list")}${tn(`${total} langkah`, `${total} steps`)}</span>` : ""}</div></div>
+        ${isPrep(d) ? `<span class="so-hcup prep">${ic(d.st.length ? "blend" : "jug")}</span>` : `<span class="so-hcup">${cupSvg(d, 1)}</span>`}</section>
+      ${d.v ? `<div class="so-vars">${d.v.map((v, i) => `<button class="${(V.sv || 0) === i ? "on" : ""}" data-sv="${i}" translate="no">${esc(v.split(" ")[0])}</button>`).join("")}</div>` : ""}
+      ${Object.keys(ings).length ? `<section class="card so-ing"><h3>${ic("list")}${tn("Bahan", "Ingredients")}</h3><div class="so-pills">${Object.values(ings).map(g => { const ut = unitTxt(Math.round(g.q * 100) / 100, g.u, g.x); let nm = SOP.ING[g.k]; if (g.k === "flav" && variant) nm = [`Sirap ${variant.split(" ")[0].toLowerCase()}`, `${variant.split(" ")[0]} syrup`]; return `<span class="so-pill"><i style="background:${SOP.ING[g.k][4]}"></i>${tn(nm[0], nm[1])}<b>${g.u === "half" ? tn("separuh cawan", "half cup") : tn(ut[0], ut[1])}</b></span>`; }).join("")}</div></section>` : ""}
+      ${total ? `<div class="so-prog"><span style="width:${Math.round(done / total * 100)}%"></span></div><div class="so-pl"><small>${tn(`${done}/${total} langkah siap`, `${done}/${total} steps done`)}</small>${done ? `<button class="btn ghost sm" data-tickreset>${ic("reset")}${tn("Mula semula", "Start again")}</button>` : ""}</div>` : ""}
+      ${st.map(([s, steps], si) => `<section class="so-stage"><h4><span class="so-sn">${si + 1}</span>${tn(SOP.ST[s][0], SOP.ST[s][1])}</h4><div class="so-steps">${steps.map((x, i) => stepHtml(d, si, i, x, ++n, variant)).join("")}</div></section>`).join("")}
+      ${done === total && total ? `<div class="so-done">${ic("check")}<b>${tn("Siap! Hidang dengan senyuman.", "Done! Serve with a smile.")}</b></div>` : ""}
+      ${d.tip ? `<div class="note so-tip">${ic("info")}<span>${tn(d.tip[0], d.tip[1])}</span></div>` : ""}
+      ${isPrep(d) ? "" : `<section class="card so-gd"><h3>${ic("cup")}${tn("Garis cawan 16 oz", "16 oz cup lines")}</h3>${guideSvg()}</section>`}`;
+  };
+  const vSop = () => V.sop || V.prep != null ? vSopOne() : vSopList();
+
   // ---------- render ----------
-  const TABS = [["home", "Utama", "home"], ["syif", "Syif", "cal"], ["kelas", "Kelas", "book"], ["mohon", "Mohon", "file"]];
+  const TABS = [["home", "Utama", "home"], ["syif", "Syif", "cal"], ["sop", "SOP", "cup"], ["kelas", "Kelas", "book"], ["mohon", "Mohon", "file"]];
   const render = () => {
     const m = $("#pv");
     if (!who()) { m.innerHTML = vPick(); $("#ptab").hidden = true; return; }
     $("#ptab").hidden = false;
     const pend = H().swaps.filter(w => w.to === me && w.st === "minta").length;
     $("#ptab").innerHTML = TABS.map(([id, t, i]) => `<button class="${V.tab === id ? "on" : ""}" data-tab="${id}">${ic(i)}<span>${t}</span>${id === "home" && pend ? `<span class="pip">${pend}</span>` : ""}</button>`).join("");
-    m.innerHTML = `<div class="view fade">${V.tab === "syif" ? vShifts() : V.tab === "kelas" ? vClass() : V.tab === "mohon" ? vReq() : vHome()}</div>`;
+    m.innerHTML = `<div class="view ${V.still ? "still" : "fade"}">${V.tab === "syif" ? vShifts() : V.tab === "sop" ? vSop() : V.tab === "kelas" ? vClass() : V.tab === "mohon" ? vReq() : vHome()}</div>`;
   };
   const tm = (v) => { const [h, mm] = (v || "0:0").split(":").map(Number); return h + mm / 60; };
 
-  document.addEventListener("input", (e) => { if (e.target.id === "pq") { V.pq = e.target.value; const pos = e.target.selectionStart; render(); const n = $("#pq"); n.focus(); n.setSelectionRange(pos, pos); } });
+  document.addEventListener("input", (e) => { if (e.target.id === "sq") { V.sq = e.target.value; const pos = e.target.selectionStart; render(); const n = $("#sq"); n.focus(); n.setSelectionRange(pos, pos); return; } if (e.target.id === "pq") { V.pq = e.target.value; const pos = e.target.selectionStart; render(); const n = $("#pq"); n.focus(); n.setSelectionRange(pos, pos); } });
   document.addEventListener("click", (e) => {
     const t = e.target.closest("button,[data-tab]"); if (!t) return;
     const s = who();
     if (t.matches("[data-pb]")) { V.pb = t.dataset.pb; V.pq = ""; if (V.pb) localStorage.setItem(BRKEY, V.pb); else localStorage.removeItem(BRKEY); render(); window.scrollTo(0, 0); return; }
     if (t.matches("[data-me]")) { me = t.dataset.me; localStorage.setItem(MEKEY, me); V.tab = "home"; render(); window.scrollTo(0, 0); return; }
     if (t.matches("[data-switch]")) { me = ""; localStorage.removeItem(MEKEY); V.pb = who()?.br; render(); return; }
-    if (t.matches("[data-tab]")) { V.tab = t.dataset.tab; render(); window.scrollTo(0, 0); return; }
+    if (t.matches("[data-tab]")) { if (V.tab === "sop" && t.dataset.tab === "sop") { V.sop = null; V.prep = null; } V.tab = t.dataset.tab; render(); window.scrollTo(0, 0); return; }
     if (t.matches("[data-close]")) { close(); return; }
+    if (t.matches("[data-sc]")) { V.sc = t.dataset.sc; V.still = 1; render(); V.still = 0; return; }
+    if (t.matches("[data-sop]")) { V.sop = t.dataset.sop; V.prep = null; V.sv = 0; V.tick = {}; render(); window.scrollTo(0, 0); return; }
+    if (t.matches("[data-prep]")) { V.prep = +t.dataset.prep; V.sop = null; V.tick = {}; render(); window.scrollTo(0, 0); return; }
+    if (t.matches("[data-sopback]")) { V.sop = null; V.prep = null; render(); window.scrollTo(0, 0); return; }
+    if (t.matches("[data-sv]")) { V.sv = +t.dataset.sv; V.tick = {}; V.still = 1; render(); V.still = 0; return; }
+    if (t.matches("[data-tick]")) { const k = t.dataset.tick; V.tick ||= {}; V.tick[k] = !V.tick[k]; const y = window.scrollY; V.still = 1; render(); V.still = 0; window.scrollTo(0, y); return; }
+    if (t.matches("[data-tickreset]")) { V.tick = {}; V.still = 1; render(); V.still = 0; return; }
+    if (t.matches("[data-guide]")) { sheet(`<div class="sh"><h3>${tn("Panduan cawan 16 oz", "16 oz cup guide")}</h3><button class="ibtn" data-close aria-label="Tutup">${ic("x")}</button></div><div class="sb so-gsheet">${guideSvg()}<ul>${SOP.LINES.map(([, bm, enL, , c]) => `<li><i style="background:${c}"></i>${tn(bm, enL)}</li>`).join("")}</ul><p class="sub">${tn("Garis dicetak pada cawan. Susu \"separuh cawan\" = ikut garis separuh.", "Lines are printed on the cup. \"Half cup\" milk = up to the half line.")}</p></div>`); return; }
     if (t.matches("[data-ci]")) { const k = t.dataset.k, a = (H().att[k] ||= {}); const h = nowH();
       if (t.dataset.ci === "in") { a[s.id] = { in: h }; logAdmin(`Check-in ${BR[CI].name}`, `Checked in at ${BR[CI].name}`); toast(L("Check-in berjaya. Selamat bekerja!", "Checked in. Have a good shift!")); }
       else { a[s.id].out = h; logAdmin(`Check-out ${BR[CI].name}`, `Checked out at ${BR[CI].name}`); toast(L("Check-out berjaya. Terima kasih!", "Checked out. Thank you!")); }
