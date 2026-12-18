@@ -479,7 +479,9 @@
           <button class="btn ghost sm" data-pin="${a.id}">${ic("star")}${a.pin ? "Nyahsemat" : "Semat"}</button><button class="xbtn" data-delann="${a.id}" aria-label="Padam">${ic("trash")}</button></div>
           <div class="cb"><p class="annbody" translate="no">${esc(a.body)}</p>
           <div class="reads"><div class="rbar"><i style="width:${st.length ? rd.length / st.length * 100 : 0}%"></i></div><span><b class="num">${rd.length}/${st.length}</b> dah baca</span></div>
-          <div class="who">${st.map(n => `<button class="pp${a.reads[n] ? " ok" : ""}" data-read="${a.id}" data-n="${esc(n)}" title="${a.reads[n] ? esc(L("Dah baca", "Read")) : esc(L("Belum baca", "Not read yet"))}">${a.reads[n] ? ic("check") : ""}<span translate="no">${esc(n)}</span></button>`).join("")}</div></div></article>`; }).join("") : `<div class="card empty">Tiada pengumuman</div>`}
+          <div class="whog">${a.br.map(bid => { const ns = staffOf([bid], a.aud); if (!ns.length) return ""; const un = ns.filter(n => !a.reads[n]), show = V.annAll?.[a.id] ? ns : un;
+            return `<div class="wg"><div class="wgh"><i class="dot" style="--c:${BR[bid].color}"></i><b>${BR[bid].name}</b><span class="num">${ns.length - un.length}/${ns.length}</span>${un.length ? `<small>${un.length} belum baca</small>` : `<small class="okt">${ic("check")}Semua dah baca</small>`}</div>${show.length ? `<div class="who">${show.map(n => `<button class="pp${a.reads[n] ? " ok" : ""}" data-read="${a.id}" data-n="${esc(n)}" title="${a.reads[n] ? esc(L("Dah baca", "Read")) : esc(L("Belum baca", "Not read yet"))}">${a.reads[n] ? ic("check") : ""}<span translate="no">${esc(n)}</span></button>`).join("")}</div>` : ""}</div>`; }).join("")}</div>
+          <button class="btn ghost sm" data-annall="${a.id}">${V.annAll?.[a.id] ? "Tunjuk yang belum baca sahaja" : "Tunjuk semua nama"}</button></div></article>`; }).join("") : `<div class="card empty">Tiada pengumuman</div>`}
       </div>
       <aside><section class="card"><div class="ch"><div><h3>Pengumuman baru</h3><p>Terus nampak di portal staf</p></div></div><div class="cb" style="display:flex;flex-direction:column;gap:14px">
         <div class="fld"><label for="anT">Tajuk</label><input id="anT" placeholder="contoh Mesyuarat Isnin 3 ptg"></div>
@@ -506,7 +508,7 @@
         <div class="note" style="margin-top:14px">${ic("lock")}<span>Sekarang senarai kod yang dah guna disimpan dalam peranti ini. Bila Odoo disambung, ia dikongsi semua cawangan supaya kod tak boleh guna dua kali di cawangan lain.</span></div>
         <h4 class="mini">Kod terkini digunakan</h4><div class="log">${S.used.slice(0, 5).map(u => `<div class="lg"><span class="li in">${ic("tag")}</span><div><b translate="no">${esc(u.code)}</b><small>${BR[u.b]?.name || ""} · <span translate="no">${esc(u.by || "Staf")}</span></small></div><small>${tn(ago(u.t), ago(u.t))}</small></div>`).join("") || `<div class="empty">Belum ada</div>`}</div></div></section>
       <section class="card"><div class="ch"><div><h3>Promo aktif</h3><p>Hidupkan atau tutup promo</p></div><div class="grow"></div><button class="btn sec sm" data-newpromo>${ic("plus")}Promo baru</button></div>
-        <div class="cb"><div class="plist">${S.promos.map(p => `<div class="pr${p.on ? "" : " off"}"><span class="pv${p.kind === "free" ? " f31" : ""}">${p.kind === "free" ? `<span>3<small>+</small>1</span>` : p.kind === "rm" ? `RM${p.val}` : `${p.val}%`}</span><div><b translate="no">${esc(p.name)}</b><span class="pst ${p.on ? "on" : ""}">${p.on ? "Aktif" : "Tak aktif"}</span><small>${p.code ? `<span translate="no" class="kod">${esc(p.code)}</span> · ` : ""}<span translate="no">${esc(p.note || "")}</span></small><small><b class="num">${p.uses}</b> kali digunakan · ${p.br.length === 3 ? "Semua cawangan" : p.br.map(b => BR[b].name).join(", ")}</small></div>
+        <div class="cb"><div class="plist">${S.promos.map(p => `<div class="pr${p.on ? "" : " off"}"><span class="pv${p.kind === "free" ? " f31" : ""}">${p.kind === "free" ? `<span>3<small>+</small>1</span>` : p.kind === "rm" ? `RM${p.val}` : `${p.val}%`}</span><div><b translate="no">${esc(p.name)}</b><span class="pstat ${p.on ? "on" : ""}">${p.on ? "Aktif" : "Tak aktif"}</span><small>${p.code ? `<span translate="no" class="kod">${esc(p.code)}</span> · ` : ""}<span translate="no">${esc(p.note || "")}</span></small><small><b class="num">${p.uses}</b> kali digunakan · ${p.br.length === 3 ? "Semua cawangan" : p.br.map(b => BR[b].name).join(", ")}</small></div>
           <div class="pact"><button class="tog" role="switch" aria-checked="${p.on}" data-tog="${p.id}" aria-label="${esc(L("Hidupkan promo", "Turn promo on"))}"><i></i></button><button class="xbtn" data-delpromo="${p.id}" aria-label="Padam promo" title="Padam promo">${ic("trash")}</button></div></div>`).join("")}</div>
         <div class="note" style="margin-top:12px">${ic("phone")}<span>Promo baru akan keluar dalam app bila menu dikongsi siap (20 Dis).</span></div></div></section>
     </div></div>`;
@@ -675,7 +677,7 @@
           <button class="btn ${S.rok?.[sel] ? "sec" : "pri"} sm" data-rok="${esc(sel)}">${ic("check")}${S.rok?.[sel] ? "Disahkan" : "Sahkan"}</button></div>
           <div class="cb"><div class="rtab"><div class="rh"><span>Bahan</span><span>Kuantiti</span><span>Kos</span><span></span></div>
           ${rc.map(([c, q], i) => { const it = ITEM[c]; return `<div class="rr"><select data-rc="${i}" aria-label="Bahan">${ingr.map(x => `<option value="${x.code}" ${x.code === c ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
-            <label class="rq"><input type="number" inputmode="decimal" min="0" step="any" data-rq="${i}" value="${q}"><span>${it?.ru || ""}</span></label><span class="num">${rm(it?.size ? q / it.size * it.cost : 0, 3)}</span><button class="xbtn" data-rdel="${i}" aria-label="Buang">${ic("x")}</button></div>`; }).join("")}
+            <label class="rqty"><input type="number" inputmode="decimal" min="0" step="any" data-rq="${i}" value="${q}"><span>${it?.ru || ""}</span></label><span class="num">${rm(it?.size ? q / it.size * it.cost : 0, 3)}</span><button class="xbtn" data-rdel="${i}" aria-label="Buang">${ic("x")}</button></div>`; }).join("")}
           </div><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn sec sm" data-radd>${ic("plus")}Tambah bahan</button><div class="grow"></div><button class="btn ghost sm" data-rreset="${esc(sel)}">${ic("count")}Guna anggaran asal</button></div>
           <p class="sub" style="margin-top:14px">Kos = kuantiti ÷ isi satu pek × harga pek (dari stock master). Contoh: 18 g kopi = 18 ÷ 1000 × RM60.50 = RM1.09.</p></div></section></div></div>`;
   };
@@ -740,18 +742,28 @@
   // ----- requests: swaps, leave, MC, claims -----
   const LK = { cuti: ["Cuti", "Leave", "cal"], mc: ["MC", "MC", "file"], tuntutan: ["Tuntutan", "Claim", "cash"] };
   const vReq = () => {
-    const H = HR.H, sw = [...H.swaps].sort((a, b) => b.t - a.t), lv = [...H.leave].sort((a, b) => (a.st === "baru" ? 0 : 1) - (b.st === "baru" ? 0 : 1) || b.t - a.t);
-    const stc = (st) => st === "lulus" ? `<span class="chip ok">${ic("check")}Lulus</span>` : st === "tolak" ? `<span class="chip crit">${ic("x")}Ditolak</span>` : st === "setuju" ? `<span class="chip org">${ic("clock")}Tunggu kelulusan</span>` : st === "minta" ? `<span class="chip mute">${ic("clock")}Tunggu staf ganti setuju</span>` : `<span class="chip org">${ic("clock")}Baru</span>`;
-    return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>Permohonan staf</h2><p class="sub">Tukar syif, cuti, MC dan tuntutan. Tiada yang berubah sehingga diluluskan.</p></div></div>
-      <div class="grid2" style="margin-top:0">
-        <section class="card"><div class="ch"><div><h3>Tukar syif</h3><p>Staf ganti setuju dulu, kemudian supervisor atau boss lulus</p></div></div><div class="cb"><div class="reqs">${sw.length ? sw.map(w => { const a = SN(w.from), b = SN(w.to);
-          return `<div class="rq"><div class="rqh">${av(a)}<span class="arr">${ic("right")}</span>${av(b)}<div><b><span translate="no">${esc(a.name)}</span> → <span translate="no">${esc(b.name)}</span></b><small>${tn(keyLbl(w.k), keyLbl(w.k))}</small></div>${stc(w.st)}</div>${w.note ? `<p class="rqn" translate="no">“${esc(w.note)}”</p>` : ""}
-          ${w.st === "setuju" ? `<div class="rqa"><button class="btn sec sm" data-swap="${w.id}" data-ok="0">${ic("x")}Tolak</button><button class="btn pri sm" data-swap="${w.id}" data-ok="1">${ic("check")}Lulus</button></div>` : ""}</div>`; }).join("") : `<div class="empty">Tiada permintaan tukar syif</div>`}</div></div></section>
-        <section class="card"><div class="ch"><div><h3>Cuti, MC & tuntutan</h3><p>Gambar MC dan resit dimuat naik oleh staf</p></div></div><div class="cb"><div class="reqs">${lv.map(l => { const s = SN(l.sid), k = LK[l.kind];
-          return `<div class="rq"><div class="rqh"><span class="rqi ${l.kind}">${ic(k[2])}</span><div><b><span translate="no">${esc(s.name)}</span> · ${k[0]}${l.kind === "tuntutan" ? ` <span class="num">${rm(l.amt, 2)}</span>` : ""}</b><small>${BR[s.br].name}${l.from ? ` · ${tn(l.from === l.to ? dShort(HR.fromIso(l.from)) : `${dShort(HR.fromIso(l.from))} – ${dShort(HR.fromIso(l.to))}`, l.from === l.to ? dShort(HR.fromIso(l.from)) : `${dShort(HR.fromIso(l.from))} – ${dShort(HR.fromIso(l.to))}`)}` : ""} · ${tn(ago(l.t), ago(l.t))}</small></div>${stc(l.st)}</div>
-          ${l.note ? `<p class="rqn" translate="no">“${esc(l.note)}”</p>` : ""}${l.photo ? `<div class="photo">${ic("img")}${l.kind === "mc" ? "Gambar surat MC dilampirkan" : "Gambar resit dilampirkan"}</div>` : ""}
-          ${l.st === "baru" ? `<div class="rqa"><button class="btn sec sm" data-leave="${l.id}" data-ok="0">${ic("x")}Tolak</button><button class="btn pri sm" data-leave="${l.id}" data-ok="1">${ic("check")}Lulus</button></div>` : ""}</div>`; }).join("")}</div></div></section>
-      </div></div>`;
+    const H = HR.H, inBr = (sid) => V.branch === "all" || SN(sid).br === V.branch;
+    const tab = V.rqt || "all", flt = V.rqf || "todo";
+    const sw = H.swaps.filter(w => inBr(w.from)).map(w => ({ type: "swap", t: w.t, todo: w.st === "setuju", w }));
+    const lv = H.leave.filter(l => inBr(l.sid)).map(l => ({ type: l.kind, t: l.t, todo: l.st === "baru", l }));
+    const all = [...sw, ...lv].sort((x, y) => (y.todo - x.todo) || y.t - x.t);
+    const cnt = (k) => all.filter(x => (k === "all" || x.type === k || (k === "cuti" && x.type === "mc")) && x.todo).length;
+    const list = all.filter(x => (tab === "all" || x.type === tab || (tab === "cuti" && x.type === "mc")) && (flt === "all" || x.todo));
+    const stc = (st) => st === "lulus" ? `<span class="chip ok">${ic("check")}Lulus</span>` : st === "tolak" ? `<span class="chip crit">${ic("x")}Ditolak</span>` : st === "setuju" ? `<span class="chip org">${ic("clock")}Tunggu kelulusan</span>` : st === "minta" ? `<span class="chip mute">${ic("clock")}Tunggu kawan setuju</span>` : `<span class="chip org">${ic("clock")}Baru</span>`;
+    const dr = (l) => { const x = l.from === l.to ? dShort(HR.fromIso(l.from)) : `${dShort(HR.fromIso(l.from))} – ${dShort(HR.fromIso(l.to))}`; return tn(x, x); };
+    const card = (x) => {
+      if (x.type === "swap") { const w = x.w, a = SN(w.from), b2 = SN(w.to);
+        return `<article class="rq2${x.todo ? " todo" : ""}"><div class="rq2h"><span class="rq2i swap">${ic("swap")}</span><div class="rq2m"><div class="rq2t"><b translate="no">${esc(a.name)}</b><span class="ar">${ic("right")}</span><b translate="no">${esc(b2.name)}</b><span class="ty">Tukar syif</span></div><small>${tn(keyLbl(w.k), keyLbl(w.k))} · ${tn(ago(w.t), ago(w.t))}</small></div><div class="rq2s">${stc(w.st)}</div></div>
+          ${w.note ? `<p class="rqn" translate="no">“${esc(w.note)}”</p>` : ""}${w.st === "setuju" ? `<div class="rqa"><button class="btn sec sm" data-swap="${w.id}" data-ok="0">${ic("x")}Tolak</button><button class="btn pri sm" data-swap="${w.id}" data-ok="1">${ic("check")}Lulus</button></div>` : ""}</article>`; }
+      const l = x.l, st = SN(l.sid), k = LK[l.kind];
+      return `<article class="rq2${x.todo ? " todo" : ""}"><div class="rq2h"><span class="rq2i ${l.kind}">${ic(k[2])}</span><div class="rq2m"><div class="rq2t"><b translate="no">${esc(st.name)}</b><span class="ty">${k[0]}</span>${l.kind === "tuntutan" ? `<b class="num amt">${rm(l.amt, 2)}</b>` : ""}</div><small><i class="dot" style="--c:${BR[st.br].color}"></i>${BR[st.br].name}${l.from ? ` · ${dr(l)}` : ""} · ${tn(ago(l.t), ago(l.t))}</small></div><div class="rq2s">${stc(l.st)}</div></div>
+        ${l.note || l.photo ? `<div class="rq2b">${l.note ? `<p class="rqn" translate="no">“${esc(l.note)}”</p>` : ""}${l.photo ? `<span class="photo">${ic("img")}${l.kind === "mc" ? "Gambar surat MC" : "Gambar resit"}</span>` : ""}</div>` : ""}
+        ${l.st === "baru" ? `<div class="rqa"><button class="btn sec sm" data-leave="${l.id}" data-ok="0">${ic("x")}Tolak</button><button class="btn pri sm" data-leave="${l.id}" data-ok="1">${ic("check")}Lulus</button></div>` : ""}</article>`;
+    };
+    return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>Permohonan staf</h2><p class="sub">Tukar syif, cuti, MC dan tuntutan. Tiada yang berubah sehingga diluluskan.${V.branch === "all" ? " Pilih cawangan di atas untuk tapis." : ""}</p></div></div>
+      <div class="rqbar"><div class="seg" role="group" aria-label="Jenis">${[["all", "Semua"], ["swap", "Tukar syif"], ["cuti", "Cuti & MC"], ["tuntutan", "Tuntutan"]].map(([k, t]) => `<button data-rqt="${k}" aria-pressed="${tab === k}">${t}${cnt(k) ? `<span class="badge">${cnt(k)}</span>` : ""}</button>`).join("")}</div><div class="grow"></div>
+        <div class="seg" role="group" aria-label="Status">${[["todo", "Perlu tindakan"], ["all", "Semua"]].map(([k, t]) => `<button data-rqf="${k}" aria-pressed="${flt === k}">${t}</button>`).join("")}</div></div>
+      <div class="rqlist">${list.length ? list.map(card).join("") : `<div class="card empty">${flt === "todo" ? "Semua dah selesai. Tiada yang perlu tindakan." : "Tiada permohonan"}</div>`}</div></div>`;
   };
 
   // ----- attendance + QR -----
@@ -790,22 +802,32 @@
       <div class="wknav"><button class="ibtn" data-mo="-1" aria-label="Bulan lepas">${ic("back")}</button><b>${tn(mlbl, mlbl)}</b><button class="ibtn" data-mo="1" aria-label="Bulan depan">${ic("right")}</button></div><button class="btn sec" data-csv>${ic("file")}Muat turun CSV</button></div>
       <div class="sumrow r3"><div class="card sum2"><span class="si">${ic("clock")}</span><div><b class="num">${pk(totH)}</b><span>jam bekerja</span></div></div><div class="card sum2"><span class="si">${ic("cash")}</span><div><b class="num">${rm(tot, 2)}</b><span>anggaran gaji</span></div></div><div class="card sum2"><span class="si">${ic("users")}</span><div><b class="num">${rows.filter(r => r.n).length}</b><span>staf bekerja bulan ini</span></div></div></div>
       <section class="card" style="overflow:auto"><table class="t pay"><thead><tr><th>Staf</th><th>Cawangan</th><th class="r">Syif</th><th class="r">Jam</th><th class="r">Lewat</th><th class="r">Tak datang</th><th class="r">RM / jam</th><th class="r">Gaji</th></tr></thead>
-        <tbody>${rows.map(r => `<tr><td><span style="display:inline-flex;align-items:center;gap:10px">${av(r.s, 1)}<b translate="no">${esc(r.s.name)}</b></span></td><td>${BR[r.s.br].name}</td><td class="r num">${r.n}</td><td class="r num"><b>${pk(r.h)}</b></td><td class="r num">${r.late || "–"}</td><td class="r num" style="color:${r.no ? "var(--crit)" : ""}">${r.no || "–"}</td><td class="r"><input class="rate num" type="number" min="0" step="0.5" value="${r.s.rate}" data-rate="${r.s.id}" aria-label="Kadar sejam"></td><td class="r num"><b>${rm(r.pay, 2)}</b></td></tr>`).join("")}</tbody>
+        <tbody>${D.BRANCHES.filter(b => rows.some(r => r.s.br === b.id)).map(b => { const rs = rows.filter(r => r.s.br === b.id); return `<tr class="pgh"><td colspan="8"><i class="dot" style="--c:${b.color}"></i>${b.name}<span>${rs.length} staf · ${pk(rs.reduce((a, r) => a + r.h, 0))} jam · <b class="num">${rm(rs.reduce((a, r) => a + r.pay, 0), 2)}</b></span></td></tr>` + rs.map(r => `<tr><td><span style="display:inline-flex;align-items:center;gap:10px">${av(r.s, 1)}<b translate="no">${esc(r.s.name)}</b></span></td><td>${BR[r.s.br].name}</td><td class="r num">${r.n}</td><td class="r num"><b>${pk(r.h)}</b></td><td class="r num">${r.late || "–"}</td><td class="r num" style="color:${r.no ? "var(--crit)" : ""}">${r.no || "–"}</td><td class="r"><input class="rate num" type="number" min="0" step="0.5" value="${r.s.rate}" data-rate="${r.s.id}" aria-label="Kadar sejam"></td><td class="r num"><b>${rm(r.pay, 2)}</b></td></tr>`).join(""); }).join("")}</tbody>
         <tfoot><tr><td colspan="3"><b>Jumlah</b></td><td class="r num"><b>${pk(totH)}</b></td><td colspan="3"></td><td class="r num"><b>${rm(tot, 2)}</b></td></tr></tfoot></table></section>
       <div class="note" style="margin-top:14px">${ic("alert")}<span>Kadar RM9 sejam ialah contoh. Tukar ikut kadar sebenar setiap staf. Gaji minimum ikut jam sekarang ditetapkan kerajaan, semak sebelum bayar.</span></div></div>`;
   };
-  const payCsv = () => { const rows = [["Staf", "Cawangan", "Syif", "Jam", "Lewat", "Tak datang", "RM/jam", "Gaji"]]; $$(".pay tbody tr").forEach(tr => rows.push([...tr.children].map((td, i) => i === 6 ? td.querySelector("input").value : td.textContent.trim()))); return rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n"); };
+  const payCsv = () => { const rows = [["Staf", "Cawangan", "Syif", "Jam", "Lewat", "Tak datang", "RM/jam", "Gaji"]]; $$(".pay tbody tr:not(.pgh)").forEach(tr => rows.push([...tr.children].map((td, i) => i === 6 ? td.querySelector("input").value : td.textContent.trim()))); return rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n"); };
 
   // ----- team -----
   const vTeam = () => {
-    const H = HR.H, ws = HR.weekStart(HR.today()), list = H.staff.filter(s => V.branch === "all" || s.br === V.branch);
-    return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>Senarai staf</h2><p class="sub">Jadual kelas dan minggu exam diisi oleh staf sendiri dalam portal.</p></div><div class="grow"></div><a class="btn pri" href="staf.html" target="_blank" rel="noopener">${ic("phone")}Buka portal staf</a></div>
-      <div class="team">${list.map(s => { const blocks = H.tt[s.id] || [], exam = (H.exam[s.id] || []).sort();
-        return `<article class="card tm"><div class="tmh">${av(s)}<div><b translate="no">${esc(s.name)}</b><small>${s.role === "sv" ? "Supervisor" : "Staf"} · ${BR[s.br].name}</small></div><a class="ibtn" href="https://wa.me/6${esc(s.phone.replace(/\D/g, ""))}" target="_blank" rel="noopener" aria-label="WhatsApp">${ic("msg")}</a></div>
-          <div class="tt">${[1, 2, 3, 4, 5, 6, 0].map(wd => `<div class="ttr"><span>${tn(HR.DAYS_S[wd], HR.DAYS_EN[wd])}</span><div class="ttl">${blocks.filter(b => b[0] === wd).map(b => `<i class="cls" style="left:${(b[1] - 8) / 15 * 100}%;width:${(b[2] - b[1]) / 15 * 100}%" title="${esc(b[3])}"></i>`).join("")}${HR.SLOTS.map(sl => { const d = HR.addDays(ws, (wd + 6) % 7); return (H.roster[HR.key(s.br, d, sl.id)] || []).includes(s.id) ? `<i class="shf" style="left:${(sl.from - 8) / 15 * 100}%;width:${(HR.slotEnd(sl.id, d) - sl.from) / 15 * 100}%"></i>` : ""; }).join("")}</div></div>`).join("")}
-            <div class="ttx"><span></span><div><span>8${tn("pg", "am")}</span><span>12</span><span>4${tn("ptg", "pm")}</span><span>8${tn("mlm", "pm")}</span><span>11</span></div></div></div>
-          <div class="tmf"><span class="lgd"><i class="cls"></i>Kelas</span><span class="lgd"><i class="shf"></i>Syif minggu ini</span><span class="grow"></span><span class="num"><b>${pk(HR.hoursOf(s.id, ws))}</b> jam</span></div>
-          ${exam.length ? `<div class="exams">${ic("file")}<span>Exam:</span>${exam.map(w => `<span class="chip warn">${tn(dShort(HR.fromIso(w)), dShort(HR.fromIso(w)))}</span>`).join("")}</div>` : ""}</article>`; }).join("")}</div></div>`;
+    const H = HR.H, ws = HR.weekStart(HR.today()), q = (V.tq || "").trim().toLowerCase();
+    const brs = D.BRANCHES.filter(b => V.branch === "all" || b.id === V.branch);
+    const tt = (s2) => { const blocks = H.tt[s2.id] || [];
+      return `<div class="tt">${[1, 2, 3, 4, 5, 6, 0].map(wd => `<div class="ttr"><span>${tn(HR.DAYS_S[wd], HR.DAYS_EN[wd])}</span><div class="ttl">${blocks.filter(b => b[0] === wd).map(b => `<i class="cls" style="left:${(b[1] - 8) / 15 * 100}%;width:${(b[2] - b[1]) / 15 * 100}%" title="${esc(b[3])}"></i>`).join("")}${HR.SLOTS.map(sl => { const d = HR.addDays(ws, (wd + 6) % 7); return (H.roster[HR.key(s2.br, d, sl.id)] || []).includes(s2.id) ? `<i class="shf" style="left:${(sl.from - 8) / 15 * 100}%;width:${(HR.slotEnd(sl.id, d) - sl.from) / 15 * 100}%"></i>` : ""; }).join("")}</div></div>`).join("")}
+        <div class="ttx"><span></span><div><span>8${tn("pg", "am")}</span><span>12</span><span>4${tn("ptg", "pm")}</span><span>8${tn("mlm", "pm")}</span><span>11</span></div></div></div>
+        <div class="tmf"><span class="lgd"><i class="cls"></i>Kelas</span><span class="lgd"><i class="shf"></i>Syif minggu ini</span></div>`; };
+    const row = (s2) => { const ex = (H.exam[s2.id] || []).slice().sort(), open = V.tmo === s2.id, h = HR.hoursOf(s2.id, ws), nc = (H.tt[s2.id] || []).length;
+      return `<div class="tr2${open ? " open" : ""}"><button class="tr2h" data-tmo="${s2.id}" aria-expanded="${open}">${av(s2)}<span class="tr2n"><b translate="no">${esc(s2.name)}</b><small>${s2.role === "sv" ? `<span class="chip sv2">Supervisor</span>` : "Staf"} · <span class="num" translate="no">${esc(s2.phone)}</span></small></span>
+        <span class="tr2c"><b class="num">${pk(h)}</b><small>jam minggu ini</small></span><span class="tr2c"><b class="num">${nc}</b><small>kelas seminggu</small></span>
+        <span class="tr2e">${ex.length ? ex.map(w => `<span class="chip warn">${ic("file")}${tn(dShort(HR.fromIso(w)), dShort(HR.fromIso(w)))}</span>`).join("") : `<span class="mute" style="font-size:12px">Tiada exam</span>`}</span>
+        <span class="tr2x">${ic(open ? "up" : "down")}</span></button>
+        ${open ? `<div class="tr2b"><div class="tr2bt">${tt(s2)}</div><div class="tr2ba"><a class="btn sec sm" href="https://wa.me/6${esc(s2.phone.replace(/\D/g, ""))}" target="_blank" rel="noopener">${ic("msg")}WhatsApp</a></div></div>` : ""}</div>`; };
+    return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>Senarai staf</h2><p class="sub">${H.staff.length} staf di ${D.BRANCHES.length} cawangan. Jadual kelas dan minggu exam diisi oleh staf sendiri dalam portal.</p></div><div class="grow"></div><a class="btn pri" href="staf.html" target="_blank" rel="noopener">${ic("phone")}Buka portal staf</a></div>
+      <div class="filters"><label class="search">${ic("search")}<input id="tq" type="search" placeholder="Cari nama staf..." value="${esc(V.tq || "")}" autocomplete="off"></label></div>
+      ${brs.map(b => { const team = H.staff.filter(x => x.br === b.id && (!q || x.name.toLowerCase().includes(q))).sort((x, y) => (x.role === "sv" ? 0 : 1) - (y.role === "sv" ? 0 : 1) || x.name.localeCompare(y.name)); if (!team.length) return "";
+        const all = H.staff.filter(x => x.br === b.id), exNext = all.filter(x => (H.exam[x.id] || []).some(w => w >= HR.iso(ws))).length;
+        return `<section class="card tgrp"><div class="tgh"><i class="dot" style="--c:${b.color};width:12px;height:12px"></i><h3>${b.name}</h3><span class="chip mute">${all.length} staf</span><span class="chip sv2">${all.filter(x => x.role === "sv").length} supervisor</span>${exNext ? `<span class="chip warn">${exNext} ada exam</span>` : ""}</div>
+          <div class="tlist">${team.map(row).join("")}</div></section>`; }).join("") || `<div class="card empty">Tiada staf dijumpai</div>`}</div>`;
   };
 
   // ---------- receive / count sheet ----------
@@ -920,6 +942,10 @@
     if (t.matches("[data-copynight]")) { navigator.clipboard?.writeText(nightText()).then(() => toast(L("Teks disalin", "Text copied"))).catch(() => {}); return; }
     if (t.matches("[data-lf]")) { V.lf = t.dataset.lf; render(); return; }
     if (t.matches("[data-hb]")) { V.hb = t.dataset.hb; render(); return; }
+    if (t.matches("[data-rqt]")) { V.rqt = t.dataset.rqt; render(); return; }
+    if (t.matches("[data-rqf]")) { V.rqf = t.dataset.rqf; render(); return; }
+    if (t.matches("[data-tmo]")) { V.tmo = V.tmo === t.dataset.tmo ? null : t.dataset.tmo; render(); return; }
+    if (t.matches("[data-annall]")) { V.annAll ||= {}; V.annAll[t.dataset.annall] = !V.annAll[t.dataset.annall]; render(); return; }
     if (t.matches("[data-sb]")) { V.sb = t.dataset.sb; V.tFrom = V.tTo = undefined; render(); return; }
     if (t.matches("[data-kq]")) { const d = (S.cdraft[sBr()] ||= {}), x = (d[t.dataset.kq] ||= { n: "", o: "" }); x.n = Math.max(0, (+x.n || 0) + +t.dataset.d); save(); render(); return; }
     if (t.matches("[data-ko]")) { const d = (S.cdraft[sBr()] ||= {}), x = (d[t.dataset.ko] ||= { n: "", o: "" }), o = kO(x); o[t.dataset.o]++; if (x.n === "") x.n = 0; save(); render(); return; }
@@ -980,7 +1006,8 @@
   });
   document.addEventListener("input", (e) => {
     const t = e.target;
-    if (t.id === "q") { V.q = t.value; const pos = t.selectionStart; render(); const n = $("#q"); n.focus(); n.setSelectionRange(pos, pos); }
+    if (t.id === "tq") { V.tq = t.value; const pos = t.selectionStart; render(); const n = $("#tq"); n.focus(); n.setSelectionRange(pos, pos); }
+    else if (t.id === "q") { V.q = t.value; const pos = t.selectionStart; render(); const n = $("#q"); n.focus(); n.setSelectionRange(pos, pos); }
     else if (t.closest(".bigstep")) { SH.q = t.value; const p = $("#sheet .preview"); if (p) { const it = ITEM[SH.code], have = S.stock[SH.b][SH.code] ?? 0, after = SH.kind === "in" ? have + (+SH.q || 0) : (+SH.q || 0), s = st(after, it); p.className = "preview " + (s === "ok" ? "" : s); p.innerHTML = `${ic(ST[s][2])}<span>${esc(L("Stok selepas ini:", "Stock after this:"))} <b class="num">${pk(after)}</b> ${esc(L(it.unit, window.AMBER_T[it.unit] || it.unit))} · ${esc(L(ST[s][0], ST[s][1]))}</span>`; p.querySelector("span").setAttribute("translate", "no"); } }
   });
   document.addEventListener("amber-lang", () => render());

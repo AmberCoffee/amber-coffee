@@ -24,7 +24,13 @@ window.AMBER_HR = (() => {
   // ---------- sample ----------
   const sample = () => {
     const r = D.rng(D.hash("hr-sample"));
-    const people = [["Amaan", "sa", "sv"], ["Aiman", "sa"], ["Nadia", "sa"], ["Hana", "sa"], ["Syazwan", "tp", "sv"], ["Hafiz", "tp"], ["Aqilah", "tp"], ["Amirul", "pa", "sv"], ["Izzah", "pa"], ["Farhan", "pa"], ["Danial", "pa"]];
+    // SAMPLE: 12-15 student staff per branch (owner, 18 Dec), 1-2 supervisors each
+    const P = {
+      sa: ["Amaan*", "Aiman", "Nadia", "Hana", "Irfan", "Sofea", "Luqman", "Balqis", "Hakim", "Amirah", "Danish", "Farah*", "Zikri"],
+      tp: ["Syazwan*", "Hafiz", "Aqilah", "Haziq", "Nurul", "Syafiq", "Alya", "Iman", "Faris", "Qistina", "Adam", "Batrisya", "Harith", "Mira"],
+      pa: ["Amirul*", "Izzah", "Farhan", "Danial", "Aisyah", "Imran", "Syahirah", "Khairul", "Dania", "Rayyan", "Hanis*", "Arif"]
+    };
+    const people = Object.entries(P).flatMap(([br, ns]) => ns.map(n => [n.replace("*", ""), br, n.endsWith("*") ? "sv" : ""]));
     const staff = people.map(([name, br, role], i) => ({ id: "s" + (i + 1), name, br, role: role || "st", phone: "01" + (2 + i % 8) + "-" + String(1000000 + Math.floor(r() * 8999999)).replace(/(\d{3})(\d{4})/, "$1 $2"), rate: 9 }));
     const tt = {}; // class timetable: [day 1..5, from, to, label]
     const CODES = ["CSC", "MAT", "ACC", "BEL", "CTU", "ECO", "MGT", "FIN", "LCC"];
@@ -38,16 +44,20 @@ window.AMBER_HR = (() => {
       tt[s.id] = blocks;
     });
     // evening classes that clash with the 4:30pm shift, so the rule can be seen
-    tt.s2.push([2, 16, 18, "CTU552"]); tt.s6.push([4, 17, 19, "ECO415"]); tt.s9.push([1, 16, 18, "MAT183"]); tt.s3.push([3, 16, 17.5, "BEL311"]);
+    const id = (n) => staff.find(x => x.name === n).id;
+    tt[id("Aiman")].push([2, 16, 18, "CTU552"]); tt[id("Hafiz")].push([4, 17, 19, "ECO415"]); tt[id("Izzah")].push([1, 16, 18, "MAT183"]); tt[id("Nadia")].push([3, 16, 17.5, "BEL311"]);
     const ws = weekStart(today());
-    const exam = { s3: [iso(addDays(ws, 28)), iso(addDays(ws, 35))], s5: [iso(addDays(ws, 28))], s9: [iso(addDays(ws, 35))], s10: [iso(addDays(ws, 28)), iso(addDays(ws, 35))], s4: [iso(addDays(ws, 35))] };
+    // exam weeks: most students sit finals in the same 2 weeks, so those weeks go short
+    const exam = {}; staff.forEach(x => { const q = r(); exam[x.id] = q < 0.45 ? [iso(addDays(ws, 28)), iso(addDays(ws, 35))] : q < 0.7 ? [iso(addDays(ws, 35))] : q < 0.8 ? [iso(addDays(ws, 28))] : []; });
     const leave = [
-      { id: "l1", sid: "s6", kind: "mc", from: iso(addDays(today(), -1)), to: iso(addDays(today(), -1)), note: "Demam", st: "baru", t: Date.now() - 20 * 3600e3, photo: true },
-      { id: "l2", sid: "s9", kind: "cuti", from: iso(addDays(today(), 5)), to: iso(addDays(today(), 6)), note: "Balik kampung", st: "lulus", t: Date.now() - 50 * 3600e3 },
-      { id: "l3", sid: "s2", kind: "tuntutan", amt: 12.5, note: "Beli ais 2 beg", st: "baru", t: Date.now() - 4 * 3600e3, photo: true },
-      { id: "l4", sid: "s11", kind: "cuti", from: iso(addDays(today(), 9)), to: iso(addDays(today(), 9)), note: "Majlis keluarga", st: "baru", t: Date.now() - 2 * 3600e3 }
+      { id: "l1", sid: id("Hafiz"), kind: "mc", from: iso(addDays(today(), -1)), to: iso(addDays(today(), -1)), note: "Demam", st: "baru", t: Date.now() - 20 * 3600e3, photo: true },
+      { id: "l2", sid: id("Izzah"), kind: "cuti", from: iso(addDays(today(), 5)), to: iso(addDays(today(), 6)), note: "Balik kampung", st: "lulus", t: Date.now() - 50 * 3600e3 },
+      { id: "l3", sid: id("Aiman"), kind: "tuntutan", amt: 12.5, note: "Beli ais 2 beg", st: "baru", t: Date.now() - 4 * 3600e3, photo: true },
+      { id: "l5", sid: id("Mira"), kind: "mc", from: iso(today()), to: iso(today()), note: "Sakit perut", st: "baru", t: Date.now() - 1 * 3600e3, photo: true },
+      { id: "l6", sid: id("Rayyan"), kind: "tuntutan", amt: 8.4, note: "Gas tong kecil", st: "lulus", t: Date.now() - 30 * 3600e3, photo: true },
+      { id: "l4", sid: id("Danial"), kind: "cuti", from: iso(addDays(today(), 9)), to: iso(addDays(today(), 9)), note: "Majlis keluarga", st: "baru", t: Date.now() - 2 * 3600e3 }
     ];
-    const H = { staff, tt, exam, leave, roster: {}, swaps: [], att: {}, v: 1 };
+    const H = { staff, tt, exam, leave, roster: {}, swaps: [], att: {}, v: 2 };
     // roster for last week, this week and next week
     [-7, 0, 7].forEach(o => autoFill(H, addDays(ws, o), true));
     // leave one slot short next week so the warning shows
@@ -110,7 +120,7 @@ window.AMBER_HR = (() => {
   // ---------- store ----------
   let H;
   try { H = JSON.parse(localStorage.getItem(KEY) || "null"); } catch { H = null; }
-  if (!H || H.v !== 1) { H = sample(); }
+  if (!H || H.v !== 2) { H = sample(); }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(H)); } catch {} };
   save();
   const reset = () => { H = sample(); save(); return H; };

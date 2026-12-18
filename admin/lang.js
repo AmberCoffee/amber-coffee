@@ -35,6 +35,10 @@ window.AMBER_T = Object.assign({
   "Kos = kuantiti ÷ isi satu pek × harga pek (dari stock master). Contoh: 18 g kopi = 18 ÷ 1000 × RM60.50 = RM1.09.": "Cost = amount ÷ pack size × pack price (from the stock master). Example: 18 g coffee = 18 ÷ 1000 × RM60.50 = RM1.09.",
   "Air dijual: Shah Alam": "Drinks sold: Shah Alam", "Air dijual: Tapah": "Drinks sold: Tapah", "Air dijual: Puncak Alam": "Drinks sold: Puncak Alam", "Kosongkan": "Clear", "Simpan jualan": "Save sales", "Jualan disimpan": "Sales saved", "contoh": "sample", "sekarang": "now",
   "Cawangan ini guna data contoh. Stok sebenar setakat ini hanya Tapah.": "This branch uses sample data. So far only Tapah has real stock.", "Coklat": "Chocolate", "Kiraan disimpan. Ini perbandingan dengan sistem.": "Count saved. Here is the comparison with the system.",
+  "Anda kerja di cawangan mana?": "Which branch do you work at?", "Tukar cawangan": "Change branch", "Tekan nama anda. Nanti anda log masuk dengan e-mel.": "Tap your name. Later you'll sign in with email.", "Cari nama...": "Search name...", "Nama staf ialah contoh sehingga senarai sebenar dimasukkan.": "Staff names are samples until the real list is added.", "Anda": "You", "Tiada": "None",
+  "Perlu tindakan": "Needs action", "Cuti & MC": "Leave & MC", "Tukar syif": "Shift swap", "Tunggu kawan setuju": "Waiting for colleague", "Gambar surat MC": "MC letter photo", "Gambar resit": "Receipt photo", "Semua dah selesai. Tiada yang perlu tindakan.": "All done. Nothing needs action.", "Tiada permohonan": "No requests", "Tukar syif, cuti, MC dan tuntutan. Tiada yang berubah sehingga diluluskan. Pilih cawangan di atas untuk tapis.": "Shift swaps, leave, MC and claims. Nothing changes until approved. Pick a branch above to filter.",
+  "Cari nama staf...": "Search staff name...", "jam minggu ini": "hours this week", "kelas seminggu": "classes a week", "Tiada exam": "No exams", "Tiada staf dijumpai": "No staff found", "supervisor": "supervisor",
+  "Tunjuk semua nama": "Show all names", "Tunjuk yang belum baca sahaja": "Show unread only", "Semua dah baca": "Everyone has read it",
   "Aktif": "Active", "Tak aktif": "Off", "Hidupkan promo": "Turn promo on", "Padam promo": "Delete promo", "Promo dipadam": "Promo deleted", "Tekan sekali lagi untuk padam": "Tap again to delete",
   "Siapa boleh baca": "Who can read", "Semua staf": "All staff", "Supervisor sahaja": "Supervisors only", "Supervisor sahaja: untuk hal duit, disiplin atau perkara sulit.": "Supervisors only: for money, discipline or private matters.",
   "Order app terkini": "Latest app orders", "Order dari app Amber, terus ke cawangan": "Orders from the Amber app, straight to the branch", "Tiada order lagi": "No orders yet",
@@ -338,6 +342,9 @@ window.AMBER_T = Object.assign({
   "baru tadi": "just now"
 }, window.AMBER_T || {});
 window.AMBER_R = [
+  [/^Hari ini di (.+)$/, "Today at $1"], [/^(\d+) staf$/, "$1 staff"], [/^(\d+) supervisor$/, "$1 supervisors"], [/^(\d+) ada exam$/, "$1 have exams"], [/^(\d+) belum baca$/, "$1 not read"],
+  [/^(\d+) staf di (\d+) cawangan\. Jadual kelas dan minggu exam diisi oleh staf sendiri dalam portal\.$/, "$1 staff at $2 branches. Staff fill in their own class timetable and exam weeks in the portal."],
+  [/^(\d+) staf · ([\d.,]+) jam ·\s*$/, "$1 staff · $2 h · "], [/^Staf ·$/, "Staff ·"],
   [/^Tambah satu yang dah buka: (.+)$/, "Add one opened: $1"], [/^Kurang satu (.+)$/, "One less $1"],
   [/^Semak stok (.+)$/, "Stock check $1"], [/^Kira stok (Shah Alam|Tapah|Puncak Alam)$/, "Stock count $1"], [/^Simpan kiraan \((\d+)\/(\d+)\)$/, "Save count ($1/$2)"], [/^(\d+) item belum dikira\. Isi 0 kalau habis\.$/, "$1 items not counted yet. Enter 0 if empty."],
   [/^(\d+) kiraan$/, "$1 counts"], [/^guna ([\d.,]+)$/, "used $1"], [/^Anggaran · (\d+)\/(\d+) disahkan$/, "Estimate · $1/$2 confirmed"], [/^(.+) hilang \/ terlebih guna$/, "$1 missing / overused"],
