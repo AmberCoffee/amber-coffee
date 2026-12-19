@@ -946,7 +946,7 @@
     const rows = Object.entries(cur.dr).map(([n, v]) => { const p = D.RPRICE[n], c = costCup(n); return { n, p, c, u: p - c, m: pct(p - c, p), q: v.q, gp: v.rev - v.cost }; }).sort((a, b) => b.gp - a.gp);
     const all = Object.keys(D.RPRICE).filter(n => S.rcp[n]).map(n => { const p = D.RPRICE[n], c = costCup(n); return { n, p, c, m: pct(p - c, p) }; });
     const hiM = [...all].sort((a, b) => b.m - a.m)[0], loM = [...all].sort((a, b) => a.m - b.m)[0], top = rows[0];
-    const miss = missCost(), est = all.filter(x => !(S.rok || {})[x.n]).length;
+    const miss = missCost(), estC = Object.keys(D.EST_COST || {}).filter(c => ITEM[c]).map(c => `${ITEM[c].name} ${rm(ITEM[c].cost, 2)}/${ITEM[c].pack || ""}`.trim()), est = all.filter(x => !(S.rok || {})[x.n]).length;
     const srt = V.rsort || "gp", sorted = [...rows].sort((a, b) => srt === "m" ? b.m - a.m : srt === "q" ? b.q - a.q : srt === "c" ? b.c - a.c : b.gp - a.gp);
     const maxGp = Math.max(...rows.map(r => r.gp), 1);
     const MET = [["gp", L("Untung kasar", "Gross profit")], ["rev", L("Jualan", "Sales")], ["cups", L("Cawan", "Cups")]];
@@ -975,6 +975,7 @@
           ${top ? `<div class="rp-i"><span class="rp-ii" style="--c:var(--org)">${ic("star")}</span><div><small>${L("Paling banyak untung", "Most profit")}</small><b translate="no">${esc(top.n)}</b><span class="num">${rm(top.gp)} · ${int(top.q)} ${L("cawan", "cups")}</span></div></div>` : ""}
           <div class="rp-i"><span class="rp-ii" style="--c:var(--ok)">${ic("up")}</span><div><small>${L("Margin paling tinggi", "Highest margin")}</small><b translate="no">${esc(hiM.n)}</b><span class="num">${hiM.m.toFixed(0)}% · ${L("kos", "cost")} ${rm(hiM.c, 2)} / ${rm(hiM.p, 2)}</span></div></div>
           <div class="rp-i"><span class="rp-ii" style="--c:var(--warn)">${ic("down")}</span><div><small>${L("Margin paling rendah", "Lowest margin")}</small><b translate="no">${esc(loM.n)}</b><span class="num">${loM.m.toFixed(0)}% · ${L("kos", "cost")} ${rm(loM.c, 2)} / ${rm(loM.p, 2)}</span></div></div>
+          ${estC.length ? `<div class="note">${ic("tag")}<span>${L(`<b>Harga anggaran pasaran:</b> ${esc(estC.join(", "))}. Tukar bila dapat harga sebenar dari pembekal.`, `<b>Market estimate prices:</b> ${esc(estC.join(", "))}. Replace them once the supplier's real price is known.`)}</span></div>` : ""}
           ${miss.length ? `<div class="note warn">${ic("alert")}<span>${L(`<b>Belum ada harga:</b> ${esc(miss.join(", "))}. Kos secawan sedikit rendah dari sebenar sehingga harga dimasukkan.`, `<b>No price yet:</b> ${esc(miss.join(", "))}. Cost per cup is a little low until the price is added.`)}</span></div>` : ""}
           ${est ? `<a class="note" href="#resepi">${ic("book")}<span>${L(`<b>${est} resepi masih anggaran.</b> Sahkan dalam Resepi & kos supaya kos lebih tepat.`, `<b>${est} recipes are still estimates.</b> Confirm them in Recipes & cost for exact costs.`)}</span></a>` : ""}
         </div>

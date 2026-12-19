@@ -26,11 +26,11 @@
     ["CUP-PP", "Paper Cup Printing", "pk", "1000 pcs", 0, 1, 330, 0.5, 1000, "pcs"],
     ["CUP-PL", "Plastic Cup Printing", "pk", "1000 pcs", 1, 3, 330, 2, 1000, "pcs"],
     ["STRAW", "Straw", "pk", "100 pcs", 5, 15, 10, 6, 100, "pcs"],
-    ["LID-F", "Penutup Lid", "pk", "50 pcs", 10, 30, 0, 11, 50, "pcs"],
-    ["LID-D", "Penutup Dome", "pk", "50 pcs", 10, 30, 0, 11, 50, "pcs"],
+    ["LID-F", "Penutup Lid", "pk", "50 pcs", 10, 30, 5, 11, 50, "pcs"],
+    ["LID-D", "Penutup Dome", "pk", "50 pcs", 10, 30, 7, 11, 50, "pcs"],
     ["MILK", "Fresh Milk (1Lx12)", "ds", "1 ctn", 2, 10, 67.5, 3, 12000, "ml"],
     ["CONDENSED", "Condensed Milk - Gold Coin", "ds", "1 tin", 3, 10, 3.1, 4, 390, "ml"],
-    ["EVAP", "Evaporated Milk (susu cair)", "ds", "1 tin", 3, 10, 0, 0, 390, "ml"], // added 18 Dec for susu cham (owner OK'd); price + Tapah count still to fill
+    ["EVAP", "Evaporated Milk (susu cair)", "ds", "1 tin", 3, 10, 3.5, 0, 390, "ml"], // added 18 Dec for susu cham (owner OK'd); price + Tapah count still to fill
     ["HONEY", "Honey CED", "ds", "500 ml", 5, 10, 12.9, 6, 500, "ml"],
     ["SUGAR", "Tian Sugar", "ds", "3 L", 1, 3, 28.5, 2, 3000, "ml"],
     ["FN-SPARK", "F&N Sparkling (325ml x24)", "rtd", "1 ctn", 3, 6, 35, 4, 7800, "ml"],
@@ -134,6 +134,10 @@
     ["sparkling-mango", "Sparkling Mango", 6.9, 3], ["mocha-frappe", "Mocha Frappe", 11.9, 3]
   ].map(([img, name, price, w]) => ({ img, name, price, w }));
 
+  // Pack prices that are market ESTIMATES (owner 19 Dec: "tak pasti, tengok harga market pemborong"):
+  // 95mm flat lid ~RM0.10 each (RM99.99 / 1000 online), dome lid ~RM0.14 each, Gold Coin evaporated ~RM3.50 / 390 g tin.
+  const EST_COST = { "LID-F": 1, "LID-D": 1, EVAP: 1 };
+
   // Menu prices per recipe drink (RM, printed menu Dec 2026, same as the app's PRICE map). Used by the profit report.
   const RPRICE = { "Signature Amber Latte": 11.9, "Caramel Latte": 10.9, "Hazelnut Latte": 10.9, "Vanilla Latte": 10.9, "Mocha": 11.9, "Salted Caramel Macchiato": 11.9, "Spanish Latte": 9.9, "Cappuccino": 8.9, "Cafe Latte": 8.9, "Americano": 5.9,
     "Honey Matcha Latte": 11.9, "Matcha Latte": 9.9, "Strawberry Matcha Latte": 11.9,
@@ -213,7 +217,7 @@
     return out;
   };
 
-  window.AMBER_DATA = { RPRICE, BRANCHES, ITEMS, GROUPS, CATINFO, RECIPES, FROM_SOP, RCAT, sampleSold, DRINKS, HOURS, myNow, dayKey, daySales, openFrac, sampleStock, sampleAppOrders, rng, hash };
+  window.AMBER_DATA = { RPRICE, EST_COST, BRANCHES, ITEMS, GROUPS, CATINFO, RECIPES, FROM_SOP, RCAT, sampleSold, DRINKS, HOURS, myNow, dayKey, daySales, openFrac, sampleStock, sampleAppOrders, rng, hash };
 
   // English names for item / category / unit words (used by the BM/EN switch)
   const T = window.AMBER_T = window.AMBER_T || {};
