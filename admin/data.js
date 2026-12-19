@@ -134,6 +134,13 @@
     ["sparkling-mango", "Sparkling Mango", 6.9, 3], ["mocha-frappe", "Mocha Frappe", 11.9, 3]
   ].map(([img, name, price, w]) => ({ img, name, price, w }));
 
+  // Menu prices per recipe drink (RM, printed menu Dec 2026, same as the app's PRICE map). Used by the profit report.
+  const RPRICE = { "Signature Amber Latte": 11.9, "Caramel Latte": 10.9, "Hazelnut Latte": 10.9, "Vanilla Latte": 10.9, "Mocha": 11.9, "Salted Caramel Macchiato": 11.9, "Spanish Latte": 9.9, "Cappuccino": 8.9, "Cafe Latte": 8.9, "Americano": 5.9,
+    "Honey Matcha Latte": 11.9, "Matcha Latte": 9.9, "Strawberry Matcha Latte": 11.9,
+    "Signature Chocolate": 7.9, "Australian Chocolate": 6.9, "Hazelnut Chocolate": 8.9, "Caramel Chocolate": 8.9, "Vanilla Chocolate": 8.9, "Blackforest Chocolate": 11.9, "Strawberry Chocolate": 11.9,
+    "Mocha Frappe": 11.9, "Matcha Frappe": 11.9, "Hazelnut Choc Frappe": 11.9, "Strawberry Chocolate Frappe": 12.9, "Double Chocolate Frappe": 11.9, "Strawberry Matcha Frappe": 12.9,
+    "Sparkling Honey Yuzu": 6.9, "Sparkling Mango": 6.9, "Sparkling Peach": 6.9, "Sparkling Strawberry Lychee": 6.9, "Sparkling Kiwi": 6.9 };
+
   // Shop hours (Malaysia time): every day 5pm, close 11pm, Sat/Sun 12 midnight (owner 18 Dec).
   const HOURS = { open: 17, close: 23, closeWeekend: 24 };
 
@@ -206,7 +213,7 @@
     return out;
   };
 
-  window.AMBER_DATA = { BRANCHES, ITEMS, GROUPS, CATINFO, RECIPES, FROM_SOP, RCAT, sampleSold, DRINKS, HOURS, myNow, dayKey, daySales, openFrac, sampleStock, sampleAppOrders, rng, hash };
+  window.AMBER_DATA = { RPRICE, BRANCHES, ITEMS, GROUPS, CATINFO, RECIPES, FROM_SOP, RCAT, sampleSold, DRINKS, HOURS, myNow, dayKey, daySales, openFrac, sampleStock, sampleAppOrders, rng, hash };
 
   // English names for item / category / unit words (used by the BM/EN switch)
   const T = window.AMBER_T = window.AMBER_T || {};

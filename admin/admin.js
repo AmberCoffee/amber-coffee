@@ -12,6 +12,8 @@
 
   // ---------- icons ----------
   const P = {
+    info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.6v.1",
+    out: "M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10", trend: "M3 17l6-6 4 4 8-8M15 7h6v6", shield: "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z", key: "M14.5 9.5a4 4 0 1 1-1.2 2.8L4 21.6V18h3v-3h3l1.6-1.6",
     dash: "M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z",
     box: "M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8",
     truck: "M2 6h12v10H2zM14 9h4l3 3v4h-7M6.5 19.5a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6zM17.5 19.5a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6z",
@@ -127,11 +129,15 @@
   if ((S.rcpV || 0) < 3) { S.rok ||= {}; (D.FROM_SOP || []).filter(n => S.rcpV !== 2 || (D.RECIPES[n] || []).some(([c]) => c === "EVAP")).forEach(n => { S.rcp[n] = JSON.parse(JSON.stringify(D.RECIPES[n])); S.rok[n] = Date.UTC(2026, 11, 18, 4); }); S.rcpV = 3; }
   // 18 Dec: evaporated milk added to the stock master (for susu cham)
   Object.keys(S.stock || {}).forEach(b => { if (S.stock[b].EVAP == null) S.stock[b].EVAP = b === "tp" ? 0 : 4; });
-  const act = (bm, en, k = "") => { S.act.unshift({ t: Date.now(), who: S.who || "Akmal", bm, en, k }); S.act = S.act.slice(0, 500); };
+  const act = (bm, en, k = "") => { S.act.unshift({ t: Date.now(), who: (me() && me().role !== "dev" ? me().name : S.who) || "Akmal", bm, en, k }); S.act = S.act.slice(0, 500); };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
   save();
 
   const V = { route: "dashboard", branch: localStorage.getItem("amber-admin-br") || "all", period: 7, filter: "all", q: "", table: false, live: false, err: "" };
+  // sign-in + roles (auth.js). Supervisors and staff are locked to their own branch.
+  const AU = window.AMBER_AUTH, me = () => AU.user(), LOCK = () => AU.locked();
+  const applyUser = () => { const u = me(); if (u && LOCK()) V.branch = u.br; document.body.classList.toggle("locked", LOCK()); };
+  applyUser();
   const branches = () => V.branch === "all" ? D.BRANCHES : [BR[V.branch]];
 
   // ---------- data (sample now, Odoo worker later) ----------
@@ -176,22 +182,24 @@
     ["Staf", [["syif", "Jadual syif", "cal"], ["mohon", "Permohonan", "file"], ["hadir", "Kehadiran", "clock"], ["gaji", "Jam & gaji", "cash"], ["pasukan", "Senarai staf", "users"], ["umum", "Pengumuman", "bell"]]],
     ["Pelanggan", [["promo", "Promo & kod", "tag"]]],
     ["Cawangan", [["checklist", "Buka & tutup kedai", "clip", "22 Dis"], ["tunai", "Tunai harian", "cash", "22 Dis"], ["sisa", "Rekod sisa", "trash", "22 Dis"], ["maklum", "Maklum balas", "msg", "22 Dis"]]],
-    ["Laporan", [["ringkasan", "Ringkasan malam", "clock"], ["laporan", "Untung & kos", "chart", "19 Dis"]]],
-    ["Sistem", [["log", "Log aktiviti", "hist"], ["akses", "Akses & peranan", "lock", "19 Dis"], ["tetapan", "Tetapan", "gear"]]]
+    ["Laporan", [["ringkasan", "Ringkasan malam", "clock"], ["laporan", "Untung & kos", "trend"]]],
+    ["Sistem", [["log", "Log aktiviti", "hist"], ["akses", "Akses & peranan", "shield"], ["tetapan", "Tetapan", "gear"]]]
   ];
   const TITLES = Object.fromEntries(NAV.flatMap(([g, items]) => items.map(([id, t]) => [id, [t, g]])));
 
   const shell = () => {
     const low = lowList(D.BRANCHES.map(b => b.id)).length;
-    $("#nav").innerHTML = `<a class="portal" href="staf.html" target="_blank" rel="noopener">${ic("phone")}<span>Portal staf<small>Untuk telefon staf</small></span>${ic("right")}</a>` + NAV.map(([g, items]) => `<div class="ng">${g}</div>` + items.map(([id, t, i, soon]) =>
+    $("#nav").innerHTML = `<a class="portal" href="staf.html" target="_blank" rel="noopener">${ic("phone")}<span>Portal staf<small>Untuk telefon staf</small></span>${ic("right")}</a>` + NAV.map(([g, all]) => [g, all.filter(([id]) => AU.can(id))]).filter(([, items]) => items.length).map(([g, items]) => `<div class="ng">${g}</div>` + items.map(([id, t, i, soon]) =>
       `<a class="nl${V.route === id ? " on" : ""}" href="#${id}">${ic(i)}<span>${t}</span>${id === "stok" && low ? `<span class="badge num">${low}</span>` : ""}${id === "umum" && unread() ? `<span class="badge num">${unread()}</span>` : ""}${id === "mohon" && pendingReq() ? `<span class="badge num">${pendingReq()}</span>` : ""}${soon ? `<span class="soon">${soon}</span>` : ""}</a>`).join("")).join("");
+    const u = me(); if (u) { const r = AU.ROLE[u.role], b = u.br ? BR[u.br] : null;
+      $(".side .me").innerHTML = `<span class="av${u.role === "boss" || u.role === "dev" ? "" : " st"}"${b ? ` style="--c:${b.color}"` : ""} translate="no">${esc(u.name.slice(0, 1).toUpperCase())}</span><div class="mi"><b translate="no">${esc(u.name)}</b><span>${tn(r[0], r[1])} · ${b ? tn(b.name, b.name) : tn("semua cawangan", "all branches")}</span></div><button class="mo" data-logout aria-label="${esc(L("Log keluar", "Sign out"))}" title="${esc(L("Log keluar", "Sign out"))}">${ic("out")}</button>`; }
     const [t, g] = TITLES[V.route] || TITLES.dashboard;
     $("#title").textContent = t; $("#crumb").textContent = g;
     $("#brs").innerHTML = `<button data-br="all" aria-pressed="${V.branch === "all"}">Semua cawangan</button>` + D.BRANCHES.map(b => `<button data-br="${b.id}" aria-pressed="${V.branch === b.id}"><i class="dot" style="--c:${b.color}"></i>${b.name}</button>`).join("");
     $("#brsel").innerHTML = `<option value="all">Semua cawangan</option>` + D.BRANCHES.map(b => `<option value="${b.id}"${V.branch === b.id ? " selected" : ""}>${b.name}</option>`).join("");
     $("#brsel").value = V.branch;
     $("#bellpip").textContent = low; $("#bellpip").hidden = !low;
-    $("#tabbar").innerHTML = [["dashboard", "Dashboard", "dash"], ["stok", "Stok", "box"], ["order", "Order", "truck"]].map(([id, t, i]) =>
+    $("#tabbar").innerHTML = [["dashboard", "Dashboard", "dash"], ["stok", "Stok", "box"], ["order", "Order", "truck"], ["kira", "Kira", "count"], ["umum", "Berita", "bell"]].filter(([id]) => AU.can(id)).slice(0, 3).map(([id, t, i]) =>
       `<a href="#${id}" class="${V.route === id ? "on" : ""}">${ic(i)}<span>${t}</span>${id === "stok" && low ? `<span class="pip num">${low}</span>` : ""}</a>`).join("") + `<button data-drawer>${ic("menu")}<span>Lagi</span></button>`;
     const rb = $("#ribbon");
     if (V.live) { rb.className = "ribbon live"; rb.innerHTML = `<i class="pulse"></i><span><b>Live dari Odoo.</b> Data dikemas kini terus dari sistem.</span>`; }
@@ -289,7 +297,7 @@
       <img class="fox" src="../img/logo-mark-w.png" alt="">
       <div style="position:relative">
         <div class="hi">${tn(dLong(now), dLong(now))}</div>
-        <h2>${greet()}, Akmal</h2>
+        <h2>${greet()}, <span translate="no">${esc(me()?.role === "dev" ? "Developer" : me()?.name || "Akmal")}</span></h2>
         <p>${open ? "Semua cawangan sedang buka. Ini ringkasan jualan, order app dan stok." : "Kedai belum buka sekarang. Ini ringkasan jualan, order app dan stok anda."}</p>
         <div class="st">${D.BRANCHES.map(b => `<span><i class="${open ? "on" : ""}"></i>${b.name} · ${open ? "Buka" : "Tutup"}</span>`).join("")}<span>${ic("clock")}${tn(open ? (D.myNow().getUTCDay() % 6 === 0 ? "Tutup 12:00 tgh mlm" : "Tutup 11:00 mlm") : "Buka 5:00 ptg", open ? (D.myNow().getUTCDay() % 6 === 0 ? "Closes 12:00 am" : "Closes 11:00 pm") : "Opens 5:00 pm")}</span></div>
       </div>
@@ -318,11 +326,11 @@
       </section>
       <section class="card">
         <div class="ch"><div><h3>Air paling laris</h3><p>${p === 1 ? "Hari ini" : `${p} hari terakhir`}</p></div></div>
-        <div class="cb"><div class="drinks">${top.map((d, i) => `<div class="drk"><span class="rk">${i + 1}</span><span class="ph"><img src="../img/sm/${d.img}.webp" alt="" loading="lazy"></span><div><div class="nm" translate="no">${esc(d.name)}</div><div class="bar"><i style="width:${d.q / topMax * 100}%"></i></div></div><div class="q num">${int(d.q)}<small>cawan</small></div></div>`).join("")}</div></div>
+        <div class="cb"><div class="drinks">${top.map((d, i) => `<div class="drk"><span class="rp-rk">${i + 1}</span><span class="ph"><img src="../img/sm/${d.img}.webp" alt="" loading="lazy"></span><div><div class="nm" translate="no">${esc(d.name)}</div><div class="bar"><i style="width:${d.q / topMax * 100}%"></i></div></div><div class="q num">${int(d.q)}<small>cawan</small></div></div>`).join("")}</div></div>
       </section>
     </div>
 
-    <div class="grid3">${D.BRANCHES.map(b => {
+    <div class="grid3">${(LOCK() ? branches() : D.BRANCHES).map(b => {
       const sp = span(b), v = { rm: sum(sp, "rm"), cups: sum(sp, "cups"), app: sum(sp, "app") };
       const lw = lowList([b.id]).length, dim = V.branch !== "all" && V.branch !== b.id;
       return `<button class="card branch" style="--c:${b.color};text-align:left;${dim ? "opacity:.5" : ""}" data-br="${b.id}">
@@ -903,21 +911,172 @@
   let tt;
   const toast = (msg, icon = "check") => { const t = $("#toast"); t.innerHTML = ic(icon) + `<span translate="no">${esc(msg)}</span>`; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 2600); };
 
+
+  // ----- reports: gross profit, cost per cup, month on month (19 Dec) -----
+  // Cost per cup = recipe (S.rcp, editable in Resepi) x pack price / pack size from the stock master.
+  // Sales per drink are SAMPLE until the worker brings POS sales; prices = printed menu (D.RPRICE).
+  const RPM = {};
+  const myMid = (y, m, d) => Date.UTC(y, m, d) - 8 * 3600e3; // Malaysia midnight as UTC ms
+  const repCalc = (bid, from, to) => {
+    const k = bid + from + "-" + to + JSON.stringify(S.rcp).length; if (RPM[k]) return RPM[k];
+    const sold = to > from ? D.sampleSold(BR[bid], from, to) : {}, dr = {}; let cups = 0, rev = 0, cost = 0;
+    Object.entries(sold).forEach(([n, q]) => { const p = D.RPRICE[n]; if (p == null || !q) return; const c = costCup(n); dr[n] = { q, rev: q * p, cost: q * c }; cups += q; rev += q * p; cost += q * c; });
+    return (RPM[k] = { cups, rev, cost, gp: rev - cost, dr });
+  };
+  const addUp = (list) => list.reduce((a, x) => { a.cups += x.cups; a.rev += x.rev; a.cost += x.cost; a.gp += x.gp; Object.entries(x.dr).forEach(([n, v]) => { const o = (a.dr[n] ||= { q: 0, rev: 0, cost: 0 }); o.q += v.q; o.rev += v.rev; o.cost += v.cost; }); return a; }, { cups: 0, rev: 0, cost: 0, gp: 0, dr: {} });
+  const repMonths = () => { // last 6 months, newest last; current month = completed days only
+    const now = D.myNow(), y = now.getUTCFullYear(), m = now.getUTCMonth(), d = now.getUTCDate();
+    return Array.from({ length: 6 }, (_, i) => { const mm = m - 5 + i, dt = new Date(Date.UTC(y, mm, 1)), Y = dt.getUTCFullYear(), M = dt.getUTCMonth(), cur = i === 5;
+      return { Y, M, cur, days: cur ? d - 1 : new Date(Date.UTC(Y, M + 1, 0)).getUTCDate(), from: myMid(Y, M, 1), to: cur ? myMid(y, m, d) : myMid(Y, M + 1, 1) }; });
+  };
+  const mName = (M, Y, long) => { const n = (en() ? MON_EN : MON)[M]; return long ? `${n} ${Y}` : n; };
+  const pct = (a, b) => b ? a / b * 100 : 0;
+  const missCost = () => [...new Set(Object.keys(D.RPRICE).flatMap(n => (S.rcp[n] || []).map(([c]) => c)).filter(c => ITEM[c] && !ITEM[c].cost))].map(c => ITEM[c].name);
+
+  const vReport = () => {
+    const ms = repMonths(), rp = V.rp || 0, met = V.rmet || "gp", bs = branches();
+    const curM = rp === 0 ? ms[5] : ms[4], prevBase = rp === 0 ? ms[4] : ms[3];
+    // compare like with like: this month so far vs the same days last month
+    const prevTo = rp === 0 ? Math.min(prevBase.to, prevBase.from + curM.days * 864e5) : prevBase.to;
+    const cur = addUp(bs.map(b => repCalc(b.id, curM.from, curM.to))), prev = addUp(bs.map(b => repCalc(b.id, prevBase.from, prevTo)));
+    const per = rp === 0 ? (curM.days ? L(`1 - ${curM.days} ${mName(curM.M)}`, `1 - ${curM.days} ${mName(curM.M)}`) : mName(curM.M, curM.Y, 1)) : mName(curM.M, curM.Y, 1);
+    const vs = rp === 0 ? L(`berbanding 1 - ${curM.days} ${mName(prevBase.M)}`, `vs 1 - ${curM.days} ${mName(prevBase.M)}`) : L(`berbanding ${mName(prevBase.M, prevBase.Y, 1)}`, `vs ${mName(prevBase.M, prevBase.Y, 1)}`);
+    const dpp = (c, p) => { const d = c - p, up = d >= 0; return `<span class="delta ${up ? "up" : "dn"}">${ic(up ? "up" : "down")}${Math.abs(d).toFixed(1)} ${L("mata", "pts")}</span>`; };
+    const mg = pct(cur.gp, cur.rev), mgP = pct(prev.gp, prev.rev);
+    const rows = Object.entries(cur.dr).map(([n, v]) => { const p = D.RPRICE[n], c = costCup(n); return { n, p, c, u: p - c, m: pct(p - c, p), q: v.q, gp: v.rev - v.cost }; }).sort((a, b) => b.gp - a.gp);
+    const all = Object.keys(D.RPRICE).filter(n => S.rcp[n]).map(n => { const p = D.RPRICE[n], c = costCup(n); return { n, p, c, m: pct(p - c, p) }; });
+    const hiM = [...all].sort((a, b) => b.m - a.m)[0], loM = [...all].sort((a, b) => a.m - b.m)[0], top = rows[0];
+    const miss = missCost(), est = all.filter(x => !(S.rok || {})[x.n]).length;
+    const srt = V.rsort || "gp", sorted = [...rows].sort((a, b) => srt === "m" ? b.m - a.m : srt === "q" ? b.q - a.q : srt === "c" ? b.c - a.c : b.gp - a.gp);
+    const maxGp = Math.max(...rows.map(r => r.gp), 1);
+    const MET = [["gp", L("Untung kasar", "Gross profit")], ["rev", L("Jualan", "Sales")], ["cups", L("Cawan", "Cups")]];
+    return `<div class="view">
+    <div class="toolbar" style="margin-top:4px"><div><h2>${L("Untung & kos", "Profit & cost")}</h2><p class="sub">${L("Jualan tolak kos bahan, ikut cawangan, air dan bulan.", "Sales minus ingredient cost, by branch, drink and month.")}</p></div><div class="grow"></div>
+      <div class="seg" role="group" aria-label="${esc(L("Tempoh", "Period"))}">${[[0, L("Bulan ini", "This month")], [1, L("Bulan lepas", "Last month")]].map(([v, t]) => `<button data-rp="${v}" aria-pressed="${rp === v}">${t}</button>`).join("")}</div></div>
+    <div class="note rp-src">${ic("info")}<span>${L("<b>Jualan ialah contoh</b> sehingga Odoo POS disambung. <b>Kos secawan adalah sebenar</b>: dikira dari resepi SOP dan harga pek dalam stock master Tapah.", "<b>Sales are sample numbers</b> until Odoo POS is connected. <b>Cost per cup is real</b>: worked out from the SOP recipes and the pack prices in the Tapah stock master.")}</span></div>
+    <div class="kpis rp-k">
+      <div class="card kpi"><div class="lab"><span class="ic">${ic("chart")}</span>${L("Jualan", "Sales")}</div><div class="val num">${rm(cur.rev)}</div><div class="foot">${delta(cur.rev, prev.rev)}<span>${vs}</span></div></div>
+      <div class="card kpi"><div class="lab"><span class="ic">${ic("box")}</span>${L("Kos bahan", "Ingredient cost")}</div><div class="val num">${rm(cur.cost)}</div><div class="foot"><span class="chip mute num">${pct(cur.cost, cur.rev).toFixed(1)}% ${L("dari jualan", "of sales")}</span></div></div>
+      <div class="card kpi rp-gp"><div class="lab"><span class="ic">${ic("cash")}</span>${L("Untung kasar", "Gross profit")}</div><div class="val num">${rm(cur.gp)}</div><div class="foot">${delta(cur.gp, prev.gp)}<span>${vs}</span></div></div>
+      <div class="card kpi"><div class="lab"><span class="ic">${ic("cup")}</span>${L("Margin & kos secawan", "Margin & cost per cup")}</div><div class="val num">${mg.toFixed(1)}%</div><div class="foot">${dpp(mg, mgP)}<span class="num">${L("purata kos", "avg cost")} ${rm(cur.cups ? cur.cost / cur.cups : 0, 2)}</span></div></div>
+    </div>
+    <p class="sub rp-per">${ic("cal")}<span>${L("Tempoh", "Period")}: <b>${per}</b> · <span class="num">${int(cur.cups)}</span> ${L("cawan", "cups")}${bs.length === 1 ? ` · ${esc(bs[0].name)}` : ` · ${L("semua cawangan", "all branches")}`}</span></p>
+
+    <div class="grid2 rp-g">
+      <section class="card">
+        <div class="ch"><div><h3>${L("Bulan ke bulan", "Month on month")}</h3><p>${L("6 bulan terakhir. Bulan ini setakat semalam.", "Last 6 months. This month up to yesterday.")}</p></div><div class="grow"></div>
+          <button class="btn ghost sm" data-rtab>${ic(V.rtab ? "chart" : "table")}${V.rtab ? L("Carta", "Chart") : L("Jadual", "Table")}</button></div>
+        <div class="cb rp-mt"><div class="seg sm" role="group" aria-label="${esc(L("Ukuran", "Measure"))}">${MET.map(([k, t]) => `<button data-rmet="${k}" aria-pressed="${met === k}">${t}</button>`).join("")}</div>${bs.length > 1 ? `<div class="legend rp-lg">${bs.map(b => `<span><i class="sq" style="--c:${b.color}"></i>${esc(b.name)}</span>`).join("")}</div>` : ""}</div>
+        ${V.rtab ? repTable(ms, met, bs) : `<div class="chart rp-ch" id="rchart"></div>`}
+      </section>
+      <section class="card rp-ins">
+        <div class="ch"><div><h3>${L("Apa yang nampak", "What stands out")}</h3><p>${per}</p></div></div>
+        <div class="cb">
+          ${top ? `<div class="rp-i"><span class="rp-ii" style="--c:var(--org)">${ic("star")}</span><div><small>${L("Paling banyak untung", "Most profit")}</small><b translate="no">${esc(top.n)}</b><span class="num">${rm(top.gp)} · ${int(top.q)} ${L("cawan", "cups")}</span></div></div>` : ""}
+          <div class="rp-i"><span class="rp-ii" style="--c:var(--ok)">${ic("up")}</span><div><small>${L("Margin paling tinggi", "Highest margin")}</small><b translate="no">${esc(hiM.n)}</b><span class="num">${hiM.m.toFixed(0)}% · ${L("kos", "cost")} ${rm(hiM.c, 2)} / ${rm(hiM.p, 2)}</span></div></div>
+          <div class="rp-i"><span class="rp-ii" style="--c:var(--warn)">${ic("down")}</span><div><small>${L("Margin paling rendah", "Lowest margin")}</small><b translate="no">${esc(loM.n)}</b><span class="num">${loM.m.toFixed(0)}% · ${L("kos", "cost")} ${rm(loM.c, 2)} / ${rm(loM.p, 2)}</span></div></div>
+          ${miss.length ? `<div class="note warn">${ic("alert")}<span>${L(`<b>Belum ada harga:</b> ${esc(miss.join(", "))}. Kos secawan sedikit rendah dari sebenar sehingga harga dimasukkan.`, `<b>No price yet:</b> ${esc(miss.join(", "))}. Cost per cup is a little low until the price is added.`)}</span></div>` : ""}
+          ${est ? `<a class="note" href="#resepi">${ic("book")}<span>${L(`<b>${est} resepi masih anggaran.</b> Sahkan dalam Resepi & kos supaya kos lebih tepat.`, `<b>${est} recipes are still estimates.</b> Confirm them in Recipes & cost for exact costs.`)}</span></a>` : ""}
+        </div>
+      </section>
+    </div>
+
+    ${bs.length > 1 ? `<div class="grid3">${bs.map(b => { const x = repCalc(b.id, curM.from, curM.to), xp = repCalc(b.id, prevBase.from, prevTo), m2 = pct(x.gp, x.rev);
+      return `<button class="card branch rp-b" style="--c:${b.color};text-align:left" data-br="${b.id}"><div class="bh"><div><h4>${esc(b.name)}</h4><div class="addr">${L("Untung kasar", "Gross profit")}</div></div>${delta(x.gp, xp.gp)}</div>
+        <div class="bv"><b class="num">${rm(x.gp)}</b><span class="num">${m2.toFixed(1)}% margin</span></div>
+        <div class="rp-bar" role="img" aria-label="${esc(L(`Kos ${rm(x.cost)}, untung ${rm(x.gp)}`, `Cost ${rm(x.cost)}, profit ${rm(x.gp)}`))}"><i class="c" style="width:${pct(x.cost, x.rev)}%"></i><i class="g" style="width:${m2}%"></i></div>
+        <div class="rp-bl"><span><i class="c"></i>${L("Kos", "Cost")} <b class="num">${rm(x.cost)}</b></span><span><i class="g"></i>${L("Jualan", "Sales")} <b class="num">${rm(x.rev)}</b></span></div></button>`; }).join("")}</div>` : ""}
+
+    <section class="card rp-dr">
+      <div class="ch"><div><h3>${L("Untung ikut air", "Profit by drink")}</h3><p>${L("Harga menu tolak kos bahan secawan (cawan, straw dan penutup termasuk).", "Menu price minus ingredient cost per cup (cup, straw and lid included).")}</p></div><div class="grow"></div>
+        <div class="seg sm" role="group" aria-label="${esc(L("Susun", "Sort"))}">${[["gp", L("Untung", "Profit")], ["m", "Margin"], ["q", L("Laris", "Sold")]].map(([k, t]) => `<button data-rsort="${k}" aria-pressed="${srt === k}">${t}</button>`).join("")}</div></div>
+      <div style="overflow:auto"><table class="t rp-t"><thead><tr><th>${L("Air", "Drink")}</th><th class="r">${L("Harga", "Price")}</th><th class="r">${L("Kos secawan", "Cost / cup")}</th><th class="r">${L("Untung secawan", "Profit / cup")}</th><th class="r">Margin</th><th class="r">${L("Cawan", "Cups")}</th><th>${L("Untung kasar", "Gross profit")}</th></tr></thead>
+      <tbody>${sorted.map((r, i) => `<tr><td><div class="rp-n">${srt === "gp" && i < 3 ? `<span class="rp-rk">${i + 1}</span>` : ""}<b translate="no">${esc(r.n)}</b>${(S.rok || {})[r.n] ? "" : `<span class="chip warn">${L("anggaran", "estimate")}</span>`}</div></td><td class="r num">${rm(r.p, 2)}</td><td class="r num">${rm(r.c, 2)}</td><td class="r num"><b>${rm(r.u, 2)}</b></td><td class="r"><span class="rp-m ${r.m >= 70 ? "hi" : r.m >= 55 ? "" : "lo"} num">${r.m.toFixed(0)}%</span></td><td class="r num">${int(r.q)}</td><td><div class="rp-gpc"><span class="rp-gb"><i style="width:${Math.max(2, r.gp / maxGp * 100)}%"></i></span><b class="num">${rm(r.gp)}</b></div></td></tr>`).join("")}</tbody>
+      <tfoot><tr><td><b>${L("Jumlah", "Total")}</b></td><td></td><td class="r num">${rm(cur.cups ? cur.cost / cur.cups : 0, 2)}</td><td class="r num">${rm(cur.cups ? cur.gp / cur.cups : 0, 2)}</td><td class="r num"><b>${mg.toFixed(0)}%</b></td><td class="r num"><b>${int(cur.cups)}</b></td><td><b class="num">${rm(cur.gp)}</b></td></tr></tfoot></table></div>
+    </section>
+    <div class="note" style="margin-top:16px">${ic("info")}<span>${L("<b>Untung kasar</b> = jualan tolak kos bahan sahaja. Belum tolak gaji, sewa, bil, promo (kod 10%, cawan percuma) dan sisa. Shot tambahan tidak dikira.", "<b>Gross profit</b> = sales minus ingredient cost only. Wages, rent, bills, promos (10% codes, free cups) and waste are not taken off yet. Extra shots are not counted.")}</span></div>
+    </div>`;
+  };
+  const repVal = (x, met) => met === "cups" ? x.cups : met === "rev" ? x.rev : x.gp;
+  const repFmt = (v, met) => met === "cups" ? int(v) : rm(v);
+  const repTable = (ms, met, bs) => `<div style="overflow:auto"><table class="t"><thead><tr><th>${L("Bulan", "Month")}</th>${bs.map(b => `<th class="r">${esc(b.name)}</th>`).join("")}${bs.length > 1 ? `<th class="r">${L("Jumlah", "Total")}</th>` : ""}</tr></thead><tbody>${ms.map(m => { const v = bs.map(b => repVal(repCalc(b.id, m.from, m.to), met)); return `<tr><td>${mName(m.M, m.Y, 1)}${m.cur ? ` <span class="chip mute">${L(`setakat ${m.days} hb`, `to day ${m.days}`)}</span>` : ""}</td>${v.map(x => `<td class="r num">${repFmt(x, met)}</td>`).join("")}${bs.length > 1 ? `<td class="r num"><b>${repFmt(v.reduce((a, x) => a + x, 0), met)}</b></td>` : ""}</tr>`; }).join("")}</tbody></table></div>`;
+  // stacked monthly columns by branch, one axis, 2px gaps, rounded top, hover tooltip per month
+  const repChart = (el) => {
+    const ms = repMonths(), met = V.rmet || "gp", bs = branches(), W = el.clientWidth || 700, h = window.innerWidth < 560 ? 230 : 280, pad = { l: 50, r: 10, t: 22, b: 30 };
+    const data = ms.map(m => bs.map(b => Math.max(0, repVal(repCalc(b.id, m.from, m.to), met))));
+    const tot = data.map(r => r.reduce((a, x) => a + x, 0)), max = niceMax(Math.max(...tot) * 1.08);
+    const cw = (W - pad.l - pad.r) / ms.length, bw = Math.min(56, cw * .56), y = (v) => pad.t + (1 - v / max) * (h - pad.t - pad.b), base = y(0);
+    const fmtA = (t) => met === "cups" ? (t >= 1000 ? (t / 1000).toLocaleString("en-MY", { maximumFractionDigits: 1 }) + "k" : int(t)) : (t >= 1000 ? (t / 1000).toLocaleString("en-MY", { maximumFractionDigits: 1 }) + "k" : int(t));
+    let svg = `<svg viewBox="0 0 ${W} ${h}" role="img" aria-label="${esc(L("Bulan ke bulan ikut cawangan", "Month on month by branch"))}"><defs><pattern id="rph" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="transparent"/><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(255,255,255,.55)" stroke-width="2"/></pattern></defs>`;
+    svg += [0, .25, .5, .75, 1].map(f => f * max).map(t => `<line class="gl" x1="${pad.l}" x2="${W - pad.r}" y1="${y(t)}" y2="${y(t)}"/><text class="ax" x="${pad.l - 10}" y="${y(t) + 4}" text-anchor="end">${fmtA(t)}</text>`).join("");
+    ms.forEach((m, i) => {
+      const cx = pad.l + cw * i + cw / 2, x0 = cx - bw / 2; let acc = 0;
+      data[i].forEach((v, j) => { if (!v) return; const top = j === data[i].length - 1 || !data[i].slice(j + 1).some(Boolean); const y1 = y(acc + v), y0 = y(acc), hh = Math.max(0, y0 - y1 - (acc ? 2 : 0));
+        const r = top ? Math.min(4, hh) : 0, yy = y1;
+        svg += top ? `<path d="M${x0} ${yy + hh}V${yy + r}Q${x0} ${yy} ${x0 + r} ${yy}H${x0 + bw - r}Q${x0 + bw} ${yy} ${x0 + bw} ${yy + r}V${yy + hh}Z" fill="${bs[j].color}"/>` : `<rect x="${x0}" y="${yy}" width="${bw}" height="${hh}" fill="${bs[j].color}"/>`;
+        if (m.cur) svg += `<rect x="${x0}" y="${yy}" width="${bw}" height="${hh}" fill="url(#rph)"/>`;
+        acc += v; });
+      svg += `<text class="ax rp-tt" x="${cx}" y="${y(tot[i]) - 7}" text-anchor="middle">${met === "cups" ? int(tot[i]) : fmtA(tot[i])}</text>`;
+      svg += `<text class="ax" x="${cx}" y="${h - 9}" text-anchor="middle">${mName(m.M)}${m.cur ? "*" : ""}</text>`;
+      svg += `<rect class="rp-hit" data-i="${i}" x="${pad.l + cw * i}" y="${pad.t}" width="${cw}" height="${h - pad.t - pad.b}" fill="transparent"/>`;
+    });
+    svg += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${base}" y2="${base}" stroke="var(--line2,#d9cfc4)"/></svg><div class="tip" role="status" translate="no"></div><p class="rp-foot">* ${L(`${mName(ms[5].M)} setakat ${ms[5].days} hb (belum habis bulan)`, `${mName(ms[5].M)} up to day ${ms[5].days} (month not over)`)}</p>`;
+    el.innerHTML = svg;
+    const s = $("svg", el), tip = $(".tip", el);
+    const show = (i) => { const m = ms[i], r = s.getBoundingClientRect();
+      tip.innerHTML = `<b>${esc(mName(m.M, m.Y, 1))}${m.cur ? ` (${L(`setakat ${m.days} hb`, `to day ${m.days}`)})` : ""}</b>` + bs.map((b, j) => `<div><span><i class="dot" style="--c:${b.color}"></i>${esc(b.name)}</span><span class="num">${repFmt(data[i][j], met)}</span></div>`).join("") + (bs.length > 1 ? `<div class="tot"><span>${esc(L("Jumlah", "Total"))}</span><span class="num">${repFmt(tot[i], met)}</span></div>` : "");
+      const cx = (pad.l + cw * i + cw / 2) / W * r.width, tw = tip.offsetWidth || 180;
+      tip.style.left = (cx + bw / 2 + 10 + tw > r.width ? Math.max(0, cx - bw / 2 - 10 - tw) : cx + bw / 2 + 10) + "px"; tip.style.top = "6px"; tip.classList.add("on");
+      el.querySelectorAll(".rp-hit").forEach(x => x.classList.toggle("on", +x.dataset.i === i)); };
+    el.querySelectorAll(".rp-hit").forEach(x => { x.addEventListener("pointerenter", () => show(+x.dataset.i)); x.addEventListener("pointerdown", () => show(+x.dataset.i)); });
+    s.addEventListener("pointerleave", () => { tip.classList.remove("on"); el.querySelectorAll(".rp-hit").forEach(x => x.classList.remove("on")); });
+  };
+
+  // ----- access & roles (19 Dec): who can sign in and what each role sees -----
+  const vAccess = () => {
+    const u = me(), mods = NAV.flatMap(([, items]) => items).filter(([id]) => id !== "akses");
+    const roles = [["boss", "star"], ["sv", "users"], ["staff", "cup"]];
+    const has = (r, id) => { const a = AU.ALLOW[r]; return a === "*" || a.includes(id); };
+    return `<div class="view">
+    <div class="toolbar" style="margin-top:4px"><div><h2>${L("Akses & peranan", "Access & roles")}</h2><p class="sub">${L("Setiap orang log masuk dengan PIN dan nampak apa yang perlu sahaja.", "Everyone signs in with a PIN and sees only what they need.")}</p></div></div>
+    <div class="grid3 rp-roles" style="margin-top:0">${roles.map(([r, i]) => { const n = r === "boss" ? 1 : D.BRANCHES.reduce((a, b) => a + AU.people(b.id).filter(s => AU.roleOf(s) === r).length, 0);
+      return `<section class="card ac-r ${r}"><span class="ac-i">${ic(i)}</span><h3>${tn(...AU.ROLE[r])}</h3><p>${r === "boss" ? L("Nampak semua: jualan, untung & kos, order pembekal, gaji, tetapan. Semua cawangan.", "Sees everything: sales, profit & cost, supplier orders, pay, settings. All branches.") : r === "sv" ? L("Urus cawangan sendiri sahaja: stok, kira stok, jadual syif, lulus permohonan, kehadiran.", "Runs their own branch only: stock, stock counts, roster, approvals, attendance.") : L("Cawangan sendiri: terima stok, kira stok, pengumuman, semak kod promo.", "Own branch: receive stock, count stock, announcements, check promo codes.")}</p><div class="ac-n"><b class="num">${n}</b> ${L("orang", "people")}</div></section>`; }).join("")}</div>
+
+    <section class="card" style="margin-top:16px"><div class="ch"><div><h3>${L("Siapa nampak apa", "Who sees what")}</h3><p>${L("Tanda hijau = boleh buka.", "Green tick = can open.")}</p></div></div>
+      <div style="overflow:auto"><table class="t ac-t"><thead><tr><th>${L("Halaman", "Page")}</th>${roles.map(([r]) => `<th class="c">${tn(...AU.ROLE[r])}</th>`).join("")}</tr></thead><tbody>${mods.map(([id, t, i]) => `<tr><td><span class="ac-m">${ic(i)}${t}</span></td>${roles.map(([r]) => `<td class="c">${has(r, id) ? `<span class="ac-y" aria-label="${esc(L("Ya", "Yes"))}">${ic("check")}</span>` : `<span class="ac-x" aria-label="${esc(L("Tidak", "No"))}">–</span>`}</td>`).join("")}</tr>`).join("")}</tbody></table></div></section>
+
+    <section class="card" style="margin-top:16px"><div class="ch"><div><h3>${L("Orang yang boleh log masuk", "People who can sign in")}</h3><p>${L("Staf dengan PIN. Supervisor ialah staf yang ditanda Supervisor dalam senarai staf.", "Staff with a PIN. Supervisors are staff marked Supervisor in the staff list.")}</p></div></div>
+      <div class="cb ac-ppl">
+        <div class="ac-row"><span class="av">A</span><div><b translate="no">Akmal</b><small>${tn("Bos · semua cawangan · PIN 6 digit", "Boss · all branches · 6-digit PIN")}</small></div><span class="chip dark">${tn("Bos", "Boss")}</span></div>
+        <div class="ac-row"><span class="av">D</span><div><b>Developer</b><small>${tn("Semua cawangan · PIN 6 digit", "All branches · 6-digit PIN")}</small></div><span class="chip mute">Developer</span></div>
+        ${D.BRANCHES.map(b => { const ppl = AU.people(b.id); return `<div class="ac-br"><h4><i class="dot" style="--c:${b.color}"></i>${esc(b.name)} <span class="num">${ppl.length}</span></h4>${ppl.length ? `<div class="ac-chips">${ppl.map(s => `<span class="ac-p${s.role === "sv" ? " sv" : ""}" translate="no">${esc(s.name)}${s.role === "sv" ? ` <small>${L("Supervisor", "Supervisor")}</small>` : ""}</span>`).join("")}</div>` : `<p class="sub">${L("Belum ada PIN. Hantar senarai staf sebenar untuk buka akses.", "No PINs yet. Send the real staff list to open access.")}</p>`}</div>`; }).join("")}
+      </div></section>
+    <div class="note" style="margin-top:16px">${ic("lock")}<span>${L("<b>Keselamatan:</b> log masuk hanya untuk tab itu (tutup tab = keluar). Staf yang dibuang dari senarai terus hilang akses. PIN ialah kunci pintu, bukan peti besi: log masuk e-mel dengan kod sekali guna (Cloudflare Access) boleh ditambah bila akaun Cloudflare siap.", "<b>Security:</b> sign-in lasts for that tab only (closing the tab signs out). Staff removed from the list lose access at once. A PIN is a door lock, not a safe: email login with one-time codes (Cloudflare Access) can be added once the Cloudflare account is ready.")}</span></div>
+    ${u ? `<p class="sub" style="margin-top:14px">${L("Anda log masuk sebagai", "You are signed in as")} <b translate="no">${esc(u.name)}</b> (${tn(...AU.ROLE[u.role])}). <button class="btn ghost sm" data-logout>${ic("out")}${L("Log keluar", "Sign out")}</button></p>` : ""}
+    </div>`;
+  };
+
   // ---------- render ----------
   const render = () => {
     shell();
     const m = $("#content");
-    const html = V.route === "dashboard" ? vDashboard() : V.route === "stok" ? vStock() : V.route === "order" ? vOrder() : V.route === "tetapan" ? vSettings() : V.route === "umum" ? vAnn() : V.route === "syif" ? vRoster() : V.route === "mohon" ? vReq() : V.route === "hadir" ? vAtt() : V.route === "gaji" ? vPay() : V.route === "pasukan" ? vTeam() : V.route === "kira" ? vKira() : V.route === "tally" ? vTally() : V.route === "resepi" ? vResepi() : V.route === "promo" ? vPromo() : V.route === "ringkasan" ? vNight() : V.route === "log" ? vLog() : SOON[V.route] ? vSoon(V.route) : vDashboard();
+    const html = V.route === "dashboard" ? vDashboard() : V.route === "stok" ? vStock() : V.route === "order" ? vOrder() : V.route === "tetapan" ? vSettings() : V.route === "umum" ? vAnn() : V.route === "syif" ? vRoster() : V.route === "mohon" ? vReq() : V.route === "hadir" ? vAtt() : V.route === "gaji" ? vPay() : V.route === "pasukan" ? vTeam() : V.route === "kira" ? vKira() : V.route === "tally" ? vTally() : V.route === "resepi" ? vResepi() : V.route === "promo" ? vPromo() : V.route === "ringkasan" ? vNight() : V.route === "log" ? vLog() : V.route === "laporan" ? vReport() : V.route === "akses" ? vAccess() : SOON[V.route] ? vSoon(V.route) : vDashboard();
     m.innerHTML = html;
     const c = $("#chart"); if (c) lineChart(c, V.period === 30 ? 30 : 14);
+    const rc = $("#rchart"); if (rc) repChart(rc);
     document.title = `${(TITLES[V.route] || TITLES.dashboard)[0]} · Amber Admin`;
   };
-  const route = () => { const r = (location.hash || "#dashboard").slice(1).split("?")[0]; { const m = location.hash.match(/[?&]b=(sa|tp|pa)/); if (m) V.sb = m[1]; } V.route = TITLES[r] ? r : "dashboard"; if (location.hash.includes("low")) V.filter = "warn"; $("#app").classList.remove("drawer"); render(); window.scrollTo({ top: 0 }); };
+  const route = () => { const r = (location.hash || "#dashboard").slice(1).split("?")[0]; { const m = location.hash.match(/[?&]b=(sa|tp|pa)/); if (m) V.sb = m[1]; } V.route = TITLES[r] ? r : AU.HOME[me()?.role] || "dashboard"; if (!AU.can(V.route)) { const h = AU.HOME[me()?.role] || "stok"; if (r && TITLES[r]) toast(L("Halaman ini untuk bos sahaja", "This page is for the boss only"), "lock"); if (location.hash.slice(1) !== h) { location.replace("#" + h); return; } V.route = h; } if (location.hash.includes("low")) V.filter = "warn"; $("#app").classList.remove("drawer"); render(); window.scrollTo({ top: 0 }); };
 
   // ---------- events ----------
   document.addEventListener("click", (e) => {
     const t = e.target.closest("button,a,[data-br]"); if (!t) { return; }
-    if (t.matches("[data-br]")) { V.branch = t.dataset.br; localStorage.setItem("amber-admin-br", V.branch); render(); return; }
+    if (t.matches("[data-rp]")) { V.rp = +t.dataset.rp; render(); return; }
+    if (t.matches("[data-rmet]")) { V.rmet = t.dataset.rmet; render(); return; }
+    if (t.matches("[data-rtab]")) { V.rtab = !V.rtab; render(); return; }
+    if (t.matches("[data-rsort]")) { V.rsort = t.dataset.rsort; render(); return; }
+    if (t.matches("[data-logout]")) { act("Log keluar", "Signed out", "set"); save(); AU.logout(); return; }
+    if (t.matches("[data-br]")) { if (LOCK()) return; V.branch = t.dataset.br; localStorage.setItem("amber-admin-br", V.branch); render(); return; }
     if (t.matches("[data-period]")) { V.period = +t.dataset.period; render(); return; }
     if (t.matches("[data-table]")) { V.table = !V.table; render(); return; }
     if (t.matches("[data-filter]")) { V.filter = V.filter === t.dataset.filter && t.dataset.filter !== "all" ? "all" : t.dataset.filter; render(); return; }
@@ -1042,9 +1201,10 @@
   document.addEventListener("amber-lang", () => render());
   document.addEventListener("amber-sync", () => { if (["syif", "pasukan", "gaji", "hadir"].includes(V.route) && !document.querySelector("#sheet.on")) render(); });
   window.addEventListener("storage", (e) => { if (e.key === HR.KEY) { HR.reload(); if (["syif", "pasukan", "gaji", "hadir"].includes(V.route)) render(); } });
-  let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { const c = $("#chart"); if (c) lineChart(c, V.period === 30 ? 30 : 14); }, 150); });
+  let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { const c = $("#chart"); if (c) lineChart(c, V.period === 30 ? 30 : 14); const rc = $("#rchart"); if (rc) repChart(rc); }, 150); });
   window.addEventListener("hashchange", route);
 
-  buildSample(); route(); loadLive();
+  const boot = () => { applyUser(); buildSample(); route(); loadLive(); if (me()) act(`Log masuk (${AU.ROLE[me().role][0]})`, `Signed in (${AU.ROLE[me().role][1]})`, "set"), save(); };
+  if (me()) boot(); else AU.gate(() => boot());
   setInterval(() => { if (!V.live) { buildSample(); if (V.route === "dashboard" && !$("#chart.hov")) render(); } }, 5 * 60e3);
 })();
