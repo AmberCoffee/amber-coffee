@@ -26,7 +26,7 @@
     ["MATCHA-P", "Matcha Powder", "cp", "1 kg", 5, 10, 41.65, 13, 1000, "g"],
     ["CUP-PP", "Paper Cup Printing", "pk", "1000 pcs", 0, 1, 330, 1, 1000, "pcs"],
     ["CUP-PL", "Plastic Cup Printing", "pk", "1000 pcs", 1, 3, 330, 0, 1000, "pcs"],
-    ["STRAW", "Straw", "pk", "100 pcs", 5, 15, 10, 0, 100, "pcs"],
+    ["STRAW", "Straw B (besar)", "pk", "100 pcs", 5, 15, 4.6, 0, 100, "pcs"],
     ["LID-F", "Penutup Lid", "pk", "50 pcs", 10, 30, 5, 0, 50, "pcs"],
     ["LID-D", "Penutup Dome", "pk", "50 pcs", 10, 30, 7, 0, 50, "pcs"],
     ["MILK", "Fresh Milk (1Lx12)", "ds", "1 ctn", 2, 10, 67.5, 1, 12000, "ml"],
@@ -39,8 +39,8 @@
     ["SAUCE-SC", "Salted Caramel Drizzle", "sc", "2 L", 1, 2, 65, 0.5, 2000, "ml"],
     ["SAUCE-CH", "Chocolate Sauce Cather", "sc", "2 L", 1, 3, 61.8, 1.5, 2000, "ml"],
     ["SY-VANILLA", "Vanilla", "sy", "750 ml", 4, 8, 39, 2, 750, "ml"],
-    ["SY-CARAMEL", "Caramel", "sy", "750 ml", 3, 6, 36, 0, 750, "ml"],
-    ["SY-HAZELNUT", "Hazelnut", "sy", "750 ml", 3, 6, 36, 0, 750, "ml"],
+    ["SY-CARAMEL", "Caramel", "sy", "750 ml", 3, 6, 39, 0, 750, "ml"],
+    ["SY-HAZELNUT", "Hazelnut", "sy", "750 ml", 3, 6, 39, 0, 750, "ml"],
     ["SY-APPLE", "Green Apple", "sy", "750 ml", 3, 6, 39, 2, 750, "ml"],
     ["SY-LYCHEE", "Lychee", "sy", "750 ml", 3, 6, 39, 1, 750, "ml"],
     ["SY-MENTA", "Menta Cobana", "sy", "750 ml", 2, 4, 39, 1, 750, "ml"],
@@ -67,7 +67,17 @@
     ["AM-PDEL", "Paper Delivery", "pa", "500pcs", 2, 5, 8.1, 2],
     ["AM-MARK", "Marker Pen Permanent", "ps", "1", 3, 5, 3.8, 2],
     ["AM-TAPE", "Transparent Tape", "ps", "1", 1, 2, 0, 1],
-    ["AM-RUBBER", "Rubber Band", "ps", "1 set", 1, 2, 0, 1]
+    ["AM-RUBBER", "Rubber Band", "ps", "1 set", 1, 2, 0, 1],
+    // 21 Dec: items seen on the Shah Alam (17/12) and Puncak Alam sheets that Tapah's master did not have (Tapah count 0 = unknown). alert 0 until the owner sets levels
+    ["TEA888", "888 Tea & Coffee - Thai Coffee", "cp", "650 g", 0, 2, 23.9, 0, 650, "g"],
+    ["SAUCE-HZ", "Hazelnut Sauce Catcher", "sc", "1 L", 0, 2, 39, 0, 1000, "ml"],
+    ["SAUCE-PI", "Pistachio Sauce Catcher", "sc", "1 L", 0, 2, 0, 0, 1000, "ml"],
+    ["FD-BANANA", "Banana Puree", "fd", "1 L", 0, 3, 0, 0, 1000, "ml"],
+    ["WHIP", "Whipped Cream Anchor", "ds", "1 L", 0, 3, 26.5, 0, 1000, "ml"],
+    ["CREAM-CH", "Cream Charger MOSA", "ds", "1 kotak", 0, 12, 0, 0],
+    ["STRAW-S", "Straw S (kecil)", "pk", "100 pcs", 0, 10, 3, 0, 100, "pcs"],
+    ["LID-H", "Penutup Hot Cup", "pk", "50 pcs", 0, 20, 0, 0, 50, "pcs"],
+    ["AM-BAGM", "Plastik Sampah Sederhana", "kb", "1 pack", 0, 4, 0, 0]
   ].map(([code, name, cat, pack, min, max, cost, tp, size, ru]) => {
     const c = CATS.find(x => x[0] === cat);
     const unit = /ctn|kotak/.test(pack) ? "kotak" : /tin/.test(pack) ? "tin" : /ml|L$|botol/.test(pack) ? "botol" : /set/.test(pack) ? "set" : pack === "1" ? "unit" : "pek";
@@ -184,13 +194,21 @@
     return (h - HOURS.open) / (close - HOURS.open);
   };
 
+  // REAL counts (owner 21 Dec), in the master's pack units. Shah Alam = handwritten sheet 17/12; Puncak Alam = typed sheet.
+  // Owner's rule: full = 1, half = 0.5, below half = 0, so .25/.75 round down to the half. Sheet packs converted where they differ
+  // (beans 500 g -> 1 kg master, honey 1 kg -> 500 ml master, hot cup / PET cup 50 pcs -> 1000 pcs master, UHT milk 1 L boxes -> 12 L carton).
+  // Items not on a branch's sheet = 0 (not counted yet).
+  const SA_REAL = { BEAN: 0.75, "MATCHA-Y": 0, "CHOC-B": 5, "CHOC-C": 0, "MATCHA-P": 6, "CUP-PP": 0.7, "CUP-PL": 0.25, STRAW: 2, "LID-F": 0, "LID-D": 19, MILK: 1.33, CONDENSED: 0, EVAP: 0, HONEY: 1, SUGAR: 2, "FN-SPARK": 0, SPRITZER: 0, "SAUCE-SC": 0.5, "SAUCE-CH": 0.5, "SY-VANILLA": 1, "SY-CARAMEL": 0, "SY-HAZELNUT": 1, "SY-APPLE": 2, "SY-LYCHEE": 0.5, "SY-MENTA": 3, "FD-STRAW": 1.5, "FD-MANGO": 0.5, "FD-BERRY": 5.5, "FM-KIWI": 2.5, "FM-YUZU": 2.5, "FM-PEACH": 0.5, "AM-TISC": 0, "AM-BAGL": 1, TEA888: 0, "SAUCE-HZ": 1, "SAUCE-PI": 0, "FD-BANANA": 2.5, "STRAW-S": 3, "LID-H": 18, "AM-BAGM": 2 };
+  const PA_REAL = { BEAN: 5, "MATCHA-Y": 0.5, "CHOC-B": 2, "CHOC-C": 3, "MATCHA-P": 2, STRAW: 4.5, MILK: 0.58, CONDENSED: 10, EVAP: 12, HONEY: 1, SUGAR: 1.5, "FN-SPARK": 10, "SAUCE-SC": 0.5, "SAUCE-CH": 0.5, "SY-VANILLA": 1.5, "SY-CARAMEL": 0.5, "SY-HAZELNUT": 1.5, "SY-APPLE": 3, "SY-LYCHEE": 0.5, "SY-MENTA": 1.5, "FD-STRAW": 0, "FD-MANGO": 0, "FD-BERRY": 1, "FM-KIWI": 1.5, "FM-YUZU": 1.5, "FM-PEACH": 0.5, TEA888: 1.5, "SAUCE-HZ": 0.5, WHIP: 2.5, "CREAM-CH": 12, "STRAW-S": 23 };
+  const REAL = { sa: SA_REAL, pa: PA_REAL };
   // Starting stock (packs) per branch: Tapah is REAL (17 Dec sheet); others SAMPLE, some low on purpose: some items low on purpose so the alerts can be seen
   const sampleStock = () => {
     const out = {};
     BRANCHES.forEach(b => {
       const r = rng(hash("stock-" + b.id)); out[b.id] = {};
       ITEMS.forEach((it, i) => {
-        if (b.id === "tp") { out[b.id][it.code] = it.tp; return; } // REAL: Tapah stock master (latest sheet from owner 21 Dec)
+        if (b.id === "tp") { out[b.id][it.code] = it.tp; return; }
+        if (REAL[b.id]) { out[b.id][it.code] = REAL[b.id][it.code] || 0; return; } // REAL: Shah Alam / Puncak Alam sheets (21 Dec) // REAL: Tapah stock master (latest sheet from owner 21 Dec)
         const roll = r();
         let q;
         if (roll < 0.07) q = 0;
@@ -225,7 +243,7 @@
     return out;
   };
 
-  window.AMBER_DATA = { APP_MENU, RPRICE, EST_COST, BRANCHES, ITEMS, GROUPS, CATINFO, RECIPES, FROM_SOP, RCAT, sampleSold, DRINKS, HOURS, myNow, dayKey, daySales, openFrac, sampleStock, sampleAppOrders, rng, hash };
+  window.AMBER_DATA = { REAL, APP_MENU, RPRICE, EST_COST, BRANCHES, ITEMS, GROUPS, CATINFO, RECIPES, FROM_SOP, RCAT, sampleSold, DRINKS, HOURS, myNow, dayKey, daySales, openFrac, sampleStock, sampleAppOrders, rng, hash };
 
   // English names for item / category / unit words (used by the BM/EN switch)
   const T = window.AMBER_T = window.AMBER_T || {};

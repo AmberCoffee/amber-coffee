@@ -130,6 +130,11 @@
   // 21 Dec: owner's latest Tapah stock sheet. Set Tapah stock to it and record it as a count (keeps everything else).
   if (S.stockV === 2) { const q = {}; D.ITEMS.forEach(it => { if (it.code === "EVAP") return; q[it.code] = it.tp; S.stock.tp[it.code] = it.tp; });
     S.counts = (S.counts || []).concat([{ id: "tp-1", b: "tp", t: Math.min(Date.UTC(2026, 11, 21, 3, 15), Date.now() - 60e3), by: "Akmal", src: "Stock master 21 Dis", q }]); S.stockV = 3; }
+  // 21 Dec: real Shah Alam (17/12) + Puncak Alam stock sheets; new items get 0 in Tapah. Recorded as counts.
+  if (S.stockV === 3) { const t = Math.min(Date.UTC(2026, 11, 21, 7, 30), Date.now() - 60e3);
+    D.ITEMS.forEach(it => { if (S.stock.tp[it.code] == null) S.stock.tp[it.code] = it.tp; });
+    ["sa", "pa"].forEach(b => { const q = {}; D.ITEMS.forEach(it => { q[it.code] = D.REAL[b][it.code] || 0; S.stock[b][it.code] = q[it.code]; }); S.counts = (S.counts || []).concat([{ id: b + "-1", b, t, by: "Akmal", src: "Stock sheet " + (b === "sa" ? "17 Dis" : "21 Dis"), q }]); });
+    S.stockV = 4; }
   // 18 Dec: owner's SOP sheets replace the estimated recipes (sop.js). SOP drinks count as confirmed.
   if ((S.rcpV || 0) < 3) { S.rok ||= {}; (D.FROM_SOP || []).filter(n => S.rcpV !== 2 || (D.RECIPES[n] || []).some(([c]) => c === "EVAP")).forEach(n => { S.rcp[n] = JSON.parse(JSON.stringify(D.RECIPES[n])); S.rok[n] = Date.UTC(2026, 11, 18, 4); }); S.rcpV = 3; }
   // 18 Dec: evaporated milk added to the stock master (for susu cham)
@@ -634,7 +639,7 @@
   const sBr = () => V.branch === "all" ? (V.sb || "tp") : V.branch;
   const sPick = () => V.branch === "all" ? `<div class="seg" role="group" aria-label="Cawangan">${D.BRANCHES.map(b => `<button data-sb="${b.id}" aria-pressed="${sBr() === b.id}"><i class="dot" style="--c:${b.color}"></i>${b.name}${b.id === "tp" ? `<span class="realtag">Sebenar</span>` : ""}</button>`).join("")}</div>` : "";
   const r2 = (n) => Math.round(n * 100) / 100;
-  const isReal = (b) => b === "tp";
+  const isReal = (b) => ["tp", "sa", "pa"].includes(b); // 21 Dec: all three branches have real stock sheets
   const RCODES = () => new Set(Object.values(S.rcp).flatMap(r => r.map(x => x[0])));
   const costCup = (d) => (S.rcp[d] || []).reduce((a, [c, q]) => { const it = ITEM[c]; return a + (it && it.size ? q / it.size * it.cost : 0); }, 0);
   const DPRICE = { "Caramel Latte": 10.9, "Hazelnut Latte": 10.9, "Vanilla Latte": 10.9, "Hazelnut Chocolate": 8.9, "Caramel Chocolate": 8.9, "Vanilla Chocolate": 8.9, "Signature Amber Latte": 11.9, "Mocha": 11.9, "Salted Caramel Macchiato": 11.9, "Spanish Latte": 9.9, "Cappuccino": 8.9, "Cafe Latte": 8.9, "Americano": 5.9, "Honey Matcha Latte": 11.9, "Strawberry Matcha Latte": 11.9, "Matcha Latte": 9.9, "Blackforest Chocolate": 11.9, "Strawberry Chocolate": 11.9, "Signature Chocolate": 7.9, "Australian Chocolate": 6.9, "Strawberry Chocolate Frappe": 12.9, "Double Chocolate Frappe": 11.9, "Mocha Frappe": 11.9, "Matcha Frappe": 11.9, "Hazelnut Choc Frappe": 11.9, "Strawberry Matcha Frappe": 12.9, "Sparkling Honey Yuzu": 6.9, "Sparkling Mango": 6.9, "Sparkling Peach": 6.9, "Sparkling Strawberry Lychee": 6.9, "Sparkling Kiwi": 6.9 };
