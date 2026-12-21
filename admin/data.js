@@ -31,8 +31,8 @@
     ["LID-D", "Penutup Dome", "pk", "50 pcs", 10, 30, 7, 0, 50, "pcs"],
     ["MILK", "Fresh Milk (1Lx12)", "ds", "1 ctn", 2, 10, 67.5, 1, 12000, "ml"],
     ["CONDENSED", "Condensed Milk - Gold Coin", "ds", "1 tin", 3, 10, 3.1, 5, 390, "ml"],
-    ["EVAP", "Evaporated Milk (susu cair)", "ds", "1 tin", 3, 10, 3.5, 0, 390, "ml"], // added 18 Dec for susu cham (owner OK'd); price + Tapah count still to fill
-    ["HONEY", "Honey CED", "ds", "500 ml", 5, 10, 12.9, 2, 500, "ml"],
+    ["EVAP", "Evaporated Milk - Gold Coin", "ds", "1 tin", 3, 10, 2.93, 0, 390, "ml"], // added 18 Dec for susu cham; owner price 21 Dec RM2.93
+    ["HONEY", "Honey CED", "ds", "500 ml", 5, 10, 12.5, 2, 500, "ml"], // owner 21 Dec: RM17.50 per 1 kg jar (~700 ml), so ~RM12.50 per 500 ml
     ["SUGAR", "Tian Sugar", "ds", "3 L", 1, 3, 19.9, 0.5, 3000, "ml"],
     ["FN-SPARK", "F&N Sparkling (325ml x24)", "rtd", "1 ctn", 3, 6, 35, 3.5, 7800, "ml"],
     ["SPRITZER", "Mineral Spritzer (1Lx12)", "rtd", "1 ctn", 2, 3, 29.8, 2, 12000, "ml"],
@@ -71,13 +71,13 @@
     // 21 Dec: items seen on the Shah Alam (17/12) and Puncak Alam sheets that Tapah's master did not have (Tapah count 0 = unknown). alert 0 until the owner sets levels
     ["TEA888", "888 Tea & Coffee - Thai Coffee", "cp", "650 g", 0, 2, 23.9, 0, 650, "g"],
     ["SAUCE-HZ", "Hazelnut Sauce Catcher", "sc", "1 L", 0, 2, 39, 0, 1000, "ml"],
-    ["SAUCE-PI", "Pistachio Sauce Catcher", "sc", "1 L", 0, 2, 0, 0, 1000, "ml"],
-    ["FD-BANANA", "Banana Puree", "fd", "1 L", 0, 3, 0, 0, 1000, "ml"],
+    ["SAUCE-PI", "Pistachio Sauce Catcher", "sc", "1 L", 0, 2, 90, 0, 1000, "ml"],
+    ["FD-BANANA", "Banana Puree", "fd", "750 ml", 0, 3, 31.2, 0, 750, "ml"],
     ["WHIP", "Whipped Cream Anchor", "ds", "1 L", 0, 3, 26.5, 0, 1000, "ml"],
     ["CREAM-CH", "Cream Charger MOSA", "ds", "1 kotak", 0, 12, 0, 0],
     ["STRAW-S", "Straw S (kecil)", "pk", "100 pcs", 0, 10, 3, 0, 100, "pcs"],
-    ["LID-H", "Penutup Hot Cup", "pk", "50 pcs", 0, 20, 0, 0, 50, "pcs"],
-    ["AM-BAGM", "Plastik Sampah Sederhana", "kb", "1 pack", 0, 4, 0, 0]
+    ["LID-H", "Penutup Hot Cup", "pk", "50 pcs", 0, 20, 6, 0, 50, "pcs"], // ESTIMATE ~RM0.12 each (owner 21 Dec: ask Mirul; use wholesale market price)
+    ["AM-BAGM", "Plastik Sampah Sederhana (25 pcs)", "kb", "1 roll", 0, 4, 2.95, 0]
   ].map(([code, name, cat, pack, min, max, cost, tp, size, ru]) => {
     const c = CATS.find(x => x[0] === cat);
     const unit = /ctn|kotak/.test(pack) ? "kotak" : /tin/.test(pack) ? "tin" : /ml|L$|botol/.test(pack) ? "botol" : /set/.test(pack) ? "set" : pack === "1" ? "unit" : "pek";
@@ -147,7 +147,7 @@
 
   // Pack prices that are market ESTIMATES (owner 19 Dec: "tak pasti, tengok harga market pemborong"):
   // 95mm flat lid ~RM0.10 each (RM99.99 / 1000 online), dome lid ~RM0.14 each, Gold Coin evaporated ~RM3.50 / 390 g tin.
-  const EST_COST = { "LID-F": 1, "LID-D": 1, EVAP: 1 };
+  const EST_COST = { "LID-F": 1, "LID-D": 1, "LID-H": 1 };
 
   // App menu as customers see it (same names, photos and prices as app/index.html MENU + PRICE). Used by the menu editor.
   const APP_MENU = [["signature-amber-latte","Signature Amber Latte","Kopi",11.9],["flavoured-latte","Caramel / Hazelnut / Vanilla Latte","Kopi",10.9],["mocha","Mocha","Kopi",11.9],["salted-caramel-macchiato","Salted Caramel Macchiato","Kopi",11.9],["spanish-latte","Spanish Latte","Kopi",9.9],["cappuccino","Cappuccino","Kopi",8.9],["cafe-latte","Cafe Latte","Kopi",8.9],["americano","Americano","Kopi",5.9],
