@@ -67,6 +67,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
 .seg.fill .chip{flex:1}
 .rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:2px 18px 4px;scroll-padding-inline:18px}
+.promo[hidden]{display:none!important}
 .promo{flex:0 0 88%;scroll-snap-align:start;position:relative;border-radius:var(--r);padding:18px 18px 16px;min-height:168px;overflow:hidden;text-align:left;display:flex;flex-direction:column;align-items:flex-start}
 .promo h3{font-size:24px;max-width:8.5em}
 .p1 h3{max-width:calc(100% - 96px)}
@@ -462,7 +463,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
           <span class="cta"><span>Pilih air</span></span>
           <span class="cups"><img src="img/mocha.webp" alt=""><img src="img/honey-matcha-latte.webp" alt=""><img src="img/chocolate.webp" alt=""><img src="img/signature-amber-latte.webp" alt=""></span>
         </button>
-        <button class="promo p3" type="button" id="promo3">
+        <button class="promo p3" type="button" id="promo3" hidden>
           <span class="ten" style="color:#fff">10%</span>
           <h3 style="font-size:20px;margin-top:4px">Main Musang Kejar</h3>
           <p>Cawan Amber dah lari! Bantu musang kejar sampai dapat. Satu peluang sehari.</p>
@@ -773,6 +774,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const loyFree = () => Math.floor(loyBal() / LOY_N);
   const freeOf = (n) => n && S.redeem && loyFree() ? 1 : 0; // one free drink per order, only when the customer taps "Guna"
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+  const GAME_ON = false; // Musang Kejar switched off for now (owner 21 Dis); codes already won still work. true = game back
   const gLocked = () => S.gameDay === today() && S.wonDay !== today(); // one try a day for every phone (owner 17 Dis): pressing Start uses it, closing mid-game counts; only a win today allows replays
   const newId = () => "AMB-" + String(Date.now() % 100000).padStart(5, "0");
 
@@ -1134,7 +1136,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     $("cartSub").textContent = n ? `${n} cawan · UiTM ${BR[S.branch][0]}` : "";
     drawItems(); drawDeal(n);
     const hasCode = !!(S.reward && !S.reward.used);
-    $("codeT").hidden = !hasCode; $("gameCard").hidden = hasCode;
+    $("codeT").hidden = !hasCode; $("gameCard").hidden = hasCode || !GAME_ON;
     if (!hasCode) $("gameSub").textContent = gLocked() ? "Peluang hari ni dah habis. Cuba lagi esok!" : "Kejar cawan Amber dengan musang. Satu peluang sehari.";
     if (hasCode) {
       const fr = !!freeOf(n); $("codeV").textContent = S.reward.code; $("codeT").setAttribute("aria-checked", codeOn()); $("codeT").classList.toggle("off", fr);
@@ -1440,7 +1442,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     ["Boleh order banyak untuk event?", () => `Boleh. Guna Order pukal / event (dalam menu atau tab Info) untuk pilih air dan kuantiti, ${BULK_MIN} cawan ke atas. Untuk jumlah yang sangat besar (${BULK_BIG}+ cawan), order terus kepada owner di WhatsApp: ${CONTACTS[OWNER][0]} ${CONTACTS[OWNER][2]}.`],
     ["Kenapa app tak tunjuk benda baru?", () => "Tutup app sepenuhnya dan buka semula. App akan ambil versi terbaru sendiri bila ada internet."]
   ];
-  $("faqList").innerHTML = FAQ.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a())}</p></details>`).join("");
+  $("faqList").innerHTML = FAQ.filter(([q]) => GAME_ON || !/10%/.test(q)).map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a())}</p></details>`).join("");
 
   // ---- info: hours, branches, contacts ----
   const tick = () => {
