@@ -873,3 +873,7 @@ td.mute,small.mute,.mute{color:var(--mute)}
 .mn-t.on .tog{background:var(--org)}.mn-t.on .tog i{transform:translateX(16px)}
 .mn-hl{font-size:11px}
 .ribbon.off{display:none}.mn-p s{white-space:nowrap}
+/* PIN change (21 Dec) */
+.pinr{display:flex;flex-wrap:wrap}.pinr b{flex:1;min-width:90px}.pinr.ed{background:#fff;box-shadow:0 0 0 2px var(--org) inset}
+.pin-in{width:110px;height:36px;border:1.5px solid var(--line2);border-radius:10px;padding:0 10px;font:800 17px Manrope,sans-serif;letter-spacing:.3em;text-align:center}
+.pin-in:focus{outline:0;border-color:var(--org)}

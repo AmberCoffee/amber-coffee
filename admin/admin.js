@@ -464,7 +464,8 @@
         <div><button class="btn pri" data-savesettings>${ic("check")}Simpan</button></div></div></section>
       <section class="card"><div class="ch"><div><h3>Sambungan Odoo</h3><p>Sumber data jualan, order dan stok</p></div></div><div class="cb" style="display:flex;flex-direction:column;gap:12px">
         <div class="note">${ic(V.live ? "check" : "link")}<span>${V.live ? "<b>Disambung.</b> Data datang terus dari Odoo." : API ? "<b>Odoo tak dapat dihubungi.</b> Semak worker Cloudflare." : "<b>Belum disambung.</b> Bila worker Cloudflare siap, admin ini akan guna data Odoo sebenar dan stok dikongsi antara semua staf."}</span></div>
-        <div class="note">${ic("lock")}<span><b>Log masuk:</b> nanti hanya emel owner dan staf yang dibenarkan boleh buka admin ini (Cloudflare Access, kod ke emel).</span></div>
+        <div class="note">${ic("lock")}<span>${L("<b>Log masuk & PIN:</b> semua orang masuk dengan PIN. Hanya bos boleh tukar PIN admin, developer atau staf.", "<b>Sign-in & PINs:</b> everyone signs in with a PIN. Only the boss can change the admin, developer or staff PINs.")}</span></div>
+        <div><button class="btn pri" data-pinlist>${ic("key")}${L("Tukar PIN", "Change PINs")}</button></div>
         <div><button class="btn sec" data-reset>${ic("count")}Set semula data contoh</button></div></div></section>
     </div></div>`;
 
@@ -850,11 +851,22 @@
   // ----- team -----
   // staff portal PIN (owner 18 Dec): only hashes are on the site; the owner keeps the list privately
   const pinBox = (s2) => `<div class="pinb"><span class="pinl">${ic("lock")}PIN</span>${HR.hasPin(s2.id) ? `<span class="chip ok">${ic("check")}${tn("PIN aktif", "PIN set")}</span>` : `<span class="chip mute">${tn("Belum ada PIN", "No PIN yet")}</span>`}</div>`;
-  const pinSheet = () => { const H = HR.H, brs = D.BRANCHES.filter(b => V.branch === "all" || b.id === V.branch);
-    $("#sheet").innerHTML = `<div class="sh"><div style="flex:1"><h3>${tn("PIN portal staf", "Staff portal PINs")}</h3><p class="sub">${tn("Nombor PIN tidak disimpan dalam laman ini (laman ini terbuka kepada umum). Senarai PIN dipegang oleh pemilik. Nak tukar PIN, minta developer.", "PIN numbers are not stored on this site (it is public). The owner holds the PIN list. To change a PIN, ask the developer.")}</p></div><button class="ibtn" data-close aria-label="Tutup">${ic("x")}</button></div>
-      <div class="sb">${brs.map(b => { const st = H.staff.filter(x => x.br === b.id).sort((x, y) => x.name.localeCompare(y.name)), n = st.filter(x => HR.hasPin(x.id)).length; return `<div class="pgrp"><i class="dot" style="--c:${b.color}"></i>${b.name}<span>${n}/${st.length}</span></div><div class="pinl2">${st.map(x => `<div class="pinr">${av(x, 1)}<b translate="no">${esc(x.name)}</b>${HR.hasPin(x.id) ? `<span class="chip ok">${ic("check")}${tn("PIN aktif", "PIN set")}</span>` : `<span class="chip mute">${tn("Tanpa PIN", "No PIN")}</span>`}</div>`).join("")}</div>`; }).join("")}</div>
+  // PIN list + change (owner 21 Dec: only the boss changes PINs, staff cannot change their own)
+  const pinRow = (id, name, avHtml, len) => { const boss = ["boss", "dev"].includes(me()?.role), ed = V.pinEd === id;
+    return `<div class="pinr${ed ? " ed" : ""}">${avHtml}<b translate="no">${esc(name)}</b>${ed ? `<input class="pin-in" id="pinIn" inputmode="numeric" maxlength="${len}" autocomplete="off" placeholder="${"0".repeat(len)}" aria-label="${esc(tn(`PIN baru ${len} digit`, `New ${len}-digit PIN`))}" data-plen="${len}"><button class="btn pri sm" data-pinsave="${id}">${ic("check")}${tn("Simpan", "Save")}</button><button class="ibtn sm" data-pinx aria-label="${esc(L("Batal", "Cancel"))}">${ic("x")}</button>`
+      : `${HR.hasPin(id) ? `<span class="chip ok">${ic("check")}${tn("PIN aktif", "PIN set")}</span>` : `<span class="chip mute">${tn("Tanpa PIN", "No PIN")}</span>`}${boss ? `<button class="btn sec sm" data-pined="${id}">${ic("key")}${HR.hasPin(id) ? tn("Tukar", "Change") : tn("Buat PIN", "Set PIN")}</button>` : ""}`}</div>`; };
+  const pinSheet = () => { const H = HR.H, brs = D.BRANCHES.filter(b => V.branch === "all" || b.id === V.branch), boss = ["boss", "dev"].includes(me()?.role);
+    const ava = (t) => `<span class="av" style="--c:#1b120d">${t}</span>`;
+    $("#sheet").innerHTML = `<div class="sh"><div style="flex:1"><h3>${tn("PIN portal staf", "Staff portal PINs")}</h3><p class="sub">${boss ? tn("Hanya bos boleh tukar PIN. PIN baru terus berfungsi di semua telefon. Nombor PIN tidak dipaparkan di sini; simpan senarai sendiri.", "Only the boss can change PINs. A new PIN works on every phone straight away. PINs are never shown here, so keep your own list.") : tn("Hanya bos boleh tukar PIN. Minta bos jika PIN perlu ditukar.", "Only the boss can change PINs. Ask the boss if a PIN needs changing.")}</p></div><button class="ibtn" data-close aria-label="Tutup">${ic("x")}</button></div>
+      <div class="sb">${boss ? `<div class="pgrp"><i class="dot" style="--c:#1b120d"></i>Admin & developer<span>${tn("6 digit", "6 digits")}</span></div><div class="pinl2">${pinRow("__admin", "Admin (bos)", ava("A"), 6)}${pinRow("__dev", "Developer", ava("D"), 6)}</div>` : ""}
+      ${brs.map(b => { const st = H.staff.filter(x => x.br === b.id).sort((x, y) => x.name.localeCompare(y.name)), n = st.filter(x => HR.hasPin(x.id)).length; return `<div class="pgrp"><i class="dot" style="--c:${b.color}"></i>${b.name}<span>${n}/${st.length}</span></div><div class="pinl2">${st.map(x => pinRow(x.id, x.name, av(x, 1), 4)).join("")}</div>`; }).join("")}</div>
       <div class="sf"><button class="btn pri" data-close>${ic("check")}${tn("Siap", "Done")}</button></div>`;
-    $("#scrim").classList.add("on"); $("#sheet").classList.add("on"); };
+    $("#scrim").classList.add("on"); $("#sheet").classList.add("on"); const pi = $("#pinIn"); if (pi) { pi.focus(); pi.scrollIntoView({ block: "center" }); } };
+  const pinSave = async (id) => { const pi = $("#pinIn"), len = +pi.dataset.plen, v = pi.value.trim();
+    if (!new RegExp(`^\\d{${len}}$`).test(v)) { toast(L(`PIN mesti ${len} digit nombor`, `PIN must be ${len} digits`), "alert"); pi.focus(); return; }
+    const ok = await HR.setPin(id, v), nm = id === "__admin" ? "Admin" : id === "__dev" ? "Developer" : (HR.H.staff.find(x => x.id === id)?.name || id);
+    act(`Tukar PIN ${nm}`, `Changed PIN for ${nm}`, "set"); save(); V.pinEd = null; pinSheet();
+    toast(ok ? L(`PIN ${nm} ditukar`, `${nm}'s PIN changed`) : L("Disimpan dalam peranti ini sahaja. Semak internet dan cuba lagi.", "Saved on this device only. Check the internet and try again."), ok ? "check" : "alert"); };
   const vTeam = () => {
     const H = HR.H, ws = HR.weekStart(HR.today()), q = (V.tq || "").trim().toLowerCase();
     const brs = D.BRANCHES.filter(b => V.branch === "all" || b.id === V.branch);
@@ -1283,7 +1295,10 @@
     if (t.matches("[data-cell]")) { openCell(t.dataset.cell); return; }
     if (t.matches("[data-assign]")) { HR.reload(); const k = t.dataset.k, ids = HR.H.roster[k] ||= [], id = t.dataset.assign, s = SN(id), on = ids.includes(id);
       if (on) ids.splice(ids.indexOf(id), 1); else ids.push(id); HR.save(); window.AMBER_SYNC?.setSlot(k, ids.slice()); act(`${on ? "Buang" : "Letak"} ${s.name} ${on ? "dari" : "dalam"} syif ${keyLbl(k)}`, `${on ? "Removed" : "Put"} ${s.name} ${on ? "from" : "on"} shift ${keyLbl(k)}`, "staf"); save(); openCell(k); render(); $("#scrim").classList.add("on"); return; }
-    if (t.matches("[data-pinlist]")) { pinSheet(); return; }
+    if (t.matches("[data-pinlist]")) { V.pinEd = null; pinSheet(); return; }
+    if (t.matches("[data-pined]")) { if (!["boss", "dev"].includes(me()?.role)) return; V.pinEd = t.dataset.pined; pinSheet(); return; }
+    if (t.matches("[data-pinx]")) { V.pinEd = null; pinSheet(); return; }
+    if (t.matches("[data-pinsave]")) { if (!["boss", "dev"].includes(me()?.role)) return; pinSave(t.dataset.pinsave); return; }
     if (t.matches("[data-pickopen]")) { HR.reload(); window.AMBER_SYNC ? window.AMBER_SYNC.setPickOpen(!HR.H.pickOpen) : (HR.H.pickOpen = !HR.H.pickOpen, HR.save()); act(HR.H.pickOpen ? "Buka pilihan syif awal" : "Tutup pilihan syif", HR.H.pickOpen ? "Opened shift picking early" : "Closed shift picking", "staf"); save(); render(); return; }
     if (t.matches("[data-pickclear]")) { if (!confirm(L("Kosongkan semua syif minggu depan untuk cawangan ini?", "Clear all of next week's shifts for this branch?"))) return; HR.reload(); const br = hrBr(); const ks = HR.weekDays(HR.pickWeek()).flatMap(d => HR.SLOTS.map(sl => HR.key(br, d, sl.id))); ks.forEach(k => { HR.H.roster[k] = []; }); HR.save(); window.AMBER_SYNC?.pushKeys(ks); act(`Kosongkan jadual minggu depan ${BR[br].name}`, `Cleared next week's roster for ${BR[br].name}`, "staf"); save(); render(); return; }
     if (t.matches("[data-autofill]")) { const ws = HR.addDays(HR.weekStart(HR.today()), 7 * (V.wo || 0)); const n = HR.autoFill(ws); HR.save(); window.AMBER_SYNC?.pushKeys(HR.weekDays(ws).flatMap(d => D.BRANCHES.flatMap(b => HR.SLOTS.map(sl => HR.key(b.id, d, sl.id))))); if (n) act(`Isi automatik jadual syif minggu ${dShortBM(ws)} (${n} tempat)`, `Auto-filled shift roster for week of ${dShortBM(ws)} (${n} places)`, "staf"); save(); render(); toast(n ? L(`${n} tempat diisi, ikut jadual kelas`, `${n} places filled around class timetables`) : L("Tiada staf lain yang lapang", "No other staff are free"), n ? "check" : "alert"); return; }
@@ -1333,6 +1348,7 @@
     else if (t.id === "q") { V.q = t.value; const pos = t.selectionStart; render(); const n = $("#q"); n.focus(); n.setSelectionRange(pos, pos); }
     else if (t.closest(".bigstep")) { SH.q = t.value; const p = $("#sheet .preview"); if (p) { const it = ITEM[SH.code], have = S.stock[SH.b][SH.code] ?? 0, after = SH.kind === "in" ? have + (+SH.q || 0) : (+SH.q || 0), s = st(after, it); p.className = "preview " + (s === "ok" ? "" : s); p.innerHTML = `${ic(ST[s][2])}<span>${esc(L("Stok selepas ini:", "Stock after this:"))} <b class="num">${pk(after)}</b> ${esc(L(it.unit, window.AMBER_T[it.unit] || it.unit))} · ${esc(L(ST[s][0], ST[s][1]))}</span>`; p.querySelector("span").setAttribute("translate", "no"); } }
   });
+  document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "pinIn" && V.pinEd) { e.preventDefault(); pinSave(V.pinEd); } });
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches?.("[data-mprice]")) { e.preventDefault(); e.target.blur(); } });
   document.addEventListener("amber-lang", () => render());
   let opsT; document.addEventListener("amber-ops", () => { clearTimeout(opsT); opsT = setTimeout(() => { if (["checklist", "tunai", "sisa", "laporan", "maklum", "menu"].includes(V.route) && !document.querySelector("#sheet.on") && !(V.route === "menu" && document.activeElement?.matches("[data-mprice]")) && me()) { const y = window.scrollY; render(); window.scrollTo(0, y); } }, 300); });

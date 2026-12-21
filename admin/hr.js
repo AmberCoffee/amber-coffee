@@ -168,8 +168,18 @@ window.AMBER_HR = (() => {
   [["Amru", "sa", "br"]].forEach(([n, br, pos]) => { const id = br + "-" + n.toLowerCase(); if (!H.staff.some(x => x.id === id)) { H.staff.push({ id, name: n, br, role: "st", pos, real: true, phone: "", rate: RATE }); H.tt[id] = []; H.exam[id] = []; } });
   // 4-digit PIN per staff (owner 18 Dec): pins.js holds only SHA-256 hashes (the site is public); the owner has the list
   const PINS = window.AMBER_PINS || {};
-  const hasPin = (id) => !!PINS[id];
-  const checkPin = async (id, p) => { if (!PINS[id]) return !String(id).startsWith("__"); const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`amber-pin|${id}|${p}`)); return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("") === PINS[id]; };
+  // PIN changes by the boss (owner 21 Dec) live in Firebase /amber/pins/<id> as the same kind of hash; they win over pins.js
+  const PDB = ((window.AMBER_ADMIN || {}).FIREBASE_DB || "").replace(/\/+$/, "");
+  let PINX = {}; try { PINX = JSON.parse(localStorage.getItem("amber-pinx") || "{}") || {}; } catch {}
+  const pullPins = async () => { if (!PDB) return; try { const r = await fetch(`${PDB}/amber/pins.json`, { cache: "no-store" }); if (!r.ok) return; PINX = (await r.json()) || {}; localStorage.setItem("amber-pinx", JSON.stringify(PINX)); } catch {} };
+  pullPins();
+  const pinOf = (id) => PINX[id] || PINS[id];
+  const pinHash = async (id, p) => { const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`amber-pin|${id}|${p}`)); return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join(""); };
+  const hasPin = (id) => !!pinOf(id);
+  const checkPin = async (id, p) => { await Promise.race([pullPins(), new Promise(r => setTimeout(r, 2500))]); const h = pinOf(id); if (!h) return !String(id).startsWith("__"); return (await pinHash(id, p)) === h; };
+  // boss only (Admin > Senarai staf > PIN): returns true when saved for every device
+  const setPin = async (id, p) => { const h = await pinHash(id, p); PINX[id] = h; try { localStorage.setItem("amber-pinx", JSON.stringify(PINX)); } catch {}
+    if (!PDB) return false; try { const r = await fetch(`${PDB}/amber/pins/${id}.json`, { method: "PUT", body: JSON.stringify(h) }); return r.ok; } catch { return false; } };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(H)); } catch {} };
   save();
   const reset = () => { H = sample(); save(); return H; };
@@ -179,5 +189,5 @@ window.AMBER_HR = (() => {
   // picking window: every Saturday and Sunday for next week (first come first served); the boss can open it early
   const pickWindow = () => { const t = today(); return isWE(t) || !!H.pickOpen; };
   const pickWeek = () => addDays(weekStart(today()), 7);
-  return { get H() { return H; }, save, reset, reload, hasPin, checkPin, KEY, NEED, need, needK, pickWindow, pickWeek, MAXW, POS, isBarista, canTake: (s, d, sid) => canTake(H, s, d, sid), shiftsOf: (id, ws) => shiftsOf(H, id, ws), SLOTS, slotEnd, DAYS, DAYS_EN, DAYS_S, today, addDays, iso, fromIso, weekStart, weekDays, hhmm, key, avail, clash, inExam, onLeave, autoFill: (ws) => autoFill(H, ws), hoursOf: (id, ws) => hoursOf(H, id, ws), lateMin: (k, id) => lateMin(H, k, id), att: (k, id) => ATT_STATE(H, k, id), dayCode };
+  return { get H() { return H; }, save, reset, reload, hasPin, checkPin, setPin, pullPins, KEY, NEED, need, needK, pickWindow, pickWeek, MAXW, POS, isBarista, canTake: (s, d, sid) => canTake(H, s, d, sid), shiftsOf: (id, ws) => shiftsOf(H, id, ws), SLOTS, slotEnd, DAYS, DAYS_EN, DAYS_S, today, addDays, iso, fromIso, weekStart, weekDays, hhmm, key, avail, clash, inExam, onLeave, autoFill: (ws) => autoFill(H, ws), hoursOf: (id, ws) => hoursOf(H, id, ws), lateMin: (k, id) => lateMin(H, k, id), att: (k, id) => ATT_STATE(H, k, id), dayCode };
 })();
