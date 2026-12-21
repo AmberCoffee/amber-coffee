@@ -12,7 +12,7 @@ window.AMBER_HR = (() => {
   const need = (br, d, sid) => (NEEDS[br]?.[sid] || [NEED, NEED])[isWE(d) ? 1 : 0];
   const needK = (k) => { const [br, ds, sid] = k.split("|"); return need(br, fromIso(ds), sid); };
   const MAXW = 4; // owner's sheet: maximum 4 shifts per week, no full day (both shifts on one day)
-  const POS = { br: ["Barista", "Barista"], mgr: ["Manager", "Manager"], sr: ["Senior Barista", "Senior Barista"], jr: ["Junior Barista", "Junior Barista"], mkt: ["Marketing", "Marketing"], rider: ["Rider", "Rider"] };
+  const POS = { own: ["Owner cawangan", "Branch owner"], br: ["Barista", "Barista"], mgr: ["Manager", "Manager"], sr: ["Senior Barista", "Senior Barista"], jr: ["Junior Barista", "Junior Barista"], mkt: ["Marketing", "Marketing"], rider: ["Rider", "Rider"] };
   const BUFFER = 0.5; // hours between class and shift (walk to the kiosk)
   const SLOTS = [{ id: "P", name: "Petang", en: "Evening", from: 17 }, { id: "M", name: "Malam", en: "Night", from: 20 }];
   const slotEnd = (sid, d) => { const we = d.getUTCDay() === 0 || d.getUTCDay() === 6; return sid === "P" ? 20 : we ? 24 : 23; };
@@ -165,7 +165,8 @@ window.AMBER_HR = (() => {
   // real staff added after the store was made: add them without wiping the store
   // owner 19 Dec: Airil is the Shah Alam supervisor (pos stays "br" so the senior rule stays off for Shah Alam)
   { const a = H.staff.find(x => x.id === "sa-airil"); if (a && a.role !== "sv") { a.role = "sv"; try { localStorage.setItem(KEY, JSON.stringify(H)); } catch {} } }
-  [["Amru", "sa", "br"]].forEach(([n, br, pos]) => { const id = br + "-" + n.toLowerCase(); if (!H.staff.some(x => x.id === id)) { H.staff.push({ id, name: n, br, role: "st", pos, real: true, phone: "", rate: RATE }); H.tt[id] = []; H.exam[id] = []; } });
+  // owner 21 Dec: branch admins = Syazwan (Tapah owner), Airil (Shah Alam supervisor), Amaan (Puncak Alam); owners are not rostered
+  [["Amru", "sa", "br"], ["Syazwan", "tp", "own"], ["Amaan", "pa", "own"]].forEach(([n, br, pos]) => { const id = br + "-" + n.toLowerCase(); if (!H.staff.some(x => x.id === id)) { H.staff.push({ id, name: n, br, role: "st", pos, real: true, phone: "", rate: RATE }); H.tt[id] = []; H.exam[id] = []; } });
   // 4-digit PIN per staff (owner 18 Dec): pins.js holds only SHA-256 hashes (the site is public); the owner has the list
   const PINS = window.AMBER_PINS || {};
   // PIN changes by the boss (owner 21 Dec) live in Firebase /amber/pins/<id> as the same kind of hash; they win over pins.js

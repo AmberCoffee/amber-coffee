@@ -134,7 +134,13 @@ window.AMBER_OPS = (() => {
   const settle = (key, by) => { FB[key] = Object.assign(FB[key] || {}, { done: Date.now(), doneBy: by }); saveFb(); fire(); return on ? fetch(`${DB}/amber/fb/${key}.json`, { method: "PATCH", body: JSON.stringify({ done: FB[key].done, doneBy: by }) }).then(r => r.ok).catch(() => false) : Promise.resolve(true); };
 
   // kad cop musang (owner 21 Dec): /amber/loyalty/<key> = { s: stamps ever, r: free drinks redeemed, h: { id: { t, by, br, a, x } } }. Same key as the app.
-  const LOY_N = 10;
+  // the stamp promo (owner 21 Dec: buy 3 free 1) is edited in Admin > Promo and read live by the app and portal: /amber/promo
+  const PDEF = { on: true, n: 3, title: "Beli 3, percuma 1", text: "Setiap cawan = 1 cop. Kumpul 3 cop, air ke-4 kami belanja." };
+  let PROMO = PDEF; try { PROMO = Object.assign({}, PDEF, JSON.parse(localStorage.getItem(KEY + "-promo") || "null") || {}); } catch {}
+  // kept under /amber/menu/promo so the menu stream carries it (browsers allow only 6 open streams per host)
+  const promo = () => (MENU && MENU.promo) ? Object.assign({}, PDEF, MENU.promo) : PROMO;
+  const setPromo = (o) => { PROMO = Object.assign({}, promo(), o); MENU.promo = PROMO; saveMenu(); try { localStorage.setItem(KEY + "-promo", JSON.stringify(PROMO)); } catch {} fire(); return on ? fetch(`${DB}/amber/menu/promo.json`, { method: "PUT", body: JSON.stringify(PROMO) }).then(r => r.ok).catch(() => false) : Promise.resolve(true); };
+  const loyN = () => Math.max(1, Math.min(20, +promo().n || 3));
   const phoneDigits = (p) => { let d = String(p || "").replace(/\D/g, ""); if (d.startsWith("60")) d = d.slice(1); return /^0\d{8,10}$/.test(d) ? d : ""; };
   const loyKey = async (p) => { const d = phoneDigits(p); if (!d || !window.crypto?.subtle) return ""; const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("amber-loy|" + d)); return [...new Uint8Array(h)].slice(0, 12).map(b => b.toString(16).padStart(2, "0")).join(""); };
   const LOYL = {}; // local fallback when Firebase is off
@@ -144,7 +150,7 @@ window.AMBER_OPS = (() => {
   const loyChange = async (k, a, x, by, br) => {
     for (let i = 0; i < 5; i++) {
       const { v, etag } = await loyRead(k), s0 = +v.s || 0, r0 = +v.r || 0;
-      if (x && Math.floor((s0 - LOY_N * r0) / LOY_N) < 1) return { ok: false, why: "nofree", s: s0, r: r0 };
+      if (x && Math.floor((s0 - loyN() * r0) / loyN()) < 1) return { ok: false, why: "nofree", s: s0, r: r0 };
       const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5), h = Object.assign({}, v.h || {}, { [id]: { t: Date.now(), by, br, a: a || 0, x: x ? 1 : 0 } });
       const keep = Object.keys(h).sort().slice(-40), nv = { s: s0 + (a || 0), r: r0 + (x ? 1 : 0), h: Object.fromEntries(keep.map(q => [q, h[q]])) };
       if (!on) { LOYL[k] = nv; return { ok: true, ...nv }; }
@@ -155,5 +161,5 @@ window.AMBER_OPS = (() => {
     return { ok: false, why: "busy" };
   };
   const loyAll = async () => { if (!on) return LOYL; try { const r = await fetch(`${DB}/amber/loyalty.json`, { cache: "no-store" }); return (await r.json()) || {}; } catch { return {}; } };
-  return { LOY_N, phoneDigits, loyKey, loyGet, loyChange, loyAll, mPrice, isOut, setPrice, setOut, feedback, settle, CK, NOTES, WHY, today, addDay, ck, ckProg, cash, counted, cashDiff, lastFloat, wastes, drinkCost, tick, finish, reopen, saveCash, addWaste, delWaste, get status() { return status; }, get O() { return O; } };
+  return { get LOY_N() { return loyN(); }, promo, setPromo, phoneDigits, loyKey, loyGet, loyChange, loyAll, mPrice, isOut, setPrice, setOut, feedback, settle, CK, NOTES, WHY, today, addDay, ck, ckProg, cash, counted, cashDiff, lastFloat, wastes, drinkCost, tick, finish, reopen, saveCash, addWaste, delWaste, get status() { return status; }, get O() { return O; } };
 })();
