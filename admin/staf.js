@@ -320,15 +320,23 @@
   const vShop = () => {
     if (V.ck) return vCk(V.ck);
     if (V.cash) return vCash();
+    if (V.mout) return vOut();
     const s = who(), br = s.br, d = OP.today(), o = OP.ckProg(br, d, "open"), c = OP.ckProg(br, d, "close"), cs = OP.cash(br, d), df = OP.cashDiff(cs);
-    const wt = OP.wastes().filter(w => w.br === br && D.dayKey(new Date(w.t + 8 * 3600e3)) === d);
+    const wt = OP.wastes().filter(w => w.br === br && D.dayKey(new Date(w.t + 8 * 3600e3)) === d), nOut = D.APP_MENU.filter(m => OP.isOut(br, m.name)).length;
     const card = (k, p, title, sub) => `<button class="card shop-c${p.done ? " done" : ""}" data-ckopen="${k}">${ring(p.t, p.n, p.done ? "var(--ok)" : "var(--org)")}<span class="shop-t"><b>${title}</b><small>${p.done ? tn(`Siap ${hmT(p.at)} · ${nmOf(p.by)}`, `Done ${hmT(p.at)} · ${nmOf(p.by)}`) : p.t ? tn(`${p.n - p.t} lagi`, `${p.n - p.t} to go`) : sub}</small></span>${p.done ? `<span class="chip ok">${ic("check")}${tn("Siap", "Done")}</span>` : ic("right")}</button>`;
     return `<h2 class="ph">${tn(`Kedai ${BR[br].name}`, `${BR[br].name} shop`)}</h2><p class="sub">${tn(dayL(HR.today()), dayL(HR.today()))} · ${tn("dikongsi live dengan Admin", "shared live with Admin")} <span class="shlv ${OP.status === "live" ? "" : "off"}"></span></p>
       <div class="shop-g">${card("open", o, L("Checklist buka kedai", "Opening checklist"), L("Buat sebelum 5:00 ptg", "Do before 5:00 pm"))}${card("close", c, L("Checklist tutup kedai", "Closing checklist"), L("Buat selepas kedai tutup", "Do after closing"))}
       <button class="card shop-c${cs ? " done" : ""}" data-cashopen><span class="shop-i">${ic("cash")}</span><span class="shop-t"><b>${L("Tunai harian", "Daily cash-up")}</b><small>${cs ? tn(`Dikira ${hmT(cs.t)} · ${nmOf(cs.by)}`, `Counted ${hmT(cs.t)} · ${nmOf(cs.by)}`) : tn("Kira duit laci selepas tutup", "Count the drawer after closing")}</small></span>${cs ? `<span class="chip ${Math.abs(df) <= 1 ? "ok" : df < 0 ? "crit" : "warn"}">${Math.abs(df) <= 1 ? tn("Ngam", "Matches") : tn(`${df < 0 ? "Kurang" : "Lebih"} ${rmS(Math.abs(df))}`, `${df < 0 ? "Short" : "Over"} ${rmS(Math.abs(df))}`)}</span>` : ic("right")}</button>
-      <button class="card shop-c" data-waste><span class="shop-i w">${ic("trash")}</span><span class="shop-t"><b>${L("Rekod sisa", "Log waste")}</b><small>${wt.length ? tn(`${wt.length} rekod hari ini`, `${wt.length} today`) : tn("Air dibuang atau bahan rosak", "Drinks thrown away or spoiled stock")}</small></span>${ic("plus")}</button></div>
+      <button class="card shop-c" data-waste><span class="shop-i w">${ic("trash")}</span><span class="shop-t"><b>${L("Rekod sisa", "Log waste")}</b><small>${wt.length ? tn(`${wt.length} rekod hari ini`, `${wt.length} today`) : tn("Air dibuang atau bahan rosak", "Drinks thrown away or spoiled stock")}</small></span>${ic("plus")}</button>
+      <button class="card shop-c" data-moutopen><span class="shop-i m">${ic("box")}</span><span class="shop-t"><b>${L("Air habis hari ini", "Sold out today")}</b><small>${nOut ? tn(`${nOut} air ditanda habis`, `${nOut} drinks marked sold out`) : tn("Tanda air yang dah habis, app terus ikut", "Mark drinks that ran out, the app follows")}</small></span>${nOut ? `<span class="chip warn">${nOut}</span>` : ic("right")}</button></div>
       ${wt.length ? `<section class="card pc-sec"><h3>${ic("trash")}${L("Sisa hari ini", "Waste today")}</h3>${wt.map(w => `<div class="ws-r"><span><b translate="no">${esc(w.name)}</b><small>${tn(`${w.q} ${w.kind === "drink" ? "cawan" : "pek"} · ${OP.WHY[w.why]?.[0] || w.why} · ${nmOf(w.by)} · ${hmT(w.t)}`, `${w.q} ${w.kind === "drink" ? "cups" : "packs"} · ${OP.WHY[w.why]?.[1] || w.why} · ${nmOf(w.by)} · ${hmT(w.t)}`)}</small></span><b class="num">${rmS(w.cost)}</b></div>`).join("")}</section>` : ""}
       <p class="sub" style="text-align:center;margin-top:14px">${L("Semua yang ditanda di sini terus nampak pada bos dan supervisor.", "Everything you tick here shows straight away to the boss and supervisor.")}</p>`;
+  };
+  const vOut = () => {
+    const br = who().br;
+    return `<button class="pb-back" data-ckback>${ic("back")}<span>${tn("Kedai", "Shop")}</span></button>
+      <h2 class="ph">${L("Air habis hari ini", "Sold out today")}</h2><p class="sub">${tn(`Tekan air yang dah habis di ${BR[br].name}. Pelanggan tak boleh pesan dalam app sampai tengah malam, esok ia kembali sendiri.`, `Tap drinks that have run out at ${BR[br].name}. Customers can't order them in the app until midnight; they come back by themselves tomorrow.`)}</p>
+      <div class="mo-l">${D.APP_MENU.map(({ img, name }) => { const o = OP.isOut(br, name); return `<button class="card mo-r${o ? " on" : ""}" data-mo="${esc(name)}" aria-pressed="${o}"><img src="../img/sm/${img}.webp" alt="" loading="lazy"><b translate="no">${esc(name)}</b>${o ? `<span class="chip warn">${tn("Habis", "Sold out")}</span>` : ""}<span class="tog"><i></i></span></button>`; }).join("")}</div>`;
   };
   const vCk = (kind) => {
     const s = who(), br = s.br, d = OP.today(), p = OP.ckProg(br, d, kind), c = p.c || {}, all = p.t === p.n;
@@ -418,10 +426,12 @@
       V.still = 1; render(); V.still = 0; return; }
     if (t.matches("[data-switch]") || t.matches("[data-logout]")) { V.pb = who()?.br; me = ""; SS.removeItem(MEKEY); V.tab = "home"; V.pick = 0; V.pinFor = null; render(); window.scrollTo(0, 0); toast(L("Anda dah log keluar", "You are signed out")); return; }
     if (t.matches("[data-ckopen]")) { V.ck = t.dataset.ckopen; render(); window.scrollTo(0, 0); return; }
-    if (t.matches("[data-ckback]") || t.matches("[data-cashback]")) { V.ck = null; V.cash = 0; V.cf = null; render(); window.scrollTo(0, 0); return; }
+    if (t.matches("[data-ckback]") || t.matches("[data-cashback]")) { V.ck = null; V.cash = 0; V.mout = 0; V.cf = null; render(); window.scrollTo(0, 0); return; }
     if (t.matches("[data-ck]")) { const [kind, id] = t.dataset.ck.split("|"), d = OP.today(), c = OP.ck(who().br, d, kind), was = !!(c && c.tick && c.tick[id]); OP.tick(who().br, d, kind, id, me, !was); if (navigator.vibrate) navigator.vibrate(12); rr(); return; }
     if (t.matches("[data-ckdone]")) { const k = t.dataset.ckdone; OP.finish(who().br, OP.today(), k, me).then(ok => { if (!ok) toast(L("Talian lemah: disimpan dalam telefon, cuba lagi nanti", "Weak signal: saved on this phone, try again later"), "alert"); }); logAdmin(`Checklist ${k === "open" ? "buka" : "tutup"} kedai siap (${BR[who().br].name})`, `${k === "open" ? "Opening" : "Closing"} checklist done (${BR[who().br].name})`); toast(k === "open" ? L("Kedai sedia. Selamat berniaga!", "Shop ready. Have a great shift!") : L("Terima kasih! Jangan lupa tunai harian.", "Thanks! Don't forget the cash-up.")); rr(); return; }
     if (t.matches("[data-ckreopen]")) { OP.reopen(who().br, OP.today(), t.dataset.ckreopen); rr(); return; }
+    if (t.matches("[data-moutopen]")) { V.mout = 1; render(); window.scrollTo(0, 0); return; }
+    if (t.matches("[data-mo]")) { const n = t.dataset.mo, br = who().br, on = !OP.isOut(br, n); OP.setOut(br, n, on); rr(); toast(on ? (en() ? `${n} marked sold out` : `${n} ditanda habis`) : (en() ? `${n} is back on` : `${n} ada semula`)); return; }
     if (t.matches("[data-cashopen]")) { V.cash = 1; V.cf = null; render(); window.scrollTo(0, 0); return; }
     if (t.matches("[data-cn]")) { const [v, dlt] = t.dataset.cn.split("|"); V.cf.n[v] = Math.max(0, (+(V.cf.n[v] || 0)) + +dlt); rr(); return; }
     if (t.matches("[data-cashsave]")) { const f = V.cf, v = { n: Object.fromEntries(Object.entries(f.n).filter(([, x]) => +x > 0).map(([k, x]) => [k, +x])), coins: +f.coins || 0, float: +f.float || 0, pos: +f.pos || 0, qr: +f.qr || 0, note: (f.note || "").trim(), by: me, t: Date.now() };

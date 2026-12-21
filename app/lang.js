@@ -1,6 +1,7 @@
 /* English text for the Amber app. Left: Malay exactly as in the app. Right: English.
    The WhatsApp order message (#msg) stays in Malay on purpose, because our staff read it. */
 window.AMBER_T = {
+  "Habis hari ini": "Sold out today",
   "Macam mana air tadi?": "How was your drink?", "Apa yang anda suka? (pilihan)": "What did you like? (optional)", "Apa yang boleh kami baiki? (pilihan)": "What can we do better? (optional)", "Hantar": "Send", "Tak apa": "No thanks", "Terima kasih atas maklum balas!": "Thanks for the feedback!", "Terima kasih! Jumpa lagi 🦊": "Thank you! See you again 🦊", "Terima kasih. Kami akan baiki.": "Thank you. We will do better.",
   // splash + header + home
   "Musang tengah siapkan air anda": "The fox is making your drink", "Tekan untuk masuk": "Tap to enter",
@@ -176,6 +177,7 @@ const amberMon = { Jan: "Jan", Feb: "Feb", Mac: "Mar", Apr: "Apr", Mei: "May", J
 const amberOpts = (s) => s.replace(/Kurang manis/g, "Less sugar").replace(/Lebih manis/g, "More sugar").replace(/Tanpa ais/g, "No ice").replace(/Kurang ais/g, "Less ice").replace(/Lebih ais/g, "More ice");
 const amberTr = (s) => (window.AmberLang ? window.AmberLang.t(s) : s);
 window.AMBER_R = [
+  [/^(.+) habis hari ini di UiTM (.+)\. Cuba air lain ya\.$/, "$1 is sold out today at UiTM $2. Try another drink."],
   [/^(\d{1,2}:\d{2}) tgh malam$/, "$1 am"],
   [/^(\d{1,2}:\d{2}) (pagi|ptg|mlm)$/, (_, t, p) => `${t} ${p === "pagi" ? "am" : "pm"}`],
   [/^(\d{1,2}:\d{2} (?:ptg|mlm)) – (\d{1,2}:\d{2} (?:ptg|mlm))$/, (m) => amberTime(m)],

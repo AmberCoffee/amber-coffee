@@ -113,8 +113,25 @@ window.AMBER_OPS = (() => {
       saveFb(); fire(); } catch {} };
     fs.addEventListener("put", h); fs.addEventListener("patch", h);
   } catch {}
+  // live menu (/amber/menu): price overrides + sold out per branch for today. The app reads the same path.
+  const MKEY = (n) => n.replace(/[.#$\/\[\]]/g, "_");
+  let MENU = {}; try { MENU = JSON.parse(localStorage.getItem(KEY + "-menu") || "{}"); } catch { MENU = {}; }
+  const saveMenu = () => { try { localStorage.setItem(KEY + "-menu", JSON.stringify(MENU)); } catch {} };
+  if (on) try {
+    const ms = new EventSource(`${DB}/amber/menu.json`);
+    const h = (ev) => { try { const { path, data } = JSON.parse(ev.data), parts = path.split("/").filter(Boolean);
+      if (!parts.length) MENU = ev.type === "patch" ? Object.assign(MENU, data) : (data || {});
+      else { let o = MENU; for (let i = 0; i < parts.length - 1; i++) o = (o[parts[i]] ||= {}); const k = parts[parts.length - 1]; if (data == null) delete o[k]; else o[k] = ev.type === "patch" ? Object.assign(o[k] || {}, data) : data; }
+      saveMenu(); fire(); } catch {} };
+    ms.addEventListener("put", h); ms.addEventListener("patch", h);
+  } catch {}
+  const mPrice = (name) => { const v = (MENU.price || {})[MKEY(name)]; return typeof v === "number" && v > 0 ? v : null; };
+  const isOut = (br, name) => ((MENU.out || {})[br] || {})[MKEY(name)] === today();
+  const mput = (p, v) => on ? fetch(`${DB}/amber/menu/${p}.json`, { method: "PUT", body: JSON.stringify(v) }).then(r => r.ok).catch(() => false) : Promise.resolve(true);
+  const setPrice = (name, v) => { const k = MKEY(name); MENU.price ||= {}; if (v) MENU.price[k] = v; else delete MENU.price[k]; saveMenu(); fire(); return mput(`price/${k}`, v || null); };
+  const setOut = (br, name, out) => { const k = MKEY(name); MENU.out ||= {}; MENU.out[br] ||= {}; if (out) MENU.out[br][k] = today(); else delete MENU.out[br][k]; saveMenu(); fire(); return mput(`out/${br}/${k}`, out ? today() : null); };
   const feedback = () => Object.entries(FB || {}).map(([id, f]) => ({ key: id, ...f })).filter(f => f && f.stars).sort((a, b) => b.t - a.t);
   const settle = (key, by) => { FB[key] = Object.assign(FB[key] || {}, { done: Date.now(), doneBy: by }); saveFb(); fire(); return on ? fetch(`${DB}/amber/fb/${key}.json`, { method: "PATCH", body: JSON.stringify({ done: FB[key].done, doneBy: by }) }).then(r => r.ok).catch(() => false) : Promise.resolve(true); };
 
-  return { feedback, settle, CK, NOTES, WHY, today, addDay, ck, ckProg, cash, counted, cashDiff, lastFloat, wastes, drinkCost, tick, finish, reopen, saveCash, addWaste, delWaste, get status() { return status; }, get O() { return O; } };
+  return { mPrice, isOut, setPrice, setOut, feedback, settle, CK, NOTES, WHY, today, addDay, ck, ckProg, cash, counted, cashDiff, lastFloat, wastes, drinkCost, tick, finish, reopen, saveCash, addWaste, delWaste, get status() { return status; }, get O() { return O; } };
 })();

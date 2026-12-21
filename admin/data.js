@@ -138,6 +138,13 @@
   // 95mm flat lid ~RM0.10 each (RM99.99 / 1000 online), dome lid ~RM0.14 each, Gold Coin evaporated ~RM3.50 / 390 g tin.
   const EST_COST = { "LID-F": 1, "LID-D": 1, EVAP: 1 };
 
+  // App menu as customers see it (same names, photos and prices as app/index.html MENU + PRICE). Used by the menu editor.
+  const APP_MENU = [["signature-amber-latte","Signature Amber Latte","Kopi",11.9],["flavoured-latte","Caramel / Hazelnut / Vanilla Latte","Kopi",10.9],["mocha","Mocha","Kopi",11.9],["salted-caramel-macchiato","Salted Caramel Macchiato","Kopi",11.9],["spanish-latte","Spanish Latte","Kopi",9.9],["cappuccino","Cappuccino","Kopi",8.9],["cafe-latte","Cafe Latte","Kopi",8.9],["americano","Americano","Kopi",5.9],
+    ["honey-matcha-latte","Honey Matcha Latte","Matcha",11.9],["strawberry-matcha-latte","Strawberry Matcha Latte","Matcha",11.9],["matcha-latte","Matcha Latte","Matcha",9.9],
+    ["black-forest-choc","Blackforest Chocolate","Coklat",11.9],["strawberry-chocolate","Strawberry Chocolate","Coklat",11.9],["flavoured-chocolate","Hazelnut / Caramel / Vanilla Chocolate","Coklat",8.9],["chocolate","Signature Chocolate","Coklat",7.9],["australian-chocolate","Australian Chocolate","Coklat",6.9],
+    ["strawberry-chocolate-frappe","Strawberry Chocolate Frappe","Frappe",12.9],["double-chocolate-frappe","Double Chocolate Frappe","Frappe",11.9],["mocha-frappe","Mocha Frappe","Frappe",11.9],["matcha-frappe","Matcha Frappe","Frappe",11.9],["hazelnut-choc-frappe","Hazelnut Choc Frappe","Frappe",11.9],["strawberry-matcha-frappe","Strawberry Matcha Frappe","Frappe",12.9],
+    ["sparkling-honey-yuzu","Sparkling Honey Yuzu","Sparkling",6.9],["sparkling-mango","Sparkling Mango","Sparkling",6.9],["sparkling-peach","Sparkling Peach","Sparkling",6.9],["sparkling-strawberry-lychee","Sparkling Strawberry Lychee","Sparkling",6.9],["sparkling-kiwi","Sparkling Kiwi","Sparkling",6.9]].map(([img, name, cat, price]) => ({ img, name, cat, price }));
+
   // Menu prices per recipe drink (RM, printed menu Dec 2026, same as the app's PRICE map). Used by the profit report.
   const RPRICE = { "Signature Amber Latte": 11.9, "Caramel Latte": 10.9, "Hazelnut Latte": 10.9, "Vanilla Latte": 10.9, "Mocha": 11.9, "Salted Caramel Macchiato": 11.9, "Spanish Latte": 9.9, "Cappuccino": 8.9, "Cafe Latte": 8.9, "Americano": 5.9,
     "Honey Matcha Latte": 11.9, "Matcha Latte": 9.9, "Strawberry Matcha Latte": 11.9,
@@ -217,7 +224,7 @@
     return out;
   };
 
-  window.AMBER_DATA = { RPRICE, EST_COST, BRANCHES, ITEMS, GROUPS, CATINFO, RECIPES, FROM_SOP, RCAT, sampleSold, DRINKS, HOURS, myNow, dayKey, daySales, openFrac, sampleStock, sampleAppOrders, rng, hash };
+  window.AMBER_DATA = { APP_MENU, RPRICE, EST_COST, BRANCHES, ITEMS, GROUPS, CATINFO, RECIPES, FROM_SOP, RCAT, sampleSold, DRINKS, HOURS, myNow, dayKey, daySales, openFrac, sampleStock, sampleAppOrders, rng, hash };
 
   // English names for item / category / unit words (used by the BM/EN switch)
   const T = window.AMBER_T = window.AMBER_T || {};

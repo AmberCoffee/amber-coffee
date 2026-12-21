@@ -3,7 +3,7 @@
 window.AMBER_T = Object.assign({
   "Menu admin": "Admin menu", "Buka menu": "Open menu", "Cawangan": "Branch", "Bahasa": "Language", "Amaran stok": "Stock alerts", "Menu utama": "Main menu",
   "Owner · semua cawangan": "Owner · all branches", "Amber Admin: jualan, stok dan operasi Amber Coffee": "Amber Admin: sales, stock and operations for Amber Coffee",
-  "Utama": "Main", "Operasi": "Operations", "Stok bahan": "Ingredient stock", "Kandungan": "Content", "Menu, harga & promo": "Menu, prices & promos",
+  "Utama": "Main", "Operasi": "Operations", "Stok bahan": "Ingredient stock", "Kandungan": "Content", "Menu, harga & promo": "Menu, prices & promos", "Menu & harga": "Menu & prices",
   "Staf": "Staff", "Portal staf": "Staff portal", "Buka & tutup kedai": "Open & close shop", "Tunai harian": "Daily cash-up", "Rekod sisa": "Waste log",
   "Maklum balas": "Feedback", "Sistem": "System", "Tetapan": "Settings", "Semua cawangan": "All branches", "Stok": "Stock", "Lagi": "More",
   "Data contoh.": "Sample data.", "Nombor jualan dan order di sini belum sebenar. Ia akan jadi live bila Odoo disambung.": "Sales and order numbers here are not real yet. They go live once Odoo is connected.",

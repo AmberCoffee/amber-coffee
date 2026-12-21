@@ -178,7 +178,7 @@
   const NAV = [
     ["Utama", [["dashboard", "Dashboard", "dash"]]],
     ["Operasi", [["stok", "Stok bahan", "box"], ["kira", "Kira stok", "count"], ["tally", "Semak tally", "check"], ["resepi", "Resepi & kos", "book"], ["order", "Order CoffeeHub", "truck"]]],
-    ["Kandungan", [["menu", "Menu, harga & promo", "cup", "20 Dis"]]],
+    ["Kandungan", [["menu", "Menu & harga", "cup"]]],
     ["Staf", [["syif", "Jadual syif", "cal"], ["mohon", "Permohonan", "file"], ["hadir", "Kehadiran", "clock"], ["gaji", "Jam & gaji", "cash"], ["pasukan", "Senarai staf", "users"], ["umum", "Pengumuman", "bell"]]],
     ["Pelanggan", [["promo", "Promo & kod", "tag"]]],
     ["Cawangan", [["checklist", "Buka & tutup kedai", "clip"], ["tunai", "Tunai harian", "cash"], ["sisa", "Rekod sisa", "trash"], ["maklum", "Maklum balas", "msg"]]],
@@ -202,7 +202,8 @@
     $("#tabbar").innerHTML = [["dashboard", "Dashboard", "dash"], ["stok", "Stok", "box"], ["order", "Order", "truck"], ["kira", "Kira", "count"], ["umum", "Berita", "bell"]].filter(([id]) => AU.can(id)).slice(0, 3).map(([id, t, i]) =>
       `<a href="#${id}" class="${V.route === id ? "on" : ""}">${ic(i)}<span>${t}</span>${id === "stok" && low ? `<span class="pip num">${low}</span>` : ""}</a>`).join("") + `<button data-drawer>${ic("menu")}<span>Lagi</span></button>`;
     const rb = $("#ribbon");
-    if (V.live) { rb.className = "ribbon live"; rb.innerHTML = `<i class="pulse"></i><span><b>Live dari Odoo.</b> Data dikemas kini terus dari sistem.</span>`; }
+    if (["menu", "checklist", "tunai", "sisa", "maklum", "akses", "syif", "kira", "resepi"].includes(V.route)) { rb.className = "ribbon off"; rb.innerHTML = ""; }
+    else if (V.live) { rb.className = "ribbon live"; rb.innerHTML = `<i class="pulse"></i><span><b>Live dari Odoo.</b> Data dikemas kini terus dari sistem.</span>`; }
     else if (API && V.err) { rb.className = "ribbon"; rb.innerHTML = `<i class="pulse"></i><span><b>Odoo tak dapat dihubungi.</b> Sekarang tunjuk data contoh.</span>`; }
     else { rb.className = "ribbon"; rb.innerHTML = `<i class="pulse"></i><span><b>Data contoh.</b> Nombor jualan dan order di sini belum sebenar. Ia akan jadi live bila Odoo disambung.</span>`; }
   };
@@ -465,7 +466,6 @@
 
   // ----- coming soon -----
   const SOON = {
-    menu: ["cup", "Menu, harga & promo", "20 Dis", "Ubah menu sekali, website dan app terus ikut. Tak perlu sentuh kod.", [["tag", "Harga & air habis", "Tukar harga atau tanda air habis untuk satu cawangan."], ["img", "Gambar air", "Muat naik gambar baru, siap dipotong untuk app."], ["star", "Promo", "Buat kod promo dan tarikh mula/tamat."], ["store", "Cawangan & waktu buka", "Alamat, waktu buka, nombor WhatsApp."]]],
     staf: ["users", "Portal staf", "21 Dis", "Staf mohon cuti, hantar MC dan tuntutan, tukar shift. Owner lulus dengan satu tekan.", [["cal", "Cuti", "Mohon cuti, baki cuti dikira sendiri."], ["file", "MC", "Ambil gambar MC terus dari telefon."], ["cash", "Tuntutan", "Resit belanja kecil, owner lulus."], ["swap", "Tukar shift", "Staf tukar shift sesama sendiri, owner sahkan."]]],
     checklist: ["clip", "Buka & tutup kedai", "22 Dis", "Senarai semak harian untuk setiap cawangan, dengan gambar dan masa.", [["check", "Senarai buka kedai", "Mesin, peti sejuk, kebersihan, stok awal."], ["lock", "Senarai tutup kedai", "Cuci mesin, kunci, buang sampah."], ["img", "Bukti gambar", "Staf ambil gambar, owner nampak terus."]]],
     tunai: ["cash", "Tunai harian", "22 Dis", "Kira duit laci setiap malam dan bandingkan dengan jualan POS.", [["cash", "Kira tunai", "Masukkan jumlah duit kertas dan syiling."], ["chart", "Beza dengan POS", "Kurang atau lebih terus nampak."], ["hist", "Sejarah", "Semua kiraan disimpan ikut cawangan."]]],
@@ -1120,6 +1120,31 @@
       </div></section></div></div>`;
   };
 
+  // ----- menu: live prices + sold out today (21 Dec) -----
+  const isBoss = () => ["boss", "dev"].includes(me()?.role);
+  const vMenu = () => {
+    const bs = branches(), cat = V.mcat || "all", M = D.APP_MENU.map(m => ({ img: m.img, name: m.name, c: m.cat, price: m.price }));
+    const cats = [...new Set(M.map(m => m.c))], list = M.filter(m => cat === "all" || m.c === cat);
+    const changed = M.filter(m => OP.mPrice(m.name) != null && OP.mPrice(m.name) !== m.price).length;
+    const outN = (b) => M.filter(m => OP.isOut(b, m.name)).length;
+    const CT = { Kopi: ["Kopi", "Coffee"], Matcha: ["Matcha", "Matcha"], Coklat: ["Coklat", "Chocolate"], Frappe: ["Frappe", "Frappe"], Sparkling: ["Sparkling", "Sparkling"] };
+    return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>${L("Menu & harga", "Menu & prices")}</h2><p class="sub">${L("Tukar di sini, app pelanggan terus ikut dalam beberapa saat.", "Change it here and the customer app follows within seconds.")}</p></div><div class="grow"></div>${opsLive()}</div>
+    <div class="kpis tk">
+      <div class="card kpi"><span class="kl">${L("Air dalam menu", "Drinks on the menu")}</span><b class="num">${M.length}</b><small>${tn(`${cats.length} kategori`, `${cats.length} categories`)}</small></div>
+      <div class="card kpi"><span class="kl">${L("Harga ditukar", "Prices changed")}</span><b class="num">${changed}</b><small>${L("dari harga asal", "from the base price")}</small></div>
+      <div class="card kpi"><span class="kl">${L("Habis hari ini", "Sold out today")}</span><b class="num">${bs.reduce((a, b) => a + outN(b.id), 0)}</b><small>${bs.length > 1 ? bs.map(b => `${esc(b.name.replace(/^UiTM /, ""))} ${outN(b.id)}`).join(" · ") : L("pulih sendiri esok", "comes back by itself tomorrow")}</small></div>
+      <div class="card kpi"><span class="kl">${L("Harga purata", "Average price")}</span><b class="num">${rm2(M.reduce((a, m) => a + (OP.mPrice(m.name) ?? m.price), 0) / M.length)}</b><small>${L("satu cawan", "per cup")}</small></div></div>
+    <div class="note">${ic("info")}<span>${isBoss() ? L("<b>Harga:</b> tukar nombor dan tekan Enter. Kosongkan untuk guna harga asal. <b>Habis hari ini:</b> air terus tak boleh dipesan dalam app cawangan itu sampai tengah malam.", "<b>Price:</b> change the number and press Enter. Clear it to use the base price. <b>Sold out today:</b> the drink can't be ordered in that branch's app until midnight.") : L("<b>Habis hari ini:</b> tanda air yang dah habis. Pelanggan tak boleh pesan air itu dalam app sampai tengah malam. Harga hanya boleh ditukar oleh boss.", "<b>Sold out today:</b> mark drinks that have run out. Customers can't order them in the app until midnight. Only the boss can change prices.")}</span></div>
+    <div class="toolbar" style="margin-top:14px"><div class="seg sm" role="group">${[["all", L("Semua", "All")], ...cats.map(c => [c, tn(...(CT[c] || [c, c]))])].map(([k, t]) => `<button data-mcat="${esc(k)}" aria-pressed="${cat === k}">${t}</button>`).join("")}</div></div>
+    <div class="mn-g">${list.map(m => { const p = OP.mPrice(m.name), diff = p != null && p !== m.price, anyOut = bs.some(b => OP.isOut(b.id, m.name));
+      return `<article class="card mn-c${anyOut ? " out" : ""}"><div class="mn-ph"><img src="../img/sm/${m.img}.webp" alt="" loading="lazy"></div>
+        <div class="mn-b"><b translate="no">${esc(m.name)}</b><small class="mute">${tn(...(CT[m.c] || [m.c, m.c]))}</small>
+        <div class="mn-p">${isBoss() ? `<label class="mn-in"><span>RM</span><input type="number" inputmode="decimal" step="0.1" min="0" value="${(p ?? m.price).toFixed(2)}" data-mprice="${esc(m.name)}" aria-label="${esc(L("Harga", "Price"))}"></label>${diff ? `<s class="mute num">${rm2(m.price)}</s><button class="ibtn sm" data-mreset="${esc(m.name)}" title="${esc(L("Guna harga asal", "Use base price"))}" aria-label="${esc(L("Guna harga asal", "Use base price"))}">${ic("x")}</button>` : ""}` : `<b class="num">${rm2(p ?? m.price)}</b>${diff ? ` <s class="mute num">${rm2(m.price)}</s>` : ""}`}</div>
+        <div class="mn-o">${bs.map(b => { const o = OP.isOut(b.id, m.name); return `<button class="mn-t${o ? " on" : ""}" data-mout="${esc(m.name)}" data-b="${b.id}" aria-pressed="${o}"><i class="dot" style="--c:${b.color}"></i><span>${bs.length > 1 ? esc(b.name.replace(/^UiTM /, "")) : L("Habis hari ini", "Sold out today")}</span><span class="tog" aria-hidden="true"><i></i></span></button>`; }).join("")}</div>
+        ${bs.length > 1 ? `<small class="mute mn-hl">${L("Tanda = habis hari ini", "On = sold out today")}</small>` : ""}</div></article>`; }).join("")}</div>
+    <p class="sub" style="margin-top:14px">${L("Gambar, nama dan air baru masih perlu ditukar oleh developer. Promo ada di halaman Promo & kod.", "Photos, names and new drinks still need the developer. Promos are on the Promo & codes page.")}</p></div>`;
+  };
+
 
   // ----- customer feedback from the app (21 Dec) -----
   const vFeedback = () => {
@@ -1143,7 +1168,7 @@
   const render = () => {
     shell();
     const m = $("#content");
-    const html = V.route === "dashboard" ? vDashboard() : V.route === "stok" ? vStock() : V.route === "order" ? vOrder() : V.route === "tetapan" ? vSettings() : V.route === "umum" ? vAnn() : V.route === "syif" ? vRoster() : V.route === "mohon" ? vReq() : V.route === "hadir" ? vAtt() : V.route === "gaji" ? vPay() : V.route === "pasukan" ? vTeam() : V.route === "kira" ? vKira() : V.route === "tally" ? vTally() : V.route === "resepi" ? vResepi() : V.route === "promo" ? vPromo() : V.route === "ringkasan" ? vNight() : V.route === "log" ? vLog() : V.route === "checklist" ? vCheck() : V.route === "tunai" ? vCash() : V.route === "sisa" ? vWaste() : V.route === "maklum" ? vFeedback() : V.route === "laporan" ? vReport() : V.route === "akses" ? vAccess() : SOON[V.route] ? vSoon(V.route) : vDashboard();
+    const html = V.route === "dashboard" ? vDashboard() : V.route === "stok" ? vStock() : V.route === "order" ? vOrder() : V.route === "tetapan" ? vSettings() : V.route === "umum" ? vAnn() : V.route === "syif" ? vRoster() : V.route === "mohon" ? vReq() : V.route === "hadir" ? vAtt() : V.route === "gaji" ? vPay() : V.route === "pasukan" ? vTeam() : V.route === "kira" ? vKira() : V.route === "tally" ? vTally() : V.route === "resepi" ? vResepi() : V.route === "promo" ? vPromo() : V.route === "ringkasan" ? vNight() : V.route === "log" ? vLog() : V.route === "checklist" ? vCheck() : V.route === "tunai" ? vCash() : V.route === "sisa" ? vWaste() : V.route === "maklum" ? vFeedback() : V.route === "laporan" ? vReport() : V.route === "akses" ? vAccess() : V.route === "menu" ? vMenu() : SOON[V.route] ? vSoon(V.route) : vDashboard();
     m.innerHTML = html;
     const c = $("#chart"); if (c) lineChart(c, V.period === 30 ? 30 : 14);
     const rc = $("#rchart"); if (rc) repChart(rc);
@@ -1156,6 +1181,9 @@
     const t = e.target.closest("button,a,[data-br]"); if (!t) { return; }
     if (t.matches("[data-dn]")) { const [k, n] = t.dataset.dn.split("|"); V[k] = +n === 0 ? OP.today() : OP.addDay(V[k] || OP.today(), +n); if (V[k] > OP.today()) V[k] = OP.today(); render(); return; }
     if (t.matches("[data-fbf]")) { V.fbf = t.dataset.fbf; render(); return; }
+    if (t.matches("[data-mcat]")) { V.mcat = t.dataset.mcat; render(); return; }
+    if (t.matches("[data-mout]")) { const n = t.dataset.mout, b = t.dataset.b, on = !OP.isOut(b, n); OP.setOut(b, n, on); act(on ? `${n} habis hari ini (${BR[b].name})` : `${n} ada semula (${BR[b].name})`, on ? `${n} sold out today (${BR[b].name})` : `${n} back on (${BR[b].name})`, "stock"); save(); render(); toast(on ? L("Ditanda habis. App terus ikut.", "Marked sold out. The app follows now.") : L("Air ada semula", "Drink is back on")); return; }
+    if (t.matches("[data-mreset]")) { const n = t.dataset.mreset; OP.setPrice(n, null); act(`Harga ${n} kembali asal`, `${n} back to base price`, "set"); save(); render(); toast(L("Harga asal digunakan", "Base price restored")); return; }
     if (t.matches("[data-fbdone]")) { OP.settle(t.dataset.fbdone, me()?.name || "Admin"); act("Tanda maklum balas selesai", "Marked feedback settled", "set"); save(); render(); toast(L("Ditanda selesai", "Marked settled")); return; }
     if (t.matches("[data-wdel]")) { if (!t.dataset.sure) { t.dataset.sure = 1; t.classList.add("sure"); toast(L("Tekan sekali lagi untuk padam", "Tap again to delete"), "alert"); return; } const w = OP.O.waste[t.dataset.wdel]; OP.delWaste(t.dataset.wdel); act(`Padam rekod sisa ${w?.name || ""}`, `Deleted waste record ${w?.name || ""}`, "stock"); save(); render(); return; }
     if (t.matches("[data-rp]")) { V.rp = +t.dataset.rp; render(); return; }
@@ -1277,6 +1305,7 @@
     else if (t.matches("[data-rc]")) { const d = curRd(); S.rcp[d][+t.dataset.rc][0] = t.value; delete S.rok[d]; save(); render(); }
     else if (t.matches("[data-rq]")) { const d = curRd(); S.rcp[d][+t.dataset.rq][1] = Math.max(0, +t.value || 0); delete S.rok[d]; save(); render(); }
     else if (t.matches("[data-qty]")) { draft()[t.dataset.b][t.dataset.c] = Math.max(0, +t.value || 0); save(); render(); }
+    else if (t.matches("[data-mprice]")) { if (!isBoss()) return; const n = t.dataset.mprice, base = D.APP_MENU.find(m => m.name === n)?.price, v = Math.round((+String(t.value).replace(",", ".") || 0) * 100) / 100; if (!(v > 0) || v === base) OP.setPrice(n, null); else if (v > 99) { toast(L("Harga tak masuk akal", "That price looks wrong"), "alert"); render(); return; } else OP.setPrice(n, v); act(`Harga ${n}: RM${(v > 0 ? v : base).toFixed(2)}`, `${n} price: RM${(v > 0 ? v : base).toFixed(2)}`, "set"); save(); toast(L("Harga disimpan. App terus ikut.", "Price saved. The app follows now.")); setTimeout(() => { const y = window.scrollY; render(); window.scrollTo(0, y); }, 350); }
     else if (t.matches("[data-add]") && t.value) { const it = ITEM[t.value], have = S.stock[t.dataset.add][t.value] ?? 0; draft()[t.dataset.add][t.value] = Math.max(1, Math.ceil(it.full - have)); save(); render(); }
   });
   document.addEventListener("input", (e) => {
@@ -1285,8 +1314,9 @@
     else if (t.id === "q") { V.q = t.value; const pos = t.selectionStart; render(); const n = $("#q"); n.focus(); n.setSelectionRange(pos, pos); }
     else if (t.closest(".bigstep")) { SH.q = t.value; const p = $("#sheet .preview"); if (p) { const it = ITEM[SH.code], have = S.stock[SH.b][SH.code] ?? 0, after = SH.kind === "in" ? have + (+SH.q || 0) : (+SH.q || 0), s = st(after, it); p.className = "preview " + (s === "ok" ? "" : s); p.innerHTML = `${ic(ST[s][2])}<span>${esc(L("Stok selepas ini:", "Stock after this:"))} <b class="num">${pk(after)}</b> ${esc(L(it.unit, window.AMBER_T[it.unit] || it.unit))} · ${esc(L(ST[s][0], ST[s][1]))}</span>`; p.querySelector("span").setAttribute("translate", "no"); } }
   });
+  document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches?.("[data-mprice]")) { e.preventDefault(); e.target.blur(); } });
   document.addEventListener("amber-lang", () => render());
-  document.addEventListener("amber-ops", () => { if (["checklist", "tunai", "sisa", "laporan", "maklum"].includes(V.route) && !document.querySelector("#sheet.on") && me()) { const y = window.scrollY; render(); window.scrollTo(0, y); } });
+  let opsT; document.addEventListener("amber-ops", () => { clearTimeout(opsT); opsT = setTimeout(() => { if (["checklist", "tunai", "sisa", "laporan", "maklum", "menu"].includes(V.route) && !document.querySelector("#sheet.on") && !(V.route === "menu" && document.activeElement?.matches("[data-mprice]")) && me()) { const y = window.scrollY; render(); window.scrollTo(0, y); } }, 300); });
   document.addEventListener("amber-sync", () => { if (["syif", "pasukan", "gaji", "hadir"].includes(V.route) && !document.querySelector("#sheet.on")) render(); });
   window.addEventListener("storage", (e) => { if (e.key === HR.KEY) { HR.reload(); if (["syif", "pasukan", "gaji", "hadir"].includes(V.route)) render(); } });
   let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { const c = $("#chart"); if (c) lineChart(c, V.period === 30 ? 30 : 14); const rc = $("#rchart"); if (rc) repChart(rc); }, 150); });

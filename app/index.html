@@ -102,6 +102,8 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .best .rk{position:absolute;left:16px;top:16px;background:#fff;color:var(--org);font:900 12px Figtree,sans-serif;padding:3px 8px;border-radius:99px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 18px}
 .drink{position:relative;background:#fff;border-radius:var(--r);padding:10px 10px 12px;box-shadow:0 1px 0 var(--line),0 8px 20px rgba(104,70,62,.07);text-align:left;display:flex;flex-direction:column;transition:box-shadow .3s}
+.drink.out .ph img{filter:grayscale(1);opacity:.45}.drink.out h3,.drink.out small{opacity:.55}.drink.out .ctl .p{opacity:.35}
+.drink .tag.x{background:#3a2a24;color:#fff}
 .drink.has{box-shadow:0 0 0 2px var(--org),0 8px 20px rgba(214,70,20,.15)}
 .drink .ph{position:relative;aspect-ratio:1;border-radius:18px;overflow:hidden;background-image:url(img/logo-mark-w.png)!important;background-repeat:no-repeat!important;background-position:center!important;background-size:90%!important;background:#f6ece1;cursor:pointer}
 .drink.matcha .ph{background:#eef0cf}.drink.coklat .ph{background:#efe1d9}.drink.frappe .ph{background:#f7e4e4}.drink.sparkling .ph{background:#e3f7fc}
@@ -900,7 +902,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const drawBranch = () => { brEl.innerHTML = BR.map(([n], i) => `<button class="chip" type="button" data-b="${i}" aria-pressed="${i === S.branch}">UiTM ${n}</button>`).join(""); };
   brEl.addEventListener("click", (e) => {
     const b = e.target.closest(".chip"); if (!b) return;
-    S.branch = +b.dataset.b; S.college = ""; save(); drawBranch(); fillColleges(); refresh(); buzz();
+    S.branch = +b.dataset.b; S.college = ""; save(); drawBranch(); fillColleges(); refresh(); drawGrid(); buzz();
   });
 
   // ---- promos ----
@@ -924,8 +926,9 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const drawGrid = () => {
     grid.innerHTML = Object.entries(ORDER).filter(([c]) => cat === "Semua" || cat === c).map(([c, ids]) => (cat === "Semua" ? `<h3 class="ghead">${CAT_TXT[c]}<span>${ids.length} air</span></h3>` : "") + ids.map(i => { const [f, n, t, , tag] = MENU[i];
       const q = inCart(i), tg = tag || (BEST.includes(i) ? "Paling laku" : FOXPICK.includes(i) ? "Pilihan musang" : ""), pr = priceOf(i);
-      return `<div class="drink ${t.toLowerCase()}${q ? " has" : ""}" data-i="${i}">
-      <div class="ph" data-open="${i}"><img src="img/${f}.webp" alt="" loading="lazy"></div>${tg ? `<span class="tag${tag ? "" : " b"}">${tg}</span>` : ""}
+      const out = isOut(i);
+      return `<div class="drink ${t.toLowerCase()}${q ? " has" : ""}${out ? " out" : ""}" data-i="${i}">
+      <div class="ph" data-open="${i}"><img src="img/${f}.webp" alt="" loading="lazy"></div>${out ? `<span class="tag x">Habis hari ini</span>` : tg ? `<span class="tag${tag ? "" : " b"}">${tg}</span>` : ""}
       <h3 data-open="${i}">${esc(n)}</h3><small><b class="pr">${pr !== null ? rm(pr) : ""}</b>${MENU[i][5] ? " · 3 perisa" : ""}</small><div class="sp"></div>
       <div class="ctl${q ? " on" : ""}"><button class="m" type="button" data-d="-1" aria-label="Kurang ${esc(n)}">${minus}</button><div class="q" aria-live="polite"><span>${q || ""}</span></div><button class="p" type="button" data-d="1" aria-label="Tambah ${esc(n)}">${plus}</button></div></div>`;
     }).join("")).join("");
@@ -957,6 +960,13 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     "Strawberry Chocolate Frappe": 12.9, "Double Chocolate Frappe": 11.9, "Mocha Frappe": 11.9, "Matcha Frappe": 11.9, "Hazelnut Choc Frappe": 11.9, "Strawberry Matcha Frappe": 12.9,
     "Sparkling Honey Yuzu": 6.9, "Sparkling Mango": 6.9, "Sparkling Peach": 6.9, "Sparkling Strawberry Lychee": 6.9, "Sparkling Kiwi": 6.9
   };
+  // Live menu from Amber Admin (21 Dec): price changes + sold out per branch, Firebase /amber/menu
+  const MKEY = (n) => n.replace(/[.#$\/\[\]]/g, "_"), BRID = ["sa", "tp", "pa"];
+  let LIVE = { price: {}, out: {} }; try { LIVE = JSON.parse(localStorage.getItem("amberMenu1") || "null") || LIVE; } catch {}
+  const BASE_PRICE = { ...PRICE };
+  const applyLive = () => { Object.keys(BASE_PRICE).forEach(n => { const v = (LIVE.price || {})[MKEY(n)]; PRICE[n] = typeof v === "number" && v > 0 ? v : BASE_PRICE[n]; }); };
+  const isOut = (i) => (((LIVE.out || {})[BRID[S.branch]] || {})[MKEY(MENU[i][1])]) === new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); // sold out for today only
+  applyLive();
   const priceOf = (i) => { const v = PRICE[MENU[i][1]]; return typeof v === "number" ? v : null; };
   const unitOf = (i, sh) => priceOf(i) === null ? null : priceOf(i) + SHOT_RM * (sh || 0); // drink + extra shots
   const freeOfCart = (c) => { // -> { n, items: [[label, qty]], known }
@@ -983,6 +993,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     return false;
   };
   const addItem = (i, f, q, from, silent, sw = "", ic = "", sh = 0) => {
+    if (isOut(i)) { toast(`${MENU[i][1]} habis hari ini di UiTM ${BR[S.branch][0]}. Cuba air lain ya.`); return; }
     const before = count(), k = keyOf(i, f, sw, ic, sh);
     S.cart[k] = Math.min(20, (S.cart[k] || 0) + q); if (!S.pid) S.pid = newId(); save();
     fly(from); buzz(); sfx.up(); updCard(i, 1); refresh(true);
@@ -1656,6 +1667,16 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   drawSnd();
   addr.value = S.addr; nameEl.value = S.name; phoneEl.value = S.phone;
   drawBranch(); drawCats(); drawGrid(); fillColleges(); fillTimes(); tick(); refresh(); payReturn();
+  if (FB_DB && window.EventSource) { // live prices + sold out from Amber Admin
+    const setLive = (d) => { LIVE = { price: (d && d.price) || {}, out: (d && d.out) || {} }; try { localStorage.setItem("amberMenu1", JSON.stringify(LIVE)); } catch {} applyLive(); drawGrid(); refresh(); };
+    try { const es = new EventSource(`${FB_DB}/amber/menu.json`); let cur = null;
+      const h = (ev) => { try { const { path, data } = JSON.parse(ev.data), parts = path.split("/").filter(Boolean);
+        if (!parts.length) { cur = ev.type === "patch" ? Object.assign(cur || {}, data) : data; }
+        else { cur ||= {}; let o = cur; for (let i = 0; i < parts.length - 1; i++) o = (o[parts[i]] ||= {}); const k = parts[parts.length - 1]; if (ev.type === "patch") o[k] = Object.assign(o[k] || {}, data); else if (data == null) delete o[k]; else o[k] = data; }
+        setLive(cur); } catch {} };
+      es.addEventListener("put", h); es.addEventListener("patch", h);
+    } catch {}
+  }
   show(location.hash.slice(1));
   setInterval(() => { tick(); fillTimes(); }, 30000);
 }

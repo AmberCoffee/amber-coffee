@@ -315,3 +315,12 @@ body.ps{background:var(--paper);padding-bottom:110px}
 .ws-why{display:flex;flex-wrap:wrap;gap:8px}.ws-why button{padding:9px 13px;border-radius:99px;border:1px solid var(--line2);background:var(--card);font:700 13px var(--hf);color:var(--ink2)}
 .ws-why button.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .ptab{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;padding-left:6px;padding-right:6px}.ptab button{min-width:0;font-size:10.5px}
+.shop-i.m{background:#FFF4D6;color:#8a5a00}
+.mo-l{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.mo-r{display:flex;align-items:center;gap:12px;padding:8px 14px 8px 8px;text-align:left;width:100%;transition:background .2s,border-color .2s}
+.mo-r img{width:46px;height:46px;object-fit:contain;border-radius:12px;background:var(--paper2);flex:none;transition:filter .2s}
+.mo-r b{flex:1;min-width:0;font:700 14.5px var(--hf)}
+.mo-r .tog{width:42px;height:24px;border-radius:99px;background:var(--paper2);position:relative;flex:none;transition:background .2s}
+.mo-r .tog i{position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .25s cubic-bezier(.2,.9,.2,1)}
+.mo-r.on{border-color:color-mix(in srgb,var(--org) 35%,transparent);background:var(--org-50)}
+.mo-r.on img{filter:grayscale(.9) opacity(.6)}.mo-r.on .tog{background:var(--org)}.mo-r.on .tog i{transform:translateX(18px)}

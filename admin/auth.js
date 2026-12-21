@@ -15,7 +15,7 @@
   // What each role can open. "*" = everything.
   const ALLOW = {
     boss: "*", dev: "*",
-    sv: ["dashboard", "stok", "kira", "tally", "resepi", "order", "syif", "mohon", "hadir", "pasukan", "umum", "promo", "checklist", "tunai", "sisa", "maklum", "ringkasan", "log"],
+    sv: ["dashboard", "stok", "kira", "tally", "resepi", "order", "syif", "mohon", "hadir", "pasukan", "umum", "promo", "checklist", "tunai", "sisa", "maklum", "menu", "ringkasan", "log"],
     staff: ["stok", "kira", "umum", "promo", "checklist", "sisa"]
   };
   const HOME = { boss: "dashboard", dev: "dashboard", sv: "dashboard", staff: "stok" };
