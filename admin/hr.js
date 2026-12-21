@@ -42,7 +42,7 @@ window.AMBER_HR = (() => {
     TP.forEach(([n, p]) => people.push([n, "tp", p === "mgr" ? "sv" : "st", p, 1]));
     // Shah Alam: REAL list from the owner (18 Dec), nicknames only; senior/junior not given yet -> "br" (barista, level unknown)
     ["Airil", "Fahmi", "Kpop", "Anis", "Mima", "Fauzan", "Irfan", "Aliyah", "Hasif", "Aisya", "Kuda", "Amru"].forEach(n => people.push([n, "sa", n === "Airil" ? "sv" : "st", "br", 1]));
-    const staff = people.map(([name, br, role, pos, real], i) => ({ id: real ? br + "-" + name.toLowerCase() : "s" + (i + 1), name, br, role, pos, real: !!real, phone: real ? "" : "01" + (2 + i % 8) + "-" + String(1000000 + Math.floor(r() * 8999999)).replace(/(\d{3})(\d{4})/, "$1 $2"), rate: 9 }));
+    const staff = people.map(([name, br, role, pos, real], i) => ({ id: real ? br + "-" + name.toLowerCase() : "s" + (i + 1), name, br, role, pos, real: !!real, phone: real ? "" : "01" + (2 + i % 8) + "-" + String(1000000 + Math.floor(r() * 8999999)).replace(/(\d{3})(\d{4})/, "$1 $2"), rate: RATE }));
     const tt = {}; // class timetable: [day 1..5, from, to, label]
     const CODES = ["CSC", "MAT", "ACC", "BEL", "CTU", "ECO", "MGT", "FIN", "LCC"];
     staff.forEach(s => {
@@ -154,14 +154,18 @@ window.AMBER_HR = (() => {
   // daily counter code (staff must scan the QR at the kiosk). The worker will check it on the server later.
   const dayCode = (br, d = today()) => (D.hash("amber-ci-" + br + iso(d)) % 1e6).toString(36).toUpperCase();
 
+  // default hourly rate (owner 21 Dec: RM6.50, was RM9)
+  const RATE = 6.5;
   // ---------- store ----------
   let H;
   try { H = JSON.parse(localStorage.getItem(KEY) || "null"); } catch { H = null; }
   if (!H || H.v !== 5) { H = sample(); }
+  // owner 21 Dec: pay rate now RM6.50; move everyone still on the old RM9 default (once)
+  if (!H.rate65) { H.staff.forEach(x => { if (x.rate === 9) x.rate = RATE; }); H.rate65 = 1; try { localStorage.setItem(KEY, JSON.stringify(H)); } catch {} }
   // real staff added after the store was made: add them without wiping the store
   // owner 19 Dec: Airil is the Shah Alam supervisor (pos stays "br" so the senior rule stays off for Shah Alam)
   { const a = H.staff.find(x => x.id === "sa-airil"); if (a && a.role !== "sv") { a.role = "sv"; try { localStorage.setItem(KEY, JSON.stringify(H)); } catch {} } }
-  [["Amru", "sa", "br"]].forEach(([n, br, pos]) => { const id = br + "-" + n.toLowerCase(); if (!H.staff.some(x => x.id === id)) { H.staff.push({ id, name: n, br, role: "st", pos, real: true, phone: "", rate: 9 }); H.tt[id] = []; H.exam[id] = []; } });
+  [["Amru", "sa", "br"]].forEach(([n, br, pos]) => { const id = br + "-" + n.toLowerCase(); if (!H.staff.some(x => x.id === id)) { H.staff.push({ id, name: n, br, role: "st", pos, real: true, phone: "", rate: RATE }); H.tt[id] = []; H.exam[id] = []; } });
   // 4-digit PIN per staff (owner 18 Dec): pins.js holds only SHA-256 hashes (the site is public); the owner has the list
   const PINS = window.AMBER_PINS || {};
   const hasPin = (id) => !!PINS[id];

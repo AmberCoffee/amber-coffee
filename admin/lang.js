@@ -326,7 +326,7 @@ window.AMBER_T = Object.assign({
   "Kadar sejam": "Hourly rate",
   "Gaji": "Pay",
   "RM / jam": "RM / h",
-  "Kadar RM9 sejam ialah contoh. Tukar ikut kadar sebenar setiap staf. Gaji minimum ikut jam sekarang ditetapkan kerajaan, semak sebelum bayar.": "The RM9 hourly rate is a sample. Set each person's real rate. The government sets the hourly minimum wage, so check before paying.",
+  "Kadar asal RM6.50 sejam (owner, 21 Dis). Boleh tukar untuk setiap staf. Kadar minimum ikut jam ditetapkan kerajaan, semak sebelum bayar.": "Default rate RM6.50 an hour (owner, 21 Dec). You can change it for each person. The government sets the hourly minimum, so check before paying.",
   "Jadual kelas dan minggu exam diisi oleh staf sendiri dalam portal.": "Staff fill in their own class timetable and exam weeks in the portal.",
   "Buka portal staf": "Open staff portal",
   "Syif minggu ini": "Shifts this week",
