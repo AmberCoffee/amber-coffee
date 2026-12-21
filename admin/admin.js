@@ -181,7 +181,7 @@
     ["Kandungan", [["menu", "Menu, harga & promo", "cup", "20 Dis"]]],
     ["Staf", [["syif", "Jadual syif", "cal"], ["mohon", "Permohonan", "file"], ["hadir", "Kehadiran", "clock"], ["gaji", "Jam & gaji", "cash"], ["pasukan", "Senarai staf", "users"], ["umum", "Pengumuman", "bell"]]],
     ["Pelanggan", [["promo", "Promo & kod", "tag"]]],
-    ["Cawangan", [["checklist", "Buka & tutup kedai", "clip", "22 Dis"], ["tunai", "Tunai harian", "cash", "22 Dis"], ["sisa", "Rekod sisa", "trash", "22 Dis"], ["maklum", "Maklum balas", "msg", "22 Dis"]]],
+    ["Cawangan", [["checklist", "Buka & tutup kedai", "clip"], ["tunai", "Tunai harian", "cash"], ["sisa", "Rekod sisa", "trash"], ["maklum", "Maklum balas", "msg", "22 Dis"]]],
     ["Laporan", [["ringkasan", "Ringkasan malam", "clock"], ["laporan", "Untung & kos", "trend"]]],
     ["Sistem", [["log", "Log aktiviti", "hist"], ["akses", "Akses & peranan", "shield"], ["tetapan", "Tetapan", "gear"]]]
   ];
@@ -1057,11 +1057,74 @@
     </div>`;
   };
 
+
+  // ----- branch ops (21 Dec): checklist, cash-up, waste. Filled in on the staff portal, shared live through Firebase -----
+  const OP = window.AMBER_OPS;
+  const hmS = (t) => hm(t);
+  const stName = (id) => (window.AMBER_HR?.H.staff.find(x => x.id === id) || {}).name || id || "";
+  const isoD = (iso) => new Date(iso + "T00:00:00Z");
+  const opsLive = () => `<span class="chip ${OP.status === "live" ? "ok" : "mute"}"><i class="pulse${OP.status === "live" ? "" : " off"}"></i>${OP.status === "live" ? L("Live", "Live") : L("Menyambung...", "Connecting...")}</span>`;
+  const portalNote = () => `<a class="note opn" href="staf.html" target="_blank" rel="noopener">${ic("phone")}<span>${L("Staf isi di <b>portal staf > Kedai</b> dari telefon. Semua yang mereka tanda muncul di sini serta-merta.", "Staff fill this in on the <b>staff portal > Shop</b> from their phone. Everything they tick appears here at once.")}</span>${ic("right")}</a>`;
+  const dayNav = (k) => { const d = V[k] || OP.today(), t = OP.today(); return `<div class="seg dnav"><button data-dn="${k}|-1" aria-label="${esc(L("Hari sebelum", "Previous day"))}">${ic("back")}</button><button data-dn="${k}|0" aria-pressed="${d === t}">${d === t ? L("Hari ini", "Today") : tn(dLong(isoD(d)), dLong(isoD(d)))}</button><button data-dn="${k}|1" ${d >= t ? "disabled" : ""} aria-label="${esc(L("Hari selepas", "Next day"))}">${ic("right")}</button></div>`; };
+  const vCheck = () => {
+    const d = V.ckd || OP.today(), bs = branches(), week = Array.from({ length: 7 }, (_, i) => OP.addDay(d, i - 6));
+    const lateOpen = (p) => p.done && (new Date(p.at + 8 * 3600e3).getUTCHours() + new Date(p.at + 8 * 3600e3).getUTCMinutes() / 60) > D.HOURS.open + 0.01;
+    return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>${L("Buka & tutup kedai", "Open & close shop")}</h2><p class="sub">${L("Senarai semak harian setiap cawangan: siapa tanda, pukul berapa.", "Daily checklist for every branch: who ticked what, and when.")}</p></div><div class="grow"></div>${opsLive()}${dayNav("ckd")}</div>
+    ${portalNote()}
+    <div class="ckb-g">${bs.map(b => { const ps = ["open", "close"].map(k => [k, OP.ckProg(b.id, d, k)]);
+      return `<section class="card ckb" style="--c:${b.color}"><div class="ckb-h"><i class="dot" style="--c:${b.color}"></i><h3>${esc(b.name)}</h3></div>
+        ${ps.map(([k, p]) => `<div class="ckb-k"><div class="ckb-t"><b>${k === "open" ? L("Buka kedai", "Opening") : L("Tutup kedai", "Closing")}</b>${p.done ? `<span class="chip ${k === "open" && lateOpen(p) ? "warn" : "ok"}">${ic(k === "open" && lateOpen(p) ? "clock" : "check")}${tn(`Siap ${hmS(p.at)} · ${stName(p.by)}`, `Done ${hmS(p.at)} · ${stName(p.by)}`)}</span>` : p.t ? `<span class="chip org">${p.t}/${p.n}</span>` : `<span class="chip mute">${L("Belum mula", "Not started")}</span>`}</div>
+          <div class="ckb-bar"><i style="width:${p.t / p.n * 100}%;background:${p.done ? "var(--ok)" : b.color}"></i></div>
+          <ul class="ckb-l">${OP.CK[k].map(([id, bm, e]) => { const t = (p.c?.tick || {})[id]; return `<li class="${t ? "on" : ""}"><span class="ckb-x">${t ? ic("check") : ""}</span><span>${tn(bm, e)}</span>${t ? `<small>${tn(`${stName(t.by)} ${hmS(t.t)}`, `${stName(t.by)} ${hmS(t.t)}`)}</small>` : ""}</li>`; }).join("")}</ul></div>`).join("")}
+        <div class="ckb-w"><small>${L("7 hari", "7 days")}</small>${week.map(w => { const o = OP.ckProg(b.id, w, "open").done, c = OP.ckProg(b.id, w, "close").done; return `<span title="${esc(dLong(isoD(w)))}"><i class="${o ? "y" : ""}"></i><i class="${c ? "y" : ""}"></i><b>${isoD(w).getUTCDate()}</b></span>`; }).join("")}</div></section>`; }).join("")}</div>
+    <p class="sub" style="margin-top:12px">${L("Kotak kecil 7 hari: atas = buka, bawah = tutup. Hijau = siap.", "7-day boxes: top = opening, bottom = closing. Green = done.")} ${L("Senarai semak ini cadangan awal. Hantar senarai sendiri kalau nak tukar.", "This checklist is a starting list. Send your own list to change it.")}</p></div>`;
+  };
+  const rm2 = (n) => rm(n, 2);
+  const vCash = () => {
+    const bs = branches(), t = OP.today(), days = Array.from({ length: 14 }, (_, i) => OP.addDay(t, -i));
+    const mStart = t.slice(0, 8) + "01", rows = []; bs.forEach(b => Object.entries(OP.O.cash[b.id] || {}).forEach(([d, c]) => rows.push({ b, d, c })));
+    const mon = rows.filter(r => r.d >= mStart), short = mon.filter(r => OP.cashDiff(r.c) < -1), net = mon.reduce((a, r) => a + OP.cashDiff(r.c), 0), cashIn = mon.reduce((a, r) => a + (+r.c.pos || 0), 0), qr = mon.reduce((a, r) => a + (+r.c.qr || 0), 0);
+    return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>${L("Tunai harian", "Daily cash-up")}</h2><p class="sub">${L("Duit laci dikira staf setiap malam, dibanding jualan tunai POS.", "Drawer cash counted by staff every night, compared with POS cash sales.")}</p></div><div class="grow"></div>${opsLive()}</div>
+    ${portalNote()}
+    <div class="kpis tk">
+      <div class="card kpi"><span class="kl">${L("Beza bersih bulan ini", "Net difference this month")}</span><b class="num ${net < -1 ? "neg" : ""}">${rm2(net)}</b><small>${tn(`${mon.length} malam dikira`, `${mon.length} nights counted`)}</small></div>
+      <div class="card kpi"><span class="kl">${L("Malam tunai kurang", "Nights short")}</span><b class="num">${short.length}</b><small>${L("lebih RM1 kurang", "more than RM1 short")}</small></div>
+      <div class="card kpi"><span class="kl">${L("Jualan tunai (POS)", "Cash sales (POS)")}</span><b class="num">${rm(cashIn)}</b><small>${L("bulan ini", "this month")}</small></div>
+      <div class="card kpi"><span class="kl">${L("Jualan QR", "QR sales")}</span><b class="num">${rm(qr)}</b><small>${L("bulan ini", "this month")}</small></div></div>
+    <section class="card"><div class="ch"><div><h3>${L("14 hari terakhir", "Last 14 days")}</h3><p>${L("Sepatutnya = duit awal + jualan tunai POS. Beza RM1 ke bawah dikira ngam.", "Expected = float + POS cash sales. A difference of RM1 or less counts as matching.")}</p></div></div>
+      <div style="overflow:auto"><table class="t cs-t"><thead><tr><th>${L("Tarikh", "Date")}</th>${bs.length > 1 ? `<th>${L("Cawangan", "Branch")}</th>` : ""}<th class="r">${L("Dikira", "Counted")}</th><th class="r">${L("Sepatutnya", "Expected")}</th><th>${L("Beza", "Difference")}</th><th class="r">QR</th><th>${L("Oleh", "By")}</th><th>${L("Nota", "Note")}</th></tr></thead><tbody>
+      ${days.flatMap(d => bs.map(b => { const c = OP.cash(b.id, d); if (!c) return d === t || d === OP.addDay(t, -1) ? `<tr class="miss"><td>${tn(dShort(isoD(d)), dShort(isoD(d)))}</td>${bs.length > 1 ? `<td><i class="dot" style="--c:${b.color}"></i> ${esc(b.name)}</td>` : ""}<td colspan="6" class="mute">${d === t ? L("Belum dikira malam ini", "Not counted yet tonight") : L("Tiada kiraan", "No count")}</td></tr>` : ""; const df = OP.cashDiff(c);
+        return `<tr><td>${tn(dShort(isoD(d)), dShort(isoD(d)))}</td>${bs.length > 1 ? `<td><i class="dot" style="--c:${b.color}"></i> ${esc(b.name)}</td>` : ""}<td class="r num">${rm2(OP.counted(c))}</td><td class="r num">${rm2((+c.float || 0) + (+c.pos || 0))}</td><td><span class="chip ${Math.abs(df) <= 1 ? "ok" : df < 0 ? "crit" : "warn"}">${Math.abs(df) <= 1 ? L("Ngam", "Matches") : (df < 0 ? "−" : "+") + rm2(Math.abs(df))}</span></td><td class="r num">${c.qr ? rm2(c.qr) : "–"}</td><td translate="no">${esc(stName(c.by))} <small class="mute">${hmS(c.t)}</small></td><td class="nt" translate="no">${esc(c.note || "")}</td></tr>`; })).join("") || `<tr><td colspan="8" class="mute">${L("Belum ada kiraan.", "No counts yet.")}</td></tr>`}
+      </tbody></table></div></section></div>`;
+  };
+  const vWaste = () => {
+    const bs = branches().map(b => b.id), t = OP.today(), mStart = t.slice(0, 8) + "01";
+    const all = OP.wastes().filter(w => bs.includes(w.br)), mon = all.filter(w => D.dayKey(new Date(w.t + 8 * 3600e3)) >= mStart);
+    const tot = mon.reduce((a, w) => a + (+w.cost || 0), 0), cups = mon.filter(w => w.kind === "drink").reduce((a, w) => a + w.q, 0);
+    const byWhy = {}; mon.forEach(w => byWhy[w.why] = (byWhy[w.why] || 0) + (+w.cost || 0)); const why = Object.entries(byWhy).sort((a, b) => b[1] - a[1]), wmax = why[0]?.[1] || 1;
+    const byName = {}; mon.forEach(w => { const o = (byName[w.name] ||= { q: 0, c: 0, k: w.kind }); o.q += w.q; o.c += +w.cost || 0; }); const top = Object.entries(byName).sort((a, b) => b[1].c - a[1].c).slice(0, 5);
+    return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>${L("Rekod sisa", "Waste log")}</h2><p class="sub">${L("Air dibuang dan bahan rosak, dengan kos dari resepi dan harga pek.", "Drinks thrown away and spoiled stock, costed from recipes and pack prices.")}</p></div><div class="grow"></div>${opsLive()}</div>
+    ${portalNote()}
+    <div class="kpis tk">
+      <div class="card kpi"><span class="kl">${L("Kos sisa bulan ini", "Waste cost this month")}</span><b class="num">${rm2(tot)}</b><small>${tn(`${mon.length} rekod`, `${mon.length} records`)}</small></div>
+      <div class="card kpi"><span class="kl">${L("Cawan dibuang", "Cups thrown away")}</span><b class="num">${int(cups)}</b><small>${L("bulan ini", "this month")}</small></div>
+      <div class="card kpi"><span class="kl">${L("Sebab utama", "Top reason")}</span><b class="sm">${why[0] ? tn(...OP.WHY[why[0][0]]) : "–"}</b><small>${why[0] ? rm2(why[0][1]) : ""}</small></div>
+      <div class="card kpi"><span class="kl">${L("Paling banyak dibuang", "Most wasted")}</span><b class="sm" translate="no">${top[0] ? esc(top[0][0]) : "–"}</b><small>${top[0] ? rm2(top[0][1].c) : ""}</small></div></div>
+    <div class="grid2"><section class="card"><div class="ch"><div><h3>${L("Semua rekod", "All records")}</h3><p>${L("Terbaru di atas.", "Newest first.")}</p></div></div>
+      <div style="overflow:auto"><table class="t"><thead><tr><th>${L("Masa", "Time")}</th><th>${L("Apa", "What")}</th><th class="r">${L("Jumlah", "Qty")}</th><th>${L("Sebab", "Reason")}</th><th>${L("Oleh", "By")}</th><th class="r">${L("Kos", "Cost")}</th><th></th></tr></thead><tbody>
+      ${all.slice(0, 60).map(w => `<tr><td>${tn(dShort(new Date(w.t + 8 * 3600e3)), dShort(new Date(w.t + 8 * 3600e3)))} <small class="mute">${hmS(w.t)}</small>${bs.length > 1 ? ` <i class="dot" style="--c:${BR[w.br].color}" title="${esc(BR[w.br].name)}"></i>` : ""}</td><td><b translate="no">${esc(w.name)}</b></td><td class="r num">${w.q} ${tn(w.kind === "drink" ? "cawan" : "pek", w.kind === "drink" ? "cups" : "packs")}</td><td>${tn(...(OP.WHY[w.why] || [w.why, w.why]))}</td><td translate="no">${esc(stName(w.by))}</td><td class="r num">${rm2(w.cost)}</td><td>${me()?.role === "boss" || me()?.role === "dev" ? `<button class="ibtn sm" data-wdel="${w.id}" aria-label="${esc(L("Padam", "Delete"))}">${ic("trash")}</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="7" class="mute">${L("Belum ada rekod sisa. Bagus!", "No waste logged yet. Nice!")}</td></tr>`}
+      </tbody></table></div></section>
+      <section class="card"><div class="ch"><div><h3>${L("Kos ikut sebab", "Cost by reason")}</h3><p>${L("Bulan ini", "This month")}</p></div></div><div class="cb">
+        ${why.length ? why.map(([k, c]) => `<div class="wr"><span>${tn(...OP.WHY[k])}</span><div class="wbar"><i style="width:${c / wmax * 100}%"></i></div><b class="num">${rm2(c)}</b></div>`).join("") : `<p class="sub">${L("Tiada sisa bulan ini.", "No waste this month.")}</p>`}
+        ${top.length ? `<h4 class="wh">${L("Paling banyak dibuang", "Most wasted")}</h4>${top.map(([n, o]) => `<div class="wr"><span translate="no">${esc(n)}</span><small class="mute num">${o.q} ${tn(o.k === "drink" ? "cawan" : "pek", o.k === "drink" ? "cups" : "packs")}</small><b class="num">${rm2(o.c)}</b></div>`).join("")}` : ""}
+      </div></section></div></div>`;
+  };
+
   // ---------- render ----------
   const render = () => {
     shell();
     const m = $("#content");
-    const html = V.route === "dashboard" ? vDashboard() : V.route === "stok" ? vStock() : V.route === "order" ? vOrder() : V.route === "tetapan" ? vSettings() : V.route === "umum" ? vAnn() : V.route === "syif" ? vRoster() : V.route === "mohon" ? vReq() : V.route === "hadir" ? vAtt() : V.route === "gaji" ? vPay() : V.route === "pasukan" ? vTeam() : V.route === "kira" ? vKira() : V.route === "tally" ? vTally() : V.route === "resepi" ? vResepi() : V.route === "promo" ? vPromo() : V.route === "ringkasan" ? vNight() : V.route === "log" ? vLog() : V.route === "laporan" ? vReport() : V.route === "akses" ? vAccess() : SOON[V.route] ? vSoon(V.route) : vDashboard();
+    const html = V.route === "dashboard" ? vDashboard() : V.route === "stok" ? vStock() : V.route === "order" ? vOrder() : V.route === "tetapan" ? vSettings() : V.route === "umum" ? vAnn() : V.route === "syif" ? vRoster() : V.route === "mohon" ? vReq() : V.route === "hadir" ? vAtt() : V.route === "gaji" ? vPay() : V.route === "pasukan" ? vTeam() : V.route === "kira" ? vKira() : V.route === "tally" ? vTally() : V.route === "resepi" ? vResepi() : V.route === "promo" ? vPromo() : V.route === "ringkasan" ? vNight() : V.route === "log" ? vLog() : V.route === "checklist" ? vCheck() : V.route === "tunai" ? vCash() : V.route === "sisa" ? vWaste() : V.route === "laporan" ? vReport() : V.route === "akses" ? vAccess() : SOON[V.route] ? vSoon(V.route) : vDashboard();
     m.innerHTML = html;
     const c = $("#chart"); if (c) lineChart(c, V.period === 30 ? 30 : 14);
     const rc = $("#rchart"); if (rc) repChart(rc);
@@ -1072,6 +1135,8 @@
   // ---------- events ----------
   document.addEventListener("click", (e) => {
     const t = e.target.closest("button,a,[data-br]"); if (!t) { return; }
+    if (t.matches("[data-dn]")) { const [k, n] = t.dataset.dn.split("|"); V[k] = +n === 0 ? OP.today() : OP.addDay(V[k] || OP.today(), +n); if (V[k] > OP.today()) V[k] = OP.today(); render(); return; }
+    if (t.matches("[data-wdel]")) { if (!t.dataset.sure) { t.dataset.sure = 1; t.classList.add("sure"); toast(L("Tekan sekali lagi untuk padam", "Tap again to delete"), "alert"); return; } const w = OP.O.waste[t.dataset.wdel]; OP.delWaste(t.dataset.wdel); act(`Padam rekod sisa ${w?.name || ""}`, `Deleted waste record ${w?.name || ""}`, "stock"); save(); render(); return; }
     if (t.matches("[data-rp]")) { V.rp = +t.dataset.rp; render(); return; }
     if (t.matches("[data-rmet]")) { V.rmet = t.dataset.rmet; render(); return; }
     if (t.matches("[data-rtab]")) { V.rtab = !V.rtab; render(); return; }
@@ -1200,6 +1265,7 @@
     else if (t.closest(".bigstep")) { SH.q = t.value; const p = $("#sheet .preview"); if (p) { const it = ITEM[SH.code], have = S.stock[SH.b][SH.code] ?? 0, after = SH.kind === "in" ? have + (+SH.q || 0) : (+SH.q || 0), s = st(after, it); p.className = "preview " + (s === "ok" ? "" : s); p.innerHTML = `${ic(ST[s][2])}<span>${esc(L("Stok selepas ini:", "Stock after this:"))} <b class="num">${pk(after)}</b> ${esc(L(it.unit, window.AMBER_T[it.unit] || it.unit))} · ${esc(L(ST[s][0], ST[s][1]))}</span>`; p.querySelector("span").setAttribute("translate", "no"); } }
   });
   document.addEventListener("amber-lang", () => render());
+  document.addEventListener("amber-ops", () => { if (["checklist", "tunai", "sisa", "laporan"].includes(V.route) && !document.querySelector("#sheet.on") && me()) { const y = window.scrollY; render(); window.scrollTo(0, y); } });
   document.addEventListener("amber-sync", () => { if (["syif", "pasukan", "gaji", "hadir"].includes(V.route) && !document.querySelector("#sheet.on")) render(); });
   window.addEventListener("storage", (e) => { if (e.key === HR.KEY) { HR.reload(); if (["syif", "pasukan", "gaji", "hadir"].includes(V.route)) render(); } });
   let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { const c = $("#chart"); if (c) lineChart(c, V.period === 30 ? 30 : 14); const rc = $("#rchart"); if (rc) repChart(rc); }, 150); });

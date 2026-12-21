@@ -1,0 +1,106 @@
+/* Branch operations (21 Dec 2026): open/close checklist, daily cash-up, waste log.
+   Shared live through the same Firebase Realtime Database as the roster (path /amber/ops), cached on the device
+   so the screens still open without signal. Staff fill them in on the staff portal; the boss and supervisors
+   read them in Amber Admin.
+   Data:  ops/ck/<br>/<yyyy-mm-dd>/<open|close> = { tick: { <itemId>: { by, t } }, done: t, by }
+          ops/cash/<br>/<yyyy-mm-dd>             = { n: { "100": count, ... }, coins, float, pos, qr, by, t, note }
+          ops/waste/<id>                         = { br, t, by, kind: "drink"|"item", name, code, q, why, cost } */
+window.AMBER_OPS = (() => {
+  const D = window.AMBER_DATA, CFG = window.AMBER_ADMIN || {};
+  const DB = (CFG.FIREBASE_DB || "").replace(/\/+$/, ""), on = !!DB;
+  const KEY = "amber-ops-v1";
+  let O; try { O = JSON.parse(localStorage.getItem(KEY) || "null"); } catch { O = null; }
+  O ||= { ck: {}, cash: {}, waste: {} };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(O)); } catch {} };
+  const fire = () => document.dispatchEvent(new CustomEvent("amber-ops"));
+  const url = (p) => `${DB}/amber/ops/${p}.json`;
+  let status = on ? "connecting" : "off";
+
+  // ---- checklist items (default list for an espresso kiosk; the owner can send their own list) ----
+  const CK = {
+    open: [
+      ["hyg", "Cuci tangan, pakai apron dan tutup rambut", "Wash hands, put on apron and hair cover"],
+      ["mach", "Hidupkan mesin espresso dan grinder (panaskan 20 minit)", "Switch on espresso machine and grinder (heat up 20 min)"],
+      ["flush", "Flush group head dan steam wand", "Flush group head and steam wand"],
+      ["dial", "Tarik 1 shot uji, rasa dan laras grind", "Pull 1 test shot, taste and adjust the grind"],
+      ["fridge", "Semak peti sejuk sejuk (bawah 5°C)", "Check the fridge is cold (below 5°C)"],
+      ["expiry", "Semak susu, sirap, sos: tarikh luput dan cukup untuk malam ini", "Check milk, syrups, sauces: expiry dates and enough for tonight"],
+      ["prep", "Sediakan base matcha dan susu cham ikut SOP", "Make matcha base and susu cham as per SOP"],
+      ["stock", "Isi ais, cawan, penutup dan straw di kaunter", "Fill ice, cups, lids and straws at the counter"],
+      ["clean", "Lap kaunter, meja dan kawasan pelanggan", "Wipe counter, tables and customer area"],
+      ["pos", "Buka POS, pastikan QR DuitNow ada dan duit awal dalam laci", "Open POS, check the DuitNow QR is up and the float is in the drawer"],
+      ["orders", "Buka WhatsApp order dan semak pra-order", "Open WhatsApp orders and check pre-orders"]
+    ],
+    close: [
+      ["backflush", "Backflush mesin espresso dengan detergen", "Backflush the espresso machine with detergent"],
+      ["parts", "Cuci portafilter, basket, steam wand dan pitcher", "Wash portafilters, baskets, steam wand and pitchers"],
+      ["tray", "Kosongkan dan cuci knock box dan drip tray", "Empty and wash knock box and drip tray"],
+      ["grinder", "Bersihkan grinder dan hopper", "Clean the grinder and hopper"],
+      ["blender", "Cuci blender dan jag", "Wash blender and jugs"],
+      ["store", "Simpan susu dan bahan dalam peti, tutup rapat, label tarikh", "Put milk and ingredients in the fridge, sealed and dated"],
+      ["sanit", "Lap dan sanitasi kaunter, sinki dan lantai", "Wipe and sanitise counter, sink and floor"],
+      ["trash", "Buang sampah dan ganti plastik", "Take out the rubbish and replace bin bags"],
+      ["cash", "Kira tunai dan isi Tunai harian", "Count the cash and fill in Daily cash-up"],
+      ["off", "Tutup POS, matikan mesin, lampu dan kipas", "Close POS, switch off machines, lights and fans"],
+      ["lock", "Kunci kedai", "Lock up"]
+    ]
+  };
+  const NOTES = [100, 50, 20, 10, 5, 1];
+  const WHY = { salah: ["Salah buat", "Made wrong"], tumpah: ["Tumpah / jatuh", "Spilled / dropped"], pulang: ["Pelanggan pulangkan", "Customer returned"], basi: ["Rosak / basi", "Spoiled"], luput: ["Tamat tempoh", "Expired"], uji: ["Uji / latihan", "Testing / training"], lain: ["Lain-lain", "Other"] };
+
+  // ---- dates (Malaysia) ----
+  const today = () => D.dayKey(D.myNow());
+  const addDay = (iso, n) => { const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
+  // ---- reads ----
+  const ck = (br, date, kind) => ((O.ck[br] || {})[date] || {})[kind] || null;
+  const ckProg = (br, date, kind) => { const c = ck(br, date, kind), n = CK[kind].length, t = c ? CK[kind].filter(([id]) => c.tick && c.tick[id]).length : 0; return { n, t, done: !!(c && c.done), by: c && c.by, at: c && c.done, c }; };
+  const cash = (br, date) => (O.cash[br] || {})[date] || null;
+  const counted = (c) => c ? NOTES.reduce((a, v) => a + v * (+(c.n || {})[v] || 0), 0) + (+c.coins || 0) : 0;
+  const cashDiff = (c) => c ? Math.round((counted(c) - (+c.float || 0) - (+c.pos || 0)) * 100) / 100 : 0;
+  const lastFloat = (br) => { const e = Object.entries(O.cash[br] || {}).sort((a, b) => b[0].localeCompare(a[0]))[0]; return e ? +e[1].float || 0 : 100; };
+  const wastes = () => Object.entries(O.waste || {}).map(([id, w]) => ({ id, ...w })).sort((a, b) => b.t - a.t);
+  // cost of one drink from the SOP recipe + pack prices
+  const ITEM = Object.fromEntries(D.ITEMS.map(i => [i.code, i]));
+  const drinkCost = (n, rcp) => ((rcp || D.RECIPES)[n] || []).reduce((a, [c, q]) => { const it = ITEM[c]; return a + (it && it.size ? q / it.size * it.cost : 0); }, 0);
+
+  // ---- writes (local first, then server) ----
+  const put = (p, v) => on ? fetch(url(p), { method: "PUT", body: JSON.stringify(v) }).then(r => r.ok).catch(() => false) : Promise.resolve(true);
+  const patch = (p, v) => on ? fetch(url(p), { method: "PATCH", body: JSON.stringify(v) }).then(r => r.ok).catch(() => false) : Promise.resolve(true);
+  const tick = (br, date, kind, id, by, onOff) => {
+    const c = ((O.ck[br] ||= {})[date] ||= {})[kind] ||= { tick: {} }; c.tick ||= {};
+    if (onOff) c.tick[id] = { by, t: Date.now() }; else delete c.tick[id];
+    save(); fire();
+    return put(`ck/${br}/${date}/${kind}/tick/${id}`, onOff ? c.tick[id] : null);
+  };
+  const finish = (br, date, kind, by) => {
+    const c = ((O.ck[br] ||= {})[date] ||= {})[kind] ||= { tick: {} }; c.done = Date.now(); c.by = by; save(); fire();
+    return patch(`ck/${br}/${date}/${kind}`, { done: c.done, by });
+  };
+  const reopen = (br, date, kind) => { const c = ck(br, date, kind); if (!c) return; delete c.done; save(); fire(); return put(`ck/${br}/${date}/${kind}/done`, null); };
+  const saveCash = (br, date, v) => { (O.cash[br] ||= {})[date] = v; save(); fire(); return put(`cash/${br}/${date}`, v); };
+  const addWaste = (w) => { const id = "w" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); O.waste[id] = w; save(); fire(); return put(`waste/${id}`, w); };
+  const delWaste = (id) => { delete O.waste[id]; save(); fire(); return put(`waste/${id}`, null); };
+
+  // ---- live ----
+  const setAt = (path, data) => {
+    const parts = path.split("/").filter(Boolean);
+    if (!parts.length) { O = Object.assign({ ck: {}, cash: {}, waste: {} }, data || {}); return; }
+    let o = O; for (let i = 0; i < parts.length - 1; i++) o = (o[parts[i]] ||= {});
+    const k = parts[parts.length - 1]; if (data == null) delete o[k]; else o[k] = data;
+  };
+  const start = () => {
+    if (!on) return;
+    fetch(url("")).then(r => r.ok ? r.json() : null).then(d => { if (d) { O = Object.assign({ ck: {}, cash: {}, waste: {} }, d); save(); fire(); } }).catch(() => {});
+    try {
+      const es = new EventSource(`${DB}/amber/ops.json`);
+      const h = (ev) => { try { const { path, data } = JSON.parse(ev.data); if (ev.type === "put") setAt(path, data); else Object.entries(data || {}).forEach(([k, v]) => setAt((path === "/" ? "" : path) + "/" + k, v)); save(); status = "live"; fire(); } catch {} };
+      es.addEventListener("put", h); es.addEventListener("patch", h);
+      es.addEventListener("open", () => { status = "live"; fire(); });
+      es.addEventListener("error", () => { status = "connecting"; fire(); });
+    } catch { status = "off"; }
+  };
+  start();
+
+  return { CK, NOTES, WHY, today, addDay, ck, ckProg, cash, counted, cashDiff, lastFloat, wastes, drinkCost, tick, finish, reopen, saveCash, addWaste, delWaste, get status() { return status; }, get O() { return O; } };
+})();

@@ -8,7 +8,7 @@
   const L = (bm, e) => en() ? e : bm;
   const tn = (bm, e) => `<span translate="no">${esc(L(bm, e))}</span>`;
   const BR = Object.fromEntries(D.BRANCHES.map(b => [b.id, b]));
-  const P = { back: "M19 12H5M11 6l-6 6 6 6", search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4", home: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z", cal: "M4 6h16v15H4zM4 10h16M8 3v4M16 3v4", book: "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7", file: "M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6", check: "M5 12.5l4.5 4.5L19 7", x: "M6 6l12 12M18 6 6 18", plus: "M12 5v14M5 12h14", swap: "M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7", box: "M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8", clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2", pin: "M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z", bell: "M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0", trash: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3", users: "M16 20v-1.5A3.5 3.5 0 0 0 12.5 15h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z", alert: "M12 3.5 2.5 20h19zM12 10v4M12 17h.01", cash: "M3 6h18v12H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", img: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9.5h.01", out: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11", right: "M5 12h14M13 6l6 6-6 6", lock: "M6 11h12v10H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11", qr: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2" };
+  const P = { store: "M4 9h16l-1.5-5h-13zM5 9v11h14V9M9 20v-6h6v6M4 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 2 3", back: "M19 12H5M11 6l-6 6 6 6", search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4", home: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z", cal: "M4 6h16v15H4zM4 10h16M8 3v4M16 3v4", book: "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7", file: "M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6", check: "M5 12.5l4.5 4.5L19 7", x: "M6 6l12 12M18 6 6 18", plus: "M12 5v14M5 12h14", swap: "M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7", box: "M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8", clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2", pin: "M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z", bell: "M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0", trash: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3", users: "M16 20v-1.5A3.5 3.5 0 0 0 12.5 15h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z", alert: "M12 3.5 2.5 20h19zM12 10v4M12 17h.01", cash: "M3 6h18v12H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", img: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9.5h.01", out: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11", right: "M5 12h14M13 6l6 6-6 6", lock: "M6 11h12v10H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11", qr: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2" };
   const ic = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n] || ""}"/></svg>`;
   const MON = ["Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ogo", "Sep", "Okt", "Nov", "Dis"], MON_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const dS = (d) => `${d.getUTCDate()} ${(en() ? MON_EN : MON)[d.getUTCMonth()]}`;
@@ -310,8 +310,67 @@
   };
   const vSop = () => V.sop || V.prep != null ? vSopOne() : vSopList();
 
+
+  // ---------- shop: open/close checklist, cash-up, waste (21 Dec) ----------
+  const OP = window.AMBER_OPS;
+  const hmT = (t) => { const d = new Date(t + 8 * 3600e3); let h = d.getUTCHours(); const m = String(d.getUTCMinutes()).padStart(2, "0"); const pm = h >= 12; h = h % 12 || 12; return `${h}:${m} ${en() ? (pm ? "pm" : "am") : (pm ? "ptg" : "pg")}`; };
+  const nmOf = (id) => H().staff.find(x => x.id === id)?.name || id;
+  const ring = (t, n, c) => { const r = 22, C = 2 * Math.PI * r, f = n ? t / n : 0; return `<svg class="ck-ring" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="${r}" fill="none" stroke="var(--paper2)" stroke-width="6"/>${t ? "" : "<!--"}<circle cx="27" cy="27" r="${r}" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 27 27)"/>${t ? "" : "-->"}<text x="27" y="31" text-anchor="middle">${t}/${n}</text></svg>`; };
+  const rmS = (n) => "RM " + (Math.round(n * 100) / 100).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const vShop = () => {
+    if (V.ck) return vCk(V.ck);
+    if (V.cash) return vCash();
+    const s = who(), br = s.br, d = OP.today(), o = OP.ckProg(br, d, "open"), c = OP.ckProg(br, d, "close"), cs = OP.cash(br, d), df = OP.cashDiff(cs);
+    const wt = OP.wastes().filter(w => w.br === br && D.dayKey(new Date(w.t + 8 * 3600e3)) === d);
+    const card = (k, p, title, sub) => `<button class="card shop-c${p.done ? " done" : ""}" data-ckopen="${k}">${ring(p.t, p.n, p.done ? "var(--ok)" : "var(--org)")}<span class="shop-t"><b>${title}</b><small>${p.done ? tn(`Siap ${hmT(p.at)} · ${nmOf(p.by)}`, `Done ${hmT(p.at)} · ${nmOf(p.by)}`) : p.t ? tn(`${p.n - p.t} lagi`, `${p.n - p.t} to go`) : sub}</small></span>${p.done ? `<span class="chip ok">${ic("check")}${tn("Siap", "Done")}</span>` : ic("right")}</button>`;
+    return `<h2 class="ph">${tn(`Kedai ${BR[br].name}`, `${BR[br].name} shop`)}</h2><p class="sub">${tn(dayL(HR.today()), dayL(HR.today()))} · ${tn("dikongsi live dengan Admin", "shared live with Admin")} <span class="shlv ${OP.status === "live" ? "" : "off"}"></span></p>
+      <div class="shop-g">${card("open", o, L("Checklist buka kedai", "Opening checklist"), L("Buat sebelum 5:00 ptg", "Do before 5:00 pm"))}${card("close", c, L("Checklist tutup kedai", "Closing checklist"), L("Buat selepas kedai tutup", "Do after closing"))}
+      <button class="card shop-c${cs ? " done" : ""}" data-cashopen><span class="shop-i">${ic("cash")}</span><span class="shop-t"><b>${L("Tunai harian", "Daily cash-up")}</b><small>${cs ? tn(`Dikira ${hmT(cs.t)} · ${nmOf(cs.by)}`, `Counted ${hmT(cs.t)} · ${nmOf(cs.by)}`) : tn("Kira duit laci selepas tutup", "Count the drawer after closing")}</small></span>${cs ? `<span class="chip ${Math.abs(df) <= 1 ? "ok" : df < 0 ? "crit" : "warn"}">${Math.abs(df) <= 1 ? tn("Ngam", "Matches") : tn(`${df < 0 ? "Kurang" : "Lebih"} ${rmS(Math.abs(df))}`, `${df < 0 ? "Short" : "Over"} ${rmS(Math.abs(df))}`)}</span>` : ic("right")}</button>
+      <button class="card shop-c" data-waste><span class="shop-i w">${ic("trash")}</span><span class="shop-t"><b>${L("Rekod sisa", "Log waste")}</b><small>${wt.length ? tn(`${wt.length} rekod hari ini`, `${wt.length} today`) : tn("Air dibuang atau bahan rosak", "Drinks thrown away or spoiled stock")}</small></span>${ic("plus")}</button></div>
+      ${wt.length ? `<section class="card pc-sec"><h3>${ic("trash")}${L("Sisa hari ini", "Waste today")}</h3>${wt.map(w => `<div class="ws-r"><span><b translate="no">${esc(w.name)}</b><small>${tn(`${w.q} ${w.kind === "drink" ? "cawan" : "pek"} · ${OP.WHY[w.why]?.[0] || w.why} · ${nmOf(w.by)} · ${hmT(w.t)}`, `${w.q} ${w.kind === "drink" ? "cups" : "packs"} · ${OP.WHY[w.why]?.[1] || w.why} · ${nmOf(w.by)} · ${hmT(w.t)}`)}</small></span><b class="num">${rmS(w.cost)}</b></div>`).join("")}</section>` : ""}
+      <p class="sub" style="text-align:center;margin-top:14px">${L("Semua yang ditanda di sini terus nampak pada bos dan supervisor.", "Everything you tick here shows straight away to the boss and supervisor.")}</p>`;
+  };
+  const vCk = (kind) => {
+    const s = who(), br = s.br, d = OP.today(), p = OP.ckProg(br, d, kind), c = p.c || {}, all = p.t === p.n;
+    return `<button class="pb-back" data-ckback>${ic("back")}<span>${tn("Kedai", "Shop")}</span></button>
+      <h2 class="ph">${kind === "open" ? L("Checklist buka kedai", "Opening checklist") : L("Checklist tutup kedai", "Closing checklist")}</h2><p class="sub">${tn(`${BR[br].name} · ${dayL(HR.today())}`, `${BR[br].name} · ${dayL(HR.today())}`)}</p>
+      <div class="so-prog ck-pr"><span style="width:${Math.round(p.t / p.n * 100)}%"></span></div><div class="so-pl"><small>${tn(`${p.t}/${p.n} siap`, `${p.t}/${p.n} done`)}</small></div>
+      <div class="ck-l">${OP.CK[kind].map(([id, bm, e], i) => { const t = (c.tick || {})[id]; return `<button class="ck-i${t ? " on" : ""}" data-ck="${kind}|${id}" ${p.done ? "disabled" : ""}><span class="ck-b">${t ? ic("check") : `<i>${i + 1}</i>`}</span><span class="ck-tx"><b>${tn(bm, e)}</b>${t ? `<small>${tn(`${nmOf(t.by)} · ${hmT(t.t)}`, `${nmOf(t.by)} · ${hmT(t.t)}`)}</small>` : ""}</span></button>`; }).join("")}</div>
+      ${p.done ? `<div class="so-done">${ic("check")}<b>${tn(`Siap ${hmT(p.at)} oleh ${nmOf(p.by)}`, `Done ${hmT(p.at)} by ${nmOf(p.by)}`)}</b></div><button class="btn ghost sm" data-ckreopen="${kind}" style="margin:6px auto 0;display:flex">${ic("swap")}${L("Buka semula", "Reopen")}</button>`
+        : `<button class="btn pri lg ck-go" data-ckdone="${kind}" ${all ? "" : "disabled"}>${ic("check")}${all ? (kind === "open" ? L("Kedai sedia dibuka", "Shop is ready to open") : L("Kedai dah ditutup", "Shop is closed")) : tn(`Tanda semua dulu (${p.n - p.t} lagi)`, `Tick everything first (${p.n - p.t} left)`)}</button>`}`;
+  };
+  const vCash = () => {
+    const s = who(), br = s.br, d = OP.today(), cs = OP.cash(br, d);
+    V.cf ||= cs ? JSON.parse(JSON.stringify(cs)) : { n: {}, coins: "", float: OP.lastFloat(br), pos: "", qr: "", note: "" };
+    const f = V.cf, cnt = OP.counted(f), df = OP.cashDiff(f), ready = f.pos !== "" && f.pos != null;
+    return `<button class="pb-back" data-cashback>${ic("back")}<span>${tn("Kedai", "Shop")}</span></button>
+      <h2 class="ph">${L("Tunai harian", "Daily cash-up")}</h2><p class="sub">${tn(`${BR[br].name} · ${dayL(HR.today())}. Kira semua duit dalam laci selepas tutup.`, `${BR[br].name} · ${dayL(HR.today())}. Count all the cash in the drawer after closing.`)}</p>
+      <section class="card cs-n">${OP.NOTES.map(v => `<div class="cs-r"><span class="cs-v">RM${v}</span><div class="step"><button data-cn="${v}|-1" aria-label="-">−</button><input inputmode="numeric" data-cnv="${v}" value="${+(f.n[v] || 0) || ""}" placeholder="0" aria-label="RM${v}"><button data-cn="${v}|1" aria-label="+">+</button></div><b class="num">${rmS(v * (+(f.n[v] || 0)))}</b></div>`).join("")}
+        <div class="cs-r"><span class="cs-v">${tn("Syiling", "Coins")}</span><label class="cs-in">RM<input inputmode="decimal" data-cf="coins" value="${esc(f.coins)}" placeholder="0.00"></label><b class="num">${rmS(+f.coins || 0)}</b></div>
+        <div class="cs-tot"><span>${tn("Jumlah dalam laci", "Total in drawer")}</span><b class="num">${rmS(cnt)}</b></div></section>
+      <section class="card cs-f">
+        <label><span>${tn("Duit awal (float) pagi tadi", "Opening float")}</span><span class="cs-in">RM<input inputmode="decimal" data-cf="float" value="${esc(f.float)}"></span></label>
+        <label><span>${tn("Jualan TUNAI ikut POS", "CASH sales in POS")}<small>${tn("Dari laporan tutup POS (Z-report)", "From the POS closing report (Z-report)")}</small></span><span class="cs-in">RM<input inputmode="decimal" data-cf="pos" value="${esc(f.pos)}" placeholder="0.00"></span></label>
+        <label><span>${tn("Jualan QR (DuitNow)", "QR sales (DuitNow)")}<small>${tn("Pilihan, untuk rekod", "Optional, for the record")}</small></span><span class="cs-in">RM<input inputmode="decimal" data-cf="qr" value="${esc(f.qr)}" placeholder="0.00"></span></label>
+        <label class="cs-note"><span>${tn("Nota", "Note")}</span><input data-cf="note" value="${esc(f.note)}" placeholder="${esc(L("contoh: tukar duit RM50 dengan kedai sebelah", "e.g. changed RM50 with the shop next door"))}"></label></section>
+      <section class="card cs-res ${!ready ? "" : Math.abs(df) <= 1 ? "ok" : df < 0 ? "crit" : "warn"}" id="csres">${cashRes(f)}</section>
+      <button class="btn pri lg ck-go" data-cashsave ${ready ? "" : "disabled"}>${ic("check")}${cs ? L("Kemas kini", "Update") : L("Simpan kiraan", "Save count")}</button>`;
+  };
+  const cashRes = (f) => { const cnt = OP.counted(f), df = OP.cashDiff(f), ready = f.pos !== "" && f.pos != null;
+    if (!ready) return `<b>${tn("Masukkan jualan tunai POS untuk semak", "Enter POS cash sales to check")}</b>`;
+    return `<div><small>${tn(`Sepatutnya ${rmS((+f.float || 0) + (+f.pos || 0))} (float + jualan tunai)`, `Should be ${rmS((+f.float || 0) + (+f.pos || 0))} (float + cash sales)`)}</small><b>${Math.abs(df) <= 1 ? tn("Ngam! Tunai sama dengan POS", "Matches! Cash agrees with POS") : tn(`${df < 0 ? "Kurang" : "Lebih"} ${rmS(Math.abs(df))}`, `${df < 0 ? "Short by" : "Over by"} ${rmS(Math.abs(df))}`)}</b></div><span class="num">${rmS(cnt)}</span>`; };
+  const wasteSheet = () => {
+    const W = V.ws ||= { kind: "drink", name: "", q: 1, why: "salah" }, drinks = Object.keys(D.RPRICE), items = D.ITEMS.filter(i => !i.am);
+    sheet(`<div class="sh"><h3>${L("Rekod sisa", "Log waste")}</h3><button class="ibtn" data-close aria-label="Tutup">${ic("x")}</button></div><div class="sb ws-f">
+      <div class="seg ws-k" role="group">${[["drink", L("Air dibuang", "Drink thrown away")], ["item", L("Bahan rosak", "Spoiled stock")]].map(([k, t]) => `<button data-wk="${k}" aria-pressed="${W.kind === k}">${t}</button>`).join("")}</div>
+      <label class="fld"><span>${W.kind === "drink" ? L("Air apa?", "Which drink?") : L("Bahan apa?", "Which item?")}</span><select id="wsN">${(W.kind === "drink" ? drinks.map(n => [n, n]) : items.map(i => [i.code, `${i.name} (${i.pack})`])).map(([v, t]) => `<option value="${esc(v)}" ${W.name === v ? "selected" : ""} translate="no">${esc(t)}</option>`).join("")}</select></label>
+      <label class="fld"><span>${W.kind === "drink" ? L("Berapa cawan?", "How many cups?") : L("Berapa pek? (separuh = 0.5)", "How many packs? (half = 0.5)")}</span><div class="step ws-q"><button data-wq="-1">−</button><b class="num" id="wsQ">${W.q}</b><button data-wq="1">+</button></div></label>
+      <div class="fld"><span>${L("Sebab", "Reason")}</span><div class="ws-why">${Object.entries(OP.WHY).filter(([k]) => W.kind === "drink" ? k !== "luput" : !["salah", "pulang"].includes(k)).map(([k, [b, e]]) => `<button class="${W.why === k ? "on" : ""}" data-wy="${k}">${tn(b, e)}</button>`).join("")}</div></div>
+      <button class="btn pri lg" data-wsave>${ic("check")}${L("Simpan", "Save")}</button></div>`);
+  };
+
   // ---------- render ----------
-  const TABS = [["home", "Utama", "home"], ["syif", "Syif", "cal"], ["sop", "SOP", "cup"], ["kelas", "Kelas", "book"], ["mohon", "Mohon", "file"]];
+  const TABS = [["home", "Utama", "home"], ["syif", "Syif", "cal"], ["kedai", "Kedai", "store"], ["sop", "SOP", "cup"], ["kelas", "Kelas", "book"], ["mohon", "Mohon", "file"]];
   const render = () => {
     const m = $("#pv");
     const lo = $("#plogout"); if (lo) lo.hidden = !who();
@@ -319,12 +378,15 @@
     $("#ptab").hidden = false;
     const pend = H().swaps.filter(w => w.to === me && w.st === "minta").length;
     $("#ptab").innerHTML = TABS.map(([id, t, i]) => `<button class="${V.tab === id ? "on" : ""}" data-tab="${id}">${ic(i)}<span>${t}</span>${id === "home" && pend ? `<span class="pip">${pend}</span>` : ""}</button>`).join("");
-    m.innerHTML = `<div class="view ${V.still ? "still" : "fade"}">${V.tab === "syif" ? vShifts() : V.tab === "sop" ? vSop() : V.tab === "kelas" ? vClass() : V.tab === "mohon" ? vReq() : vHome()}</div>`;
+    m.innerHTML = `<div class="view ${V.still ? "still" : "fade"}">${V.tab === "syif" ? vShifts() : V.tab === "kedai" ? vShop() : V.tab === "sop" ? vSop() : V.tab === "kelas" ? vClass() : V.tab === "mohon" ? vReq() : vHome()}</div>`;
   };
   const tm = (v) => { const [h, mm] = (v || "0:0").split(":").map(Number); return h + mm / 60; };
 
   const rr = () => { const y = window.scrollY; V.still = 1; render(); V.still = 0; window.scrollTo(0, y); };
-  document.addEventListener("input", (e) => { if (e.target.id === "sq") { V.sq = e.target.value; const pos = e.target.selectionStart; rr(); const n = $("#sq"); n.focus(); n.setSelectionRange(pos, pos); return; } if (e.target.id === "pq") { V.pq = e.target.value; const pos = e.target.selectionStart; rr(); const n = $("#pq"); n.focus(); n.setSelectionRange(pos, pos); } });
+  document.addEventListener("input", (e) => {
+    const ct = e.target;
+    if (ct.dataset.cnv || ct.dataset.cf) { const f = V.cf; if (!f) return; if (ct.dataset.cnv) f.n[ct.dataset.cnv] = Math.max(0, parseInt(ct.value, 10) || 0); else f[ct.dataset.cf] = ct.value.replace(",", ".");
+      const sel = ct.dataset.cnv ? `[data-cnv="${ct.dataset.cnv}"]` : `[data-cf="${ct.dataset.cf}"]`, pos = ct.selectionStart; rr(); const n = $(sel); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch {} } return; } if (e.target.id === "sq") { V.sq = e.target.value; const pos = e.target.selectionStart; rr(); const n = $("#sq"); n.focus(); n.setSelectionRange(pos, pos); return; } if (e.target.id === "pq") { V.pq = e.target.value; const pos = e.target.selectionStart; rr(); const n = $("#pq"); n.focus(); n.setSelectionRange(pos, pos); } });
   document.addEventListener("click", (e) => {
     const t = e.target.closest("button,[data-tab]"); if (!t) return;
     const s = who();
@@ -355,7 +417,26 @@
       }
       V.still = 1; render(); V.still = 0; return; }
     if (t.matches("[data-switch]") || t.matches("[data-logout]")) { V.pb = who()?.br; me = ""; SS.removeItem(MEKEY); V.tab = "home"; V.pick = 0; V.pinFor = null; render(); window.scrollTo(0, 0); toast(L("Anda dah log keluar", "You are signed out")); return; }
-    if (t.matches("[data-tab]")) { if (t.dataset.tab !== "syif" || V.tab === "syif") V.pick = 0; if (V.tab === "sop" && t.dataset.tab === "sop") { V.sop = null; V.prep = null; } V.tab = t.dataset.tab; render(); window.scrollTo(0, 0); return; }
+    if (t.matches("[data-ckopen]")) { V.ck = t.dataset.ckopen; render(); window.scrollTo(0, 0); return; }
+    if (t.matches("[data-ckback]") || t.matches("[data-cashback]")) { V.ck = null; V.cash = 0; V.cf = null; render(); window.scrollTo(0, 0); return; }
+    if (t.matches("[data-ck]")) { const [kind, id] = t.dataset.ck.split("|"), d = OP.today(), c = OP.ck(who().br, d, kind), was = !!(c && c.tick && c.tick[id]); OP.tick(who().br, d, kind, id, me, !was); if (navigator.vibrate) navigator.vibrate(12); rr(); return; }
+    if (t.matches("[data-ckdone]")) { const k = t.dataset.ckdone; OP.finish(who().br, OP.today(), k, me).then(ok => { if (!ok) toast(L("Talian lemah: disimpan dalam telefon, cuba lagi nanti", "Weak signal: saved on this phone, try again later"), "alert"); }); logAdmin(`Checklist ${k === "open" ? "buka" : "tutup"} kedai siap (${BR[who().br].name})`, `${k === "open" ? "Opening" : "Closing"} checklist done (${BR[who().br].name})`); toast(k === "open" ? L("Kedai sedia. Selamat berniaga!", "Shop ready. Have a great shift!") : L("Terima kasih! Jangan lupa tunai harian.", "Thanks! Don't forget the cash-up.")); rr(); return; }
+    if (t.matches("[data-ckreopen]")) { OP.reopen(who().br, OP.today(), t.dataset.ckreopen); rr(); return; }
+    if (t.matches("[data-cashopen]")) { V.cash = 1; V.cf = null; render(); window.scrollTo(0, 0); return; }
+    if (t.matches("[data-cn]")) { const [v, dlt] = t.dataset.cn.split("|"); V.cf.n[v] = Math.max(0, (+(V.cf.n[v] || 0)) + +dlt); rr(); return; }
+    if (t.matches("[data-cashsave]")) { const f = V.cf, v = { n: Object.fromEntries(Object.entries(f.n).filter(([, x]) => +x > 0).map(([k, x]) => [k, +x])), coins: +f.coins || 0, float: +f.float || 0, pos: +f.pos || 0, qr: +f.qr || 0, note: (f.note || "").trim(), by: me, t: Date.now() };
+      OP.saveCash(who().br, OP.today(), v).then(ok => { if (!ok) toast(L("Talian lemah: disimpan dalam telefon, cuba lagi nanti", "Weak signal: saved on this phone, try again later"), "alert"); });
+      const df = OP.cashDiff(v); logAdmin(`Tunai harian ${BR[who().br].name}: ${Math.abs(df) <= 1 ? "ngam" : (df < 0 ? "kurang " : "lebih ") + rmS(Math.abs(df))}`, `Cash-up ${BR[who().br].name}: ${Math.abs(df) <= 1 ? "matches" : (df < 0 ? "short " : "over ") + rmS(Math.abs(df))}`);
+      V.cash = 0; V.cf = null; render(); window.scrollTo(0, 0); toast(L("Kiraan tunai disimpan", "Cash count saved")); return; }
+    if (t.matches("[data-waste]")) { V.ws = null; wasteSheet(); return; }
+    if (t.matches("[data-wk]")) { V.ws.kind = t.dataset.wk; V.ws.name = ""; V.ws.q = 1; V.ws.why = t.dataset.wk === "drink" ? "salah" : "basi"; wasteSheet(); return; }
+    if (t.matches("[data-wq]")) { V.ws.name = $("#wsN").value; const st = V.ws.kind === "drink" ? 1 : 0.5; V.ws.q = Math.max(st, Math.round((V.ws.q + st * +t.dataset.wq) * 2) / 2); $("#wsQ").textContent = V.ws.q; return; }
+    if (t.matches("[data-wy]")) { V.ws.name = $("#wsN").value; V.ws.why = t.dataset.wy; wasteSheet(); return; }
+    if (t.matches("[data-wsave]")) { const W = V.ws, n = $("#wsN").value, it = D.ITEMS.find(i => i.code === n), cost = W.kind === "drink" ? OP.drinkCost(n) * W.q : (it ? it.cost * W.q : 0);
+      OP.addWaste({ br: who().br, t: Date.now(), by: me, kind: W.kind, name: W.kind === "drink" ? n : it.name, code: W.kind === "drink" ? "" : n, q: W.q, why: W.why, cost: Math.round(cost * 100) / 100 });
+      logAdmin(`Sisa: ${W.q} ${W.kind === "drink" ? "cawan " + n : "pek " + it.name} (${OP.WHY[W.why][0]})`, `Waste: ${W.q} ${W.kind === "drink" ? "cups " + n : "packs " + it.name} (${OP.WHY[W.why][1]})`);
+      close(); V.ws = null; rr(); toast(L("Sisa direkod. Terima kasih jujur!", "Waste logged. Thanks for being honest!")); return; }
+    if (t.matches("[data-tab]")) { if (t.dataset.tab === "kedai") { V.ck = null; V.cash = 0; V.cf = null; } if (t.dataset.tab !== "syif" || V.tab === "syif") V.pick = 0; if (V.tab === "sop" && t.dataset.tab === "sop") { V.sop = null; V.prep = null; } V.tab = t.dataset.tab; render(); window.scrollTo(0, 0); return; }
     if (t.matches("[data-close]")) { close(); return; }
     if (t.matches("[data-pick]")) { V.tab = "syif"; V.pick = 1; V.pw = 1; lastSnap = {}; render(); window.scrollTo(0, 0); return; }
     if (t.matches("[data-pickback]")) { V.pick = 0; render(); window.scrollTo(0, 0); return; }
@@ -407,6 +488,7 @@
   document.addEventListener("amber-lang", render);
   document.addEventListener("keydown", (e) => { if (!V.pinFor || who()) return; const k = /^[0-9]$/.test(e.key) ? e.key : e.key === "Backspace" ? "del" : null; if (k) { const b = $(`[data-key="${k}"]`); if (b && !b.disabled) b.click(); } });
   // live from the shared database: re-render when another phone takes a slot
+  document.addEventListener("amber-ops", () => { if (who() && V.tab === "kedai" && !V.cash && !document.querySelector("#sheet.on")) rr(); });
   document.addEventListener("amber-sync", () => { if (who() && (V.tab === "syif" || V.tab === "home") && !document.querySelector(".busy")) { const y = window.scrollY; V.still = 1; render(); V.still = 0; window.scrollTo(0, y); } });
   // live: another tab changed the roster
   window.addEventListener("storage", (e) => { if (e.key !== HR.KEY) return; HR.reload(); if (V.tab === "syif" || V.tab === "home") { const y = window.scrollY; V.still = 1; render(); V.still = 0; window.scrollTo(0, y); } });
