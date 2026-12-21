@@ -513,6 +513,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
         <div class="step">
           <h3><i>3</i>Bayar guna</h3>
           <div class="seg fill" id="pay"><button class="chip" type="button" data-p="QR">QR</button><button class="chip" type="button" data-p="Tunai">Tunai</button><button class="chip" type="button" data-p="Online" id="payOnline" hidden>Online (FPX)</button></div>
+          <p class="note" id="payHint" hidden style="margin-top:8px;font-size:13px;color:var(--soft)">Air percuma ditebus di kaunter, bayar QR atau tunai.</p>
           <div class="qrbox" id="qrbox"></div>
         </div>
         <div class="step">
@@ -1154,9 +1155,11 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     }
     $("editBar").hidden = !S.edit; if (S.edit) $("editTxt").textContent = `Anda sedang tukar order ${S.edit}. Hantar semula untuk ganti order lama.`;
     $("preNote").hidden = openNow(); if (!openNow()) $("preNote").textContent = `Kedai tutup sekarang. Order ni jadi pra-order: hantar sekarang, kami proses bila kedai buka (${nextOpen()}).`;
+    const freeHere = !!freeOf(count()); // stamp-card free drink is redeemed at the counter, so no online bill for it
+    $("payOnline").hidden = !PAY_API || freeHere; if ((!PAY_API || freeHere) && S.pay === "Online") S.pay = "QR";
+    $("payHint").hidden = !(PAY_API && freeHere);
     drawContacts(); setSeg($("mode"), "m", S.mode); setSeg($("pay"), "p", S.pay); setSeg($("contact"), "c", S.contact);
     $("deliv").hidden = !S.mode;
-    $("payOnline").hidden = !PAY_API; if (!PAY_API && S.pay === "Online") S.pay = "QR";
     $("qrbox").hidden = S.pay !== "QR";
     const T = totalOf(S.cart, codeOn());
     $("amt").innerHTML = T ? `Jumlah perlu dibayar<b>${rm(T.total + (S.mode ? DFEE : 0))}</b>${T.fr ? `Termasuk air percuma −${rm(T.fr)}. ` : ""}${T.disc ? `Kod 10% −${rm(T.disc)}. ` : ""}${S.mode ? `Termasuk caj hantar ${FEE}.` : ""}` : `Jumlah perlu dibayar<b>Tanya staf</b>Harga belum dimasukkan dalam app lagi.${S.mode ? ` Caj hantar ${FEE}.` : ""}`;

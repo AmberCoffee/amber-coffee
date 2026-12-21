@@ -48,6 +48,7 @@ window.AMBER_T = {
   "Pilih perisa": "Choose a flavour", "Tahap manis": "Sweetness", "Ais": "Ice", "Berapa cawan?": "How many cups?", "Masuk bakul": "Add to cart",
   "Kurang": "Less", "Tambah": "More", "Biasa": "Normal", "Lebih": "Extra", "Tiada": "None",
   "Extra shot": "Extra shot", "RM2 satu shot": "RM2 per shot", "RM2 satu": "RM2 each", "Kurang shot": "One less shot", "Tambah shot": "One more shot",
+  "Air percuma ditebus di kaunter, bayar QR atau tunai.": "Free drink is redeemed at the counter, pay by QR or cash.",
   "Kurang manis": "Less sugar", "Lebih manis": "More sugar", "Manis biasa": "Normal sugar", "Manis": "Sweetness", "Perisa": "Flavour",
   "Tanpa ais": "No ice", "Kurang ais": "Less ice", "Lebih ais": "More ice", "Ais biasa": "Normal ice", "Okay, best!": "Okay, great!",
   // cart
