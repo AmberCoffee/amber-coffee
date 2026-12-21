@@ -101,6 +101,20 @@ window.AMBER_OPS = (() => {
     } catch { status = "off"; }
   };
   start();
+  // customer feedback from the app (/amber/fb/<order id>), read-only here except "settled"
+  let FB = {}; try { FB = JSON.parse(localStorage.getItem(KEY + "-fb") || "{}"); } catch { FB = {}; }
+  const saveFb = () => { try { localStorage.setItem(KEY + "-fb", JSON.stringify(FB)); } catch {} };
+  if (on) try {
+    const fs = new EventSource(`${DB}/amber/fb.json`);
+    const h = (ev) => { try { const { path, data } = JSON.parse(ev.data), parts = path.split("/").filter(Boolean);
+      if (ev.type === "put" && !parts.length) FB = data || {};
+      else if (ev.type === "patch" && !parts.length) Object.assign(FB, data || {});
+      else { let o = FB; for (let i = 0; i < parts.length - 1; i++) o = (o[parts[i]] ||= {}); const k = parts[parts.length - 1]; if (ev.type === "patch") o[k] = Object.assign(o[k] || {}, data); else if (data == null) delete o[k]; else o[k] = data; }
+      saveFb(); fire(); } catch {} };
+    fs.addEventListener("put", h); fs.addEventListener("patch", h);
+  } catch {}
+  const feedback = () => Object.entries(FB || {}).map(([id, f]) => ({ key: id, ...f })).filter(f => f && f.stars).sort((a, b) => b.t - a.t);
+  const settle = (key, by) => { FB[key] = Object.assign(FB[key] || {}, { done: Date.now(), doneBy: by }); saveFb(); fire(); return on ? fetch(`${DB}/amber/fb/${key}.json`, { method: "PATCH", body: JSON.stringify({ done: FB[key].done, doneBy: by }) }).then(r => r.ok).catch(() => false) : Promise.resolve(true); };
 
-  return { CK, NOTES, WHY, today, addDay, ck, ckProg, cash, counted, cashDiff, lastFloat, wastes, drinkCost, tick, finish, reopen, saveCash, addWaste, delWaste, get status() { return status; }, get O() { return O; } };
+  return { feedback, settle, CK, NOTES, WHY, today, addDay, ck, ckProg, cash, counted, cashDiff, lastFloat, wastes, drinkCost, tick, finish, reopen, saveCash, addWaste, delWaste, get status() { return status; }, get O() { return O; } };
 })();

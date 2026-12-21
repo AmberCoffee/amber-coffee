@@ -223,6 +223,14 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
 .ord .pics img{width:40px;height:40px;object-fit:contain;background:#f6ece1;border-radius:12px;padding:3px;margin-right:6px}
 .ord .sum{font-size:14px;font-weight:600}
 .ord .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ord .rate{margin-top:12px;padding:12px 14px;border-radius:16px;background:#F7F1E9}
+.ord .rate b{display:block;font:800 14px Figtree,sans-serif}
+.ord .stars{display:flex;gap:4px;margin-top:6px}
+.ord .stars button{font-size:30px;line-height:1;width:44px;height:44px;border:0;background:none;color:#d8c9b8;cursor:pointer;transition:transform .15s,color .15s}
+.ord .stars button.on{color:#F2A007}.ord .stars button:active{transform:scale(1.25)}
+.ord .rate textarea{width:100%;margin-top:8px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:500 14px Manrope,sans-serif;resize:none;background:#fff;box-sizing:border-box}
+.ord .rate .ra{display:flex;gap:8px;margin-top:8px}
+.ord .rated{margin:10px 0 0;font-size:13px;color:#8a7466;font-weight:700}.ord .rated{color:#F2A007}.ord .rated span{color:#d8c9b8;margin-right:6px}
 .track{display:flex;align-items:center;margin:12px 0 2px}
 .track i{width:12px;height:12px;border-radius:50%;background:var(--milk);flex:none}
 .track i.on{background:var(--org)}
@@ -699,6 +707,8 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const QR_IMAGE = "";
   // Online payment (toyyibPay, FPX/card) through the amber-pay worker. Empty = off; QR screenshot and cash still work.
   const PAY_API = "";
+  // Customer feedback (21 Dec): stars + comment after "Dah dapat air", saved to the shared Firebase DB, read in Amber Admin > Maklum balas.
+  const FB_DB = "https://amber-coffee-3b6f7-default-rtdb.asia-southeast1.firebasedatabase.app";
   const OPEN = 17 * 60; // owner 18 Dec: 5pm-11pm, Sat/Sun until 12 midnight
   const PREP = "5 hingga 10 minit", FEE = "RM2", DFEE = 2; // flat delivery fee to any college (owner 16 Dis)
   const BULK_MIN = 10, BULK_BIG = 60, OWNER = 0; // bulk orders: from 10 cups; 60+ cups go straight to the owner (Akmal)
@@ -1279,11 +1289,20 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
       <p class="sum">${ks.map(k => { const [i, f, sw, ic, sh] = parse(k); return `${o.cart[k]}x ${esc(label(i, f, sw, ic, sh))}`; }).join(", ")}</p>
       ${o.cancel ? "" : `<div class="track"><i class="on"></i><span class="${o.paid || o.done ? "on" : ""}"></span><i class="${o.paid || o.done ? "on" : ""}"></i><span class="${o.done ? "on" : ""}"></span><i class="${o.done ? "on" : ""}"></i></div>
       <div class="tl"><span>Dihantar</span><span>Dah bayar</span><span>Dapat air</span></div>`}
+      ${o.done && !o.cancel ? (o.rated ? `<p class="rated">${"★".repeat(o.rated)}<span>${"★".repeat(5 - o.rated)}</span> Terima kasih atas maklum balas!</p>` : o.noRate ? "" : `<div class="rate" data-oid="${esc(o.id)}"><b>Macam mana air tadi?</b><div class="stars" role="group" aria-label="Rating">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-st="${n}" aria-label="${n} bintang" class="${(o.st || 0) >= n ? "on" : ""}">★</button>`).join("")}</div>${o.st ? `<textarea rows="2" maxlength="300" placeholder="${o.st >= 4 ? "Apa yang anda suka? (pilihan)" : "Apa yang boleh kami baiki? (pilihan)"}"></textarea><div class="ra"><button class="pill o" type="button" data-fb="1">Hantar</button><button class="pill" type="button" data-fbx="1">Tak apa</button></div>` : ""}</div>`) : ""}
       <div class="acts"><button class="pill o" type="button" data-rc="${esc(o.id)}">Resit</button><button class="pill" type="button" data-re="${esc(o.id)}">Order lagi</button>${o.done || o.cancel ? "" : `${o.paid ? "" : `<button class="pill" type="button" data-pd="${esc(o.id)}">Dah bayar</button>`}<button class="pill" type="button" data-dn="${esc(o.id)}">Dah dapat air</button>${o.paid ? "" : `<button class="pill" type="button" data-ed="${esc(o.id)}">Tukar</button><button class="pill d" type="button" data-cx="${esc(o.id)}">Batal</button>`}`}</div>${!o.done && !o.cancel && o.paid ? `<p class="meta" style="margin-top:8px">Dah bayar. Nak tukar atau batal? WhatsApp ${esc(CONTACTS[o.contact][0])}.</p>` : ""}</div>`;
     }).join("");
   };
   $("hList").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.st || b.dataset.fb || b.dataset.fbx) { const box = b.closest(".rate"), o = findO(box.dataset.oid); if (!o) return;
+      if (b.dataset.st) { o.st = +b.dataset.st; save(); drawHistory(); const ta = $("hList").querySelector(`.rate[data-oid="${o.id}"] textarea`); if (ta) ta.focus(); return; }
+      if (b.dataset.fbx) { o.noRate = true; save(); drawHistory(); return; }
+      const txt = (box.querySelector("textarea")?.value || "").trim().slice(0, 300);
+      const items = Object.keys(o.cart).map(k => { const [i, f, sw, ic, sh] = parse(k); return `${o.cart[k]}x ${label(i, f, sw, ic, sh)}`; });
+      const rec = { br: ["sa", "tp", "pa"][o.branch] || "sa", id: o.id, stars: o.st, text: txt, t: Date.now(), items, name: (o.name || "").split(" ")[0].slice(0, 20), mode: o.mode ? "hantar" : "ambil" };
+      if (FB_DB) fetch(`${FB_DB}/amber/fb/${encodeURIComponent(o.id.replace(/[.#$\[\]\/]/g, "-"))}.json`, { method: "PUT", body: JSON.stringify(rec) }).catch(() => {});
+      o.rated = o.st; save(); drawHistory(); toast(o.st >= 4 ? "Terima kasih! Jumpa lagi 🦊" : "Terima kasih. Kami akan baiki."); buzz(); return; }
     if (b.dataset.rc) openReceipt(b.dataset.rc);
     if (b.dataset.re) { const o = findO(b.dataset.re); if (o) reorder(o.cart); }
     if (b.dataset.dn) { const o = findO(b.dataset.dn); if (o) { o.done = true; o.paid = true; save(); drawHistory(); confetti(); toast("Selamat menikmati!"); buzz(); } }

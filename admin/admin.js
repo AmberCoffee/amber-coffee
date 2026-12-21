@@ -181,7 +181,7 @@
     ["Kandungan", [["menu", "Menu, harga & promo", "cup", "20 Dis"]]],
     ["Staf", [["syif", "Jadual syif", "cal"], ["mohon", "Permohonan", "file"], ["hadir", "Kehadiran", "clock"], ["gaji", "Jam & gaji", "cash"], ["pasukan", "Senarai staf", "users"], ["umum", "Pengumuman", "bell"]]],
     ["Pelanggan", [["promo", "Promo & kod", "tag"]]],
-    ["Cawangan", [["checklist", "Buka & tutup kedai", "clip"], ["tunai", "Tunai harian", "cash"], ["sisa", "Rekod sisa", "trash"], ["maklum", "Maklum balas", "msg", "22 Dis"]]],
+    ["Cawangan", [["checklist", "Buka & tutup kedai", "clip"], ["tunai", "Tunai harian", "cash"], ["sisa", "Rekod sisa", "trash"], ["maklum", "Maklum balas", "msg"]]],
     ["Laporan", [["ringkasan", "Ringkasan malam", "clock"], ["laporan", "Untung & kos", "trend"]]],
     ["Sistem", [["log", "Log aktiviti", "hist"], ["akses", "Akses & peranan", "shield"], ["tetapan", "Tetapan", "gear"]]]
   ];
@@ -1120,11 +1120,30 @@
       </div></section></div></div>`;
   };
 
+
+  // ----- customer feedback from the app (21 Dec) -----
+  const vFeedback = () => {
+    const bs = branches().map(b => b.id), all = OP.feedback().filter(f => bs.includes(f.br)), f30 = all.filter(f => f.t > Date.now() - 30 * 864e5);
+    const avg = (l) => l.length ? l.reduce((a, f) => a + f.stars, 0) / l.length : 0, filt = V.fbf || "all";
+    const list = all.filter(f => filt === "all" ? true : filt === "low" ? f.stars <= 3 && !f.done : filt === "text" ? f.text : true);
+    const starRow = (n) => `<span class="fstars" aria-label="${n}/5">${"★".repeat(n)}<i>${"★".repeat(5 - n)}</i></span>`;
+    const dist = [5, 4, 3, 2, 1].map(n => [n, f30.filter(f => f.stars === n).length]), dmax = Math.max(1, ...dist.map(x => x[1]));
+    return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>${L("Maklum balas", "Feedback")}</h2><p class="sub">${L("Pelanggan beri bintang dan komen dalam app selepas tekan “Dah dapat air”.", "Customers rate and comment in the app after tapping “Got my drink”.")}</p></div><div class="grow"></div>${opsLive()}</div>
+    <div class="grid2 fb-top"><section class="card fb-sum"><div class="fb-big"><b class="num">${f30.length ? avg(f30).toFixed(1) : "–"}</b>${starRow(Math.round(avg(f30)))}<small>${tn(`${f30.length} rating, 30 hari`, `${f30.length} ratings, 30 days`)}</small></div>
+      <div class="fb-dist">${dist.map(([n, c]) => `<div><span>${n}★</span><div class="wbar"><i style="width:${c / dmax * 100}%;background:${n >= 4 ? "var(--ok)" : n === 3 ? "var(--warn)" : "var(--crit)"}"></i></div><b class="num">${c}</b></div>`).join("")}</div></section>
+      <section class="card fb-br"><div class="ch"><div><h3>${L("Ikut cawangan", "By branch")}</h3><p>${L("30 hari", "30 days")}</p></div></div><div class="cb">${branches().map(b => { const l = f30.filter(f => f.br === b.id); return `<div class="wr"><span><i class="dot" style="--c:${b.color}"></i> ${esc(b.name)}</span><span>${l.length ? starRow(Math.round(avg(l))) : `<small class="mute">${L("Belum ada", "None yet")}</small>`}</span><b class="num">${l.length ? avg(l).toFixed(1) : ""}</b></div>`; }).join("")}</div></section></div>
+    <section class="card" style="margin-top:16px"><div class="ch"><div><h3>${L("Komen pelanggan", "Customer comments")}</h3></div><div class="grow"></div>
+      <div class="seg sm" role="group">${[["all", L("Semua", "All")], ["low", L("Perlu tindakan", "Needs action")], ["text", L("Ada komen", "With comment")]].map(([k, t]) => `<button data-fbf="${k}" aria-pressed="${filt === k}">${t}${k === "low" ? ` <span class="badge num">${all.filter(f => f.stars <= 3 && !f.done).length}</span>` : ""}</button>`).join("")}</div></div>
+      <div class="cb fb-l">${list.slice(0, 80).map(f => `<article class="fb-i${f.stars <= 3 && !f.done ? " low" : ""}"><div class="fb-h">${starRow(f.stars)}<span class="mute">${tn(dShort(new Date(f.t + 8 * 3600e3)), dShort(new Date(f.t + 8 * 3600e3)))} ${hmS(f.t)}</span><span><i class="dot" style="--c:${BR[f.br]?.color}"></i> ${esc(BR[f.br]?.name || "")}</span><span class="mute" translate="no">${esc(f.name || "")} · ${esc(f.id || "")}</span></div>
+        ${f.text ? `<p translate="no">“${esc(f.text)}”</p>` : ""}<small class="mute" translate="no">${esc((f.items || []).join(", "))}</small>
+        ${f.stars <= 3 ? (f.done ? `<span class="chip ok">${ic("check")}${tn(`Selesai · ${f.doneBy || ""}`, `Settled · ${f.doneBy || ""}`)}</span>` : `<button class="btn sec sm" data-fbdone="${esc(f.key)}">${ic("check")}${L("Tanda selesai", "Mark settled")}</button>`) : ""}</article>`).join("") || `<div class="empty-fb">${ic("msg")}<b>${L("Belum ada maklum balas", "No feedback yet")}</b><small>${L("Ia akan muncul di sini sebaik pelanggan beri bintang dalam app.", "It shows up here as soon as a customer rates in the app.")}</small></div>`}</div></section></div>`;
+  };
+
   // ---------- render ----------
   const render = () => {
     shell();
     const m = $("#content");
-    const html = V.route === "dashboard" ? vDashboard() : V.route === "stok" ? vStock() : V.route === "order" ? vOrder() : V.route === "tetapan" ? vSettings() : V.route === "umum" ? vAnn() : V.route === "syif" ? vRoster() : V.route === "mohon" ? vReq() : V.route === "hadir" ? vAtt() : V.route === "gaji" ? vPay() : V.route === "pasukan" ? vTeam() : V.route === "kira" ? vKira() : V.route === "tally" ? vTally() : V.route === "resepi" ? vResepi() : V.route === "promo" ? vPromo() : V.route === "ringkasan" ? vNight() : V.route === "log" ? vLog() : V.route === "checklist" ? vCheck() : V.route === "tunai" ? vCash() : V.route === "sisa" ? vWaste() : V.route === "laporan" ? vReport() : V.route === "akses" ? vAccess() : SOON[V.route] ? vSoon(V.route) : vDashboard();
+    const html = V.route === "dashboard" ? vDashboard() : V.route === "stok" ? vStock() : V.route === "order" ? vOrder() : V.route === "tetapan" ? vSettings() : V.route === "umum" ? vAnn() : V.route === "syif" ? vRoster() : V.route === "mohon" ? vReq() : V.route === "hadir" ? vAtt() : V.route === "gaji" ? vPay() : V.route === "pasukan" ? vTeam() : V.route === "kira" ? vKira() : V.route === "tally" ? vTally() : V.route === "resepi" ? vResepi() : V.route === "promo" ? vPromo() : V.route === "ringkasan" ? vNight() : V.route === "log" ? vLog() : V.route === "checklist" ? vCheck() : V.route === "tunai" ? vCash() : V.route === "sisa" ? vWaste() : V.route === "maklum" ? vFeedback() : V.route === "laporan" ? vReport() : V.route === "akses" ? vAccess() : SOON[V.route] ? vSoon(V.route) : vDashboard();
     m.innerHTML = html;
     const c = $("#chart"); if (c) lineChart(c, V.period === 30 ? 30 : 14);
     const rc = $("#rchart"); if (rc) repChart(rc);
@@ -1136,6 +1155,8 @@
   document.addEventListener("click", (e) => {
     const t = e.target.closest("button,a,[data-br]"); if (!t) { return; }
     if (t.matches("[data-dn]")) { const [k, n] = t.dataset.dn.split("|"); V[k] = +n === 0 ? OP.today() : OP.addDay(V[k] || OP.today(), +n); if (V[k] > OP.today()) V[k] = OP.today(); render(); return; }
+    if (t.matches("[data-fbf]")) { V.fbf = t.dataset.fbf; render(); return; }
+    if (t.matches("[data-fbdone]")) { OP.settle(t.dataset.fbdone, me()?.name || "Admin"); act("Tanda maklum balas selesai", "Marked feedback settled", "set"); save(); render(); toast(L("Ditanda selesai", "Marked settled")); return; }
     if (t.matches("[data-wdel]")) { if (!t.dataset.sure) { t.dataset.sure = 1; t.classList.add("sure"); toast(L("Tekan sekali lagi untuk padam", "Tap again to delete"), "alert"); return; } const w = OP.O.waste[t.dataset.wdel]; OP.delWaste(t.dataset.wdel); act(`Padam rekod sisa ${w?.name || ""}`, `Deleted waste record ${w?.name || ""}`, "stock"); save(); render(); return; }
     if (t.matches("[data-rp]")) { V.rp = +t.dataset.rp; render(); return; }
     if (t.matches("[data-rmet]")) { V.rmet = t.dataset.rmet; render(); return; }
@@ -1265,7 +1286,7 @@
     else if (t.closest(".bigstep")) { SH.q = t.value; const p = $("#sheet .preview"); if (p) { const it = ITEM[SH.code], have = S.stock[SH.b][SH.code] ?? 0, after = SH.kind === "in" ? have + (+SH.q || 0) : (+SH.q || 0), s = st(after, it); p.className = "preview " + (s === "ok" ? "" : s); p.innerHTML = `${ic(ST[s][2])}<span>${esc(L("Stok selepas ini:", "Stock after this:"))} <b class="num">${pk(after)}</b> ${esc(L(it.unit, window.AMBER_T[it.unit] || it.unit))} · ${esc(L(ST[s][0], ST[s][1]))}</span>`; p.querySelector("span").setAttribute("translate", "no"); } }
   });
   document.addEventListener("amber-lang", () => render());
-  document.addEventListener("amber-ops", () => { if (["checklist", "tunai", "sisa", "laporan"].includes(V.route) && !document.querySelector("#sheet.on") && me()) { const y = window.scrollY; render(); window.scrollTo(0, y); } });
+  document.addEventListener("amber-ops", () => { if (["checklist", "tunai", "sisa", "laporan", "maklum"].includes(V.route) && !document.querySelector("#sheet.on") && me()) { const y = window.scrollY; render(); window.scrollTo(0, y); } });
   document.addEventListener("amber-sync", () => { if (["syif", "pasukan", "gaji", "hadir"].includes(V.route) && !document.querySelector("#sheet.on")) render(); });
   window.addEventListener("storage", (e) => { if (e.key === HR.KEY) { HR.reload(); if (["syif", "pasukan", "gaji", "hadir"].includes(V.route)) render(); } });
   let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { const c = $("#chart"); if (c) lineChart(c, V.period === 30 ? 30 : 14); const rc = $("#rchart"); if (rc) repChart(rc); }, 150); });
