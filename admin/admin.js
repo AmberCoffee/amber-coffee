@@ -96,10 +96,11 @@
     ];
     S.ann ||= [{ id: now - 2, t: now - 20 * 3600e3, title: "Menu baru: Sparkling series", body: "Mulai minggu ni Sparkling Mango, Peach, Kiwi, Strawberry Lychee dan Honey Yuzu dah ada di semua cawangan. Sila semak resepi di kaunter.", br: ["sa", "tp", "pa"], pin: true, reads: { Amaan: now - 19 * 3600e3, Nadia: now - 18 * 3600e3, Syazwan: now - 17 * 3600e3, Amirul: now - 16 * 3600e3, Izzah: now - 10 * 3600e3 } }];
     S.promos ||= [
-      { id: 1, name: "Beli 3 Percuma 1", code: "", kind: "free", val: 0, note: "Air paling murah percuma, automatik dalam app", br: ["sa", "tp", "pa"], on: true, uses: 214 },
+      { id: 1, name: "Kad cop musang", code: "", kind: "free", val: 0, note: "10 cop = 1 air percuma, staf tebus di portal staf", br: ["sa", "tp", "pa"], on: true, uses: 214 },
       { id: 2, name: "Kod game Musang Kejar", code: "MUSANG-XXXX", kind: "pct", val: 10, note: "Satu telefon satu kod, sekali guna", br: ["sa", "tp", "pa"], on: true, uses: 37 }
     ];
     S.promos = S.promos.filter(p => !(p.id === 3 && p.name === "Muka Comel"));
+    S.promos.forEach(p => { if (p.id === 1 && p.name === "Beli 3 Percuma 1") { p.name = "Kad cop musang"; p.note = "10 cop = 1 air percuma, staf tebus di portal staf"; } }); // owner 21 Dec
     S.used ||= [{ code: "MUSANG-7KQ2", t: now - 2.5 * 3600e3, b: "sa", by: "Amaan" }, { code: "MUSANG-H4ZP", t: now - 27 * 3600e3, b: "pa", by: "Izzah" }];
   };
   seedExtras();
@@ -509,7 +510,22 @@
   // ----- promos & game codes -----
   const CODE_RE = /^MUSANG-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4}$/;
   let CHK = null;
+  // kad cop musang summary (21 Dec): read /amber/loyalty (keys are hashed phone numbers)
+  const loySec = () => {
+    if (!V.loyAt || Date.now() - V.loyAt > 60e3) { V.loyAt = Date.now(); OP.loyAll().then(v => { V.loyD = v; if (V.route === "promo") { const y = window.scrollY; render(); window.scrollTo(0, y); } }); }
+    const all = Object.values(V.loyD || {}), N = OP.LOY_N, mStart = Date.now() - 30 * 864e5, bs = branches().map(b => b.id);
+    const hs = all.flatMap(x => Object.values(x.h || {})).filter(h => bs.includes(h.br));
+    const st30 = hs.filter(h => h.t > mStart).reduce((a, h) => a + (+h.a || 0), 0), red30 = hs.filter(h => h.t > mStart && h.x).length;
+    const ready = all.filter(x => (x.s || 0) - N * (x.r || 0) >= N).length;
+    return `<div class="kpis tk" style="margin-bottom:16px">
+      <div class="card kpi"><span class="kl">${L("Ahli kad cop", "Stamp card members")}</span><b class="num">${all.length}</b><small>${L("ikut nombor telefon", "by phone number")}</small></div>
+      <div class="card kpi"><span class="kl">${L("Cop diberi", "Stamps given")}</span><b class="num">${int(st30)}</b><small>${L("30 hari", "30 days")}</small></div>
+      <div class="card kpi"><span class="kl">${L("Air percuma ditebus", "Free drinks redeemed")}</span><b class="num">${red30}</b><small>${L("30 hari", "30 days")}</small></div>
+      <div class="card kpi"><span class="kl">${L("Sedia ditebus", "Ready to redeem")}</span><b class="num">${ready}</b><small>${L("pelanggan ada 10 cop", "customers with 10 stamps")}</small></div></div>
+    <div class="note" style="margin-bottom:16px">${ic("star")}<span>${L("<b>Kad cop musang:</b> setiap cawan dibayar = 1 cop, 10 cop = 1 air percuma (air paling murah dalam order). Staf tambah cop dan tebus di <b>portal staf > Kedai > Kad cop pelanggan</b>.", "<b>Fox stamp card:</b> every paid cup = 1 stamp, 10 stamps = 1 free drink (the cheapest in the order). Staff add stamps and redeem in <b>staff portal > Shop > Customer stamp card</b>.")}</span></div>`;
+  };
   const vPromo = () => `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>Promo & kod</h2><p class="sub">Semak kod game di kaunter dan urus promo.</p></div></div>
+    ${loySec()}
     <div class="grid2" style="margin-top:0">
       <section class="card verify"><div class="ch"><span class="vi">${ic("tag")}</span><div><h3>Semak kod Musang Kejar</h3><p>Pelanggan tunjuk kod dari app. Setiap kod hanya boleh guna sekali.</p></div></div>
         <div class="cb"><div class="vrow"><input id="vc" placeholder="MUSANG-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(CHK?.code || "")}"><button class="btn pri" data-verify>${ic("search")}Semak</button></div>
@@ -520,7 +536,7 @@
         <div class="note" style="margin-top:14px">${ic("lock")}<span>Sekarang senarai kod yang dah guna disimpan dalam peranti ini. Bila Odoo disambung, ia dikongsi semua cawangan supaya kod tak boleh guna dua kali di cawangan lain.</span></div>
         <h4 class="mini">Kod terkini digunakan</h4><div class="log">${S.used.slice(0, 5).map(u => `<div class="lg"><span class="li in">${ic("tag")}</span><div><b translate="no">${esc(u.code)}</b><small>${BR[u.b]?.name || ""} · <span translate="no">${esc(u.by || "Staf")}</span></small></div><small>${tn(ago(u.t), ago(u.t))}</small></div>`).join("") || `<div class="empty">Belum ada</div>`}</div></div></section>
       <section class="card"><div class="ch"><div><h3>Promo aktif</h3><p>Hidupkan atau tutup promo</p></div><div class="grow"></div><button class="btn sec sm" data-newpromo>${ic("plus")}Promo baru</button></div>
-        <div class="cb"><div class="plist">${S.promos.map(p => `<div class="pr${p.on ? "" : " off"}"><span class="pv${p.kind === "free" ? " f31" : ""}">${p.kind === "free" ? `<span>3<small>+</small>1</span>` : p.kind === "rm" ? `RM${p.val}` : `${p.val}%`}</span><div><b translate="no">${esc(p.name)}</b><span class="pstat ${p.on ? "on" : ""}">${p.on ? "Aktif" : "Tak aktif"}</span><small>${p.code ? `<span translate="no" class="kod">${esc(p.code)}</span> · ` : ""}<span translate="no">${esc(p.note || "")}</span></small><small><b class="num">${p.uses}</b> kali digunakan · ${p.br.length === 3 ? "Semua cawangan" : p.br.map(b => BR[b].name).join(", ")}</small></div>
+        <div class="cb"><div class="plist">${S.promos.map(p => `<div class="pr${p.on ? "" : " off"}"><span class="pv${p.kind === "free" ? " f31" : ""}">${p.kind === "free" ? `<span>10<small>=</small>1</span>` : p.kind === "rm" ? `RM${p.val}` : `${p.val}%`}</span><div><b translate="no">${esc(p.name)}</b><span class="pstat ${p.on ? "on" : ""}">${p.on ? "Aktif" : "Tak aktif"}</span><small>${p.code ? `<span translate="no" class="kod">${esc(p.code)}</span> · ` : ""}<span translate="no">${esc(p.note || "")}</span></small><small><b class="num">${p.uses}</b> kali digunakan · ${p.br.length === 3 ? "Semua cawangan" : p.br.map(b => BR[b].name).join(", ")}</small></div>
           <div class="pact"><button class="tog" role="switch" aria-checked="${p.on}" data-tog="${p.id}" aria-label="${esc(L("Hidupkan promo", "Turn promo on"))}"><i></i></button><button class="xbtn" data-delpromo="${p.id}" aria-label="Padam promo" title="Padam promo">${ic("trash")}</button></div></div>`).join("")}</div>
         <div class="note" style="margin-top:12px">${ic("phone")}<span>Promo baru akan keluar dalam app bila menu dikongsi siap (20 Dis).</span></div></div></section>
     </div></div>`;

@@ -1,6 +1,14 @@
 /* English text for the Amber app. Left: Malay exactly as in the app. Right: English.
    The WhatsApp order message (#msg) stays in Malay on purpose, because our staff read it. */
 window.AMBER_T = {
+  "Kad cop musang": "Fox stamp card", "Setiap cawan = 1 cop. Kumpul 10 cop, air seterusnya kami belanja.": "Every cup = 1 stamp. Collect 10 and your next drink is on us.",
+  "Kad cop musang: 10 cop, 1 percuma": "Fox stamp card: 10 stamps, 1 free", "Tahniah! 1 air percuma menunggu": "Yay! 1 free drink waiting",
+  "Isi nombor telefon dalam borang di bawah untuk kumpul cop. Setiap cawan yang dibayar = 1 cop.": "Fill in your phone number in the form below to collect stamps. Every paid cup = 1 stamp.",
+  "Tambah air, yang paling murah kami belanja.": "Add drinks, the cheapest one is on us.", "Tekan Guna untuk jadikan air paling murah dalam order ni percuma.": "Tap Use to make the cheapest drink in this order free.",
+  "✓ Air percuma digunakan": "✓ Free drink applied", "Guna air percuma": "Use free drink",
+  "Dari kad cop musang anda: air paling murah dalam order ni percuma. Staf tebus di kaunter.": "From your fox stamp card: the cheapest drink in this order is free. Staff redeem it at the counter.",
+  "Kad cop musang macam mana?": "How does the fox stamp card work?",
+  "Setiap cawan yang dibayar = 1 cop, disimpan ikut nombor telefon anda (tukar telefon pun tak hilang). Staf tambah cop bila anda dah bayar. Cukup 10 cop, tekan Guna dalam bakul dan air paling murah dalam order itu percuma. Staf tebus di kaunter.": "Every paid cup = 1 stamp, saved under your phone number (it stays even if you change phones). Staff add stamps once you've paid. At 10 stamps, tap Use in the bag and the cheapest drink in that order is free. Staff redeem it at the counter.",
   "Privasi & Terma": "Privacy & Terms", "Data apa yang kami simpan, peraturan order, bayaran dan promo.": "What data we keep, and the rules for orders, payment and promos.",
   "Habis hari ini": "Sold out today",
   "Macam mana air tadi?": "How was your drink?", "Apa yang anda suka? (pilihan)": "What did you like? (optional)", "Apa yang boleh kami baiki? (pilihan)": "What can we do better? (optional)", "Hantar": "Send", "Tak apa": "No thanks", "Terima kasih atas maklum balas!": "Thanks for the feedback!", "Terima kasih! Jumpa lagi 🦊": "Thank you! See you again 🦊", "Terima kasih. Kami akan baiki.": "Thank you. We will do better.",
@@ -127,8 +135,8 @@ window.AMBER_T = {
   "Menang game Musang Kejar untuk dapat kod. Kod masuk sendiri dalam mesej order bila suis kod dihidupkan dalam bakul. Diskaun 10% ditolak daripada harga air sahaja, tidak termasuk caj hantar. Satu kod untuk satu telefon, sekali guna.":
     "Win the Fox Chase game to get a code. The code goes into your order message by itself when the code switch is on in the cart. The 10% comes off the drinks only, not the delivery fee. One code per phone, one use.",
   "Boleh guna kod 10% dengan cawan percuma?": "Can I use the 10% code with a free cup?",
-  "Tidak. Satu order hanya boleh guna satu promosi. Kalau order anda dah dapat cawan percuma (4 cawan ke atas), kod 10% tak digunakan dan disimpan untuk order lain.":
-    "No. Each order can use only one promotion. If your order already gets a free cup (4 cups or more), the 10% code isn't used and is saved for another order.",
+  "Tidak. Satu order hanya boleh guna satu promosi. Kalau anda guna air percuma dari kad cop, kod 10% tak digunakan dan disimpan untuk order lain.":
+    "No. Each order can use only one promotion. If you use a free drink from your stamp card, the 10% code isn't used and is saved for another order.",
   "Air mana yang ada madu?": "Which drinks have honey?",
   "Signature Amber Latte, Honey Matcha Latte dan Sparkling Honey Yuzu. Kalau anda ada alahan atau perlu elak susu atau kafein, tanya staf kami sebelum order.":
     "Signature Amber Latte, Honey Matcha Latte and Sparkling Honey Yuzu. If you have allergies or need to avoid milk or caffeine, ask our staff before ordering.",
@@ -178,6 +186,10 @@ const amberMon = { Jan: "Jan", Feb: "Feb", Mac: "Mar", Apr: "Apr", Mei: "May", J
 const amberOpts = (s) => s.replace(/Kurang manis/g, "Less sugar").replace(/Lebih manis/g, "More sugar").replace(/Tanpa ais/g, "No ice").replace(/Kurang ais/g, "Less ice").replace(/Lebih ais/g, "More ice");
 const amberTr = (s) => (window.AmberLang ? window.AmberLang.t(s) : s);
 window.AMBER_R = [
+  [/^Kad cop musang: (\d+)\/10 cop$/, "Fox stamp card: $1/10 stamps"],
+  [/^Tahniah! (\d+) air percuma menunggu$/, "Yay! $1 free drinks waiting"],
+  [/^(\d+) cop lagi untuk air percuma\. Staf tambah cop bila anda dah bayar\.$/, "$1 more stamps to a free drink. Staff add stamps once you've paid."],
+  [/^Percuma dalam order ni: (.+)\. Staf tebus di kaunter\.$/, "Free in this order: $1. Staff redeem it at the counter."],
   [/^(.+) habis hari ini di UiTM (.+)\. Cuba air lain ya\.$/, "$1 is sold out today at UiTM $2. Try another drink."],
   [/^(\d{1,2}:\d{2}) tgh malam$/, "$1 am"],
   [/^(\d{1,2}:\d{2}) (pagi|ptg|mlm)$/, (_, t, p) => `${t} ${p === "pagi" ? "am" : "pm"}`],

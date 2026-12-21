@@ -324,3 +324,22 @@ body.ps{background:var(--paper);padding-bottom:110px}
 .mo-r .tog i{position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .25s cubic-bezier(.2,.9,.2,1)}
 .mo-r.on{border-color:color-mix(in srgb,var(--org) 35%,transparent);background:var(--org-50)}
 .mo-r.on img{filter:grayscale(.9) opacity(.6)}.mo-r.on .tog{background:var(--org)}.mo-r.on .tog i{transform:translateX(18px)}
+/* kad cop pelanggan (21 Dec) */
+.shop-i.k{background:#FFF1CC;color:#B07800}
+.ly-f{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.ly-l{flex:1;min-width:180px;display:flex;flex-direction:column;gap:6px;font:700 13px var(--hf)}
+.ly-l input{height:48px;border:1.5px solid var(--line2,rgba(104,70,62,.2));border-radius:14px;padding:0 14px;font:700 18px Manrope,sans-serif;letter-spacing:.02em;background:#fff}
+.ly-l input:focus{outline:0;border-color:var(--org);box-shadow:0 0 0 3px rgba(214,70,20,.15)}
+.ly-f .btn{height:48px}
+.ly-c{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.ly-h{display:flex;align-items:center;gap:14px}
+.ly-h>b{font:900 40px var(--hf);line-height:1;color:var(--org)}.ly-h>b small{font-size:18px;color:var(--mute)}
+.ly-h span{font:700 14.5px var(--hf)}
+.ly-bar{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+.ly-bar i{aspect-ratio:1;border-radius:50%;border:2px dashed var(--line2,rgba(104,70,62,.25))}
+.ly-bar i.f{border:0;background:var(--org)}.ly-bar i.g{border-color:#f2a516}.ly-bar i.g.f{background:#f2a516}
+.ly-add{display:flex;align-items:center;justify-content:space-between;gap:10px;font:700 14px var(--hf)}
+.ly-q{min-width:34px;text-align:center;font-size:18px}
+.ly-c .btn.lg{width:100%;justify-content:center;height:50px}
+.ly-hi{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
+.ly-hi div{display:flex;flex-direction:column}.ly-hi span{font:700 13.5px var(--hf)}.ly-hi small{color:var(--mute);font-size:12px}

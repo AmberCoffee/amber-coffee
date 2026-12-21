@@ -133,5 +133,27 @@ window.AMBER_OPS = (() => {
   const feedback = () => Object.entries(FB || {}).map(([id, f]) => ({ key: id, ...f })).filter(f => f && f.stars).sort((a, b) => b.t - a.t);
   const settle = (key, by) => { FB[key] = Object.assign(FB[key] || {}, { done: Date.now(), doneBy: by }); saveFb(); fire(); return on ? fetch(`${DB}/amber/fb/${key}.json`, { method: "PATCH", body: JSON.stringify({ done: FB[key].done, doneBy: by }) }).then(r => r.ok).catch(() => false) : Promise.resolve(true); };
 
-  return { mPrice, isOut, setPrice, setOut, feedback, settle, CK, NOTES, WHY, today, addDay, ck, ckProg, cash, counted, cashDiff, lastFloat, wastes, drinkCost, tick, finish, reopen, saveCash, addWaste, delWaste, get status() { return status; }, get O() { return O; } };
+  // kad cop musang (owner 21 Dec): /amber/loyalty/<key> = { s: stamps ever, r: free drinks redeemed, h: { id: { t, by, br, a, x } } }. Same key as the app.
+  const LOY_N = 10;
+  const phoneDigits = (p) => { let d = String(p || "").replace(/\D/g, ""); if (d.startsWith("60")) d = d.slice(1); return /^0\d{8,10}$/.test(d) ? d : ""; };
+  const loyKey = async (p) => { const d = phoneDigits(p); if (!d || !window.crypto?.subtle) return ""; const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("amber-loy|" + d)); return [...new Uint8Array(h)].slice(0, 12).map(b => b.toString(16).padStart(2, "0")).join(""); };
+  const LOYL = {}; // local fallback when Firebase is off
+  const loyRead = async (k) => { if (!on) return { v: LOYL[k] || {}, etag: null }; const r = await fetch(`${DB}/amber/loyalty/${k}.json`, { headers: { "X-Firebase-ETag": "true" }, cache: "no-store" }); return { v: (await r.json()) || {}, etag: r.headers.get("ETag") }; };
+  const loyGet = async (k) => { const { v } = await loyRead(k); return { s: +v.s || 0, r: +v.r || 0, h: v.h || {} }; };
+  // add stamps (a) or redeem one free drink (x): read with ETag, write with if-match, retry if someone else wrote first
+  const loyChange = async (k, a, x, by, br) => {
+    for (let i = 0; i < 5; i++) {
+      const { v, etag } = await loyRead(k), s0 = +v.s || 0, r0 = +v.r || 0;
+      if (x && Math.floor((s0 - LOY_N * r0) / LOY_N) < 1) return { ok: false, why: "nofree", s: s0, r: r0 };
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5), h = Object.assign({}, v.h || {}, { [id]: { t: Date.now(), by, br, a: a || 0, x: x ? 1 : 0 } });
+      const keep = Object.keys(h).sort().slice(-40), nv = { s: s0 + (a || 0), r: r0 + (x ? 1 : 0), h: Object.fromEntries(keep.map(q => [q, h[q]])) };
+      if (!on) { LOYL[k] = nv; return { ok: true, ...nv }; }
+      const w = await fetch(`${DB}/amber/loyalty/${k}.json`, { method: "PUT", headers: etag ? { "if-match": etag } : {}, body: JSON.stringify(nv) });
+      if (w.ok) return { ok: true, ...nv };
+      if (w.status !== 412) return { ok: false, why: "net" };
+    }
+    return { ok: false, why: "busy" };
+  };
+  const loyAll = async () => { if (!on) return LOYL; try { const r = await fetch(`${DB}/amber/loyalty.json`, { cache: "no-store" }); return (await r.json()) || {}; } catch { return {}; } };
+  return { LOY_N, phoneDigits, loyKey, loyGet, loyChange, loyAll, mPrice, isOut, setPrice, setOut, feedback, settle, CK, NOTES, WHY, today, addDay, ck, ckProg, cash, counted, cashDiff, lastFloat, wastes, drinkCost, tick, finish, reopen, saveCash, addWaste, delWaste, get status() { return status; }, get O() { return O; } };
 })();
