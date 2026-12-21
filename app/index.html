@@ -842,20 +842,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   }, true);
   const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/>';
   const drawSnd = () => { const b = $("snd"); b.setAttribute("aria-pressed", !S.mute); b.setAttribute("aria-label", S.mute ? "Hidupkan bunyi" : "Senyapkan bunyi"); b.innerHTML = SPK + (S.mute ? '<path d="m17 9 5 6M22 9l-5 6"/></svg>' : '<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>'); };
-  // voice: "Welcome to Amber Coffee" once per visit, on the first tap (phones block sound before that)
-  const welcome = () => {
-    let said = false; try { said = sessionStorage.getItem("amberHi") === "1"; sessionStorage.setItem("amberHi", "1"); } catch {}
-    if (said || S.mute || !("speechSynthesis" in window)) return;
-    try {
-      const u = new SpeechSynthesisUtterance("Welcome to Amber Coffee!");
-      const vs = speechSynthesis.getVoices(), en = vs.filter(v => /^en/i.test(v.lang));
-      u.voice = en.find(v => /female|samantha|zira|google uk english female|karen|serena/i.test(v.name)) || en.find(v => /en-(GB|US)/i.test(v.lang)) || en[0] || null;
-      u.lang = u.voice ? u.voice.lang : "en-US"; u.rate = 1; u.pitch = 1.15; u.volume = 0.9;
-      speechSynthesis.cancel(); speechSynthesis.speak(u);
-    } catch {}
-  };
-  try { speechSynthesis.getVoices(); } catch {}
-  const firstTap = () => { ac(); welcome(); removeEventListener("pointerdown", firstTap, true); removeEventListener("keydown", firstTap, true); };
+  const firstTap = () => { ac(); removeEventListener("pointerdown", firstTap, true); removeEventListener("keydown", firstTap, true); };
   addEventListener("pointerdown", firstTap, true); addEventListener("keydown", firstTap, true);
 
   const replay = (el, cls) => { if (still || !el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
