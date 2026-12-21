@@ -343,3 +343,6 @@ body.ps{background:var(--paper);padding-bottom:110px}
 .ly-c .btn.lg{width:100%;justify-content:center;height:50px}
 .ly-hi{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
 .ly-hi div{display:flex;flex-direction:column}.ly-hi span{font:700 13.5px var(--hf)}.ly-hi small{color:var(--mute);font-size:12px}
+/* sign-in safety (21 Dec) */
+.pin-msg.lk{display:flex;flex-direction:column;gap:6px;align-items:center;color:var(--crit,#B3261E)}.pin-msg.lk small{font-weight:600;color:var(--ink2,#6b5a50);max-width:300px;line-height:1.45}
+.dev-tag{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;padding:6px 12px;border-radius:999px;background:var(--paper2,#f4ede4);font:700 12.5px var(--hf,inherit);color:var(--ink2,#6b5a50)}.dev-tag svg{width:15px;height:15px}

@@ -35,6 +35,7 @@
     edit: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
     count: "M20 11a8 8 0 0 0-14.9-3.5M4 4v4h4M4 13a8 8 0 0 0 14.9 3.5M20 20v-4h-4",
     store: "M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6",
+    mail: "M3 5h18v14H3zM4 6.5l8 6.5 8-6.5",
     phone: "M8 2.5h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2zM11 18.5h2",
     cal: "M4 6h16v15H4zM4 10h16M8 3v4M16 3v4",
     book: "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7",
@@ -455,8 +456,36 @@
       </div></div>`;
   };
 
+  // ----- sign-in safety (owner 21 Dec): locked accounts, shop device, boss email link -----
+  const GU = window.AMBER_GUARD; V.locks = V.locks || [];
+  const isBO = () => me()?.role === "bo";
+  // boss: every account; branch owner: only their branch's staff
+  const canAdm = (br) => isBoss() || (isBO() && br === me().br);
+  const pullLocks = () => (isBoss() || isBO()) && GU.lockedList().then(l => { l = l.filter(x => isBoss() || (x.br === me().br && x.id !== "__boss")); const was = JSON.stringify(V.locks); V.locks = l; if (JSON.stringify(l) !== was && (V.route === "tetapan" || l.length || was !== "[]") && !document.querySelector("#sheet.on") && !document.activeElement?.matches?.("input,textarea,select")) { const y = window.scrollY; render(); window.scrollTo(0, y); } });
+  const lockBar = () => (isBoss() || isBO()) && V.locks.length && V.route !== "tetapan" ? `<a class="lockbar" href="#tetapan">${ic("lock")}<span>${tn(`${V.locks.length} akaun disekat sebab PIN salah`, `${V.locks.length} account${V.locks.length > 1 ? "s" : ""} locked after wrong PINs`)}</span><b>${tn("Buka", "Unlock")}</b></a>` : "";
+  const mmss = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
+  const secCard = () => { const dv = GU.devBr(), on = GU.mailOn(), hs = ((GU.mcfg || {}).h || []).length;
+    return `<section class="card sec-c"><div class="ch"><div><h3>${tn("Keselamatan log masuk", "Sign-in safety")}</h3><p>${tn(`${GU.MAXF} PIN salah = akaun disekat 5 minit. Tiada aktiviti 15 minit = log keluar sendiri.`, `${GU.MAXF} wrong PINs = account locked 5 minutes. 15 minutes with no taps = signed out.`)}</p></div></div><div class="cb">
+      <div class="sc-b"><h4>${ic("lock")}${tn("Akaun disekat", "Locked accounts")}</h4>${V.locks.length ? `<div class="lk-l">${V.locks.map(x => { const b = D.BRANCHES.find(z => z.id === x.br); return `<div class="lk-r"><span class="lk-n"><b translate="no">${esc(x.name || x.id)}</b><small>${b ? esc(b.name) + " · " : ""}${tn(`tinggal ${mmss(x.until - Date.now())}`, `${mmss(x.until - Date.now())} left`)}</small></span><button class="btn pri sm" data-unlock="${esc(x.id)}">${ic("check")}${tn("Buka sekarang", "Unlock now")}</button></div>`; }).join("")}</div>` : `<p class="sub">${tn("Tiada akaun disekat sekarang.", "No locked accounts right now.")}</p>`}</div>
+      <div class="sc-b"><h4>${ic("phone")}${tn("Peranti ini", "This device")}</h4><p class="sub">${tn("Telefon atau tablet kaunter? Pilih cawangan: log masuk dan portal staf di peranti ini hanya tunjuk cawangan itu.", "A counter phone or tablet? Pick its branch: sign-in and the staff portal on this device show only that branch.")}</p>
+        <div class="seg dv-seg"><button class="${dv ? "" : "on"}" data-devbr="">${tn("Semua (peranti bos)", "All (boss device)")}</button>${D.BRANCHES.filter(b => isBoss() || b.id === me().br).map(b => `<button class="${dv === b.id ? "on" : ""}" data-devbr="${b.id}"><i class="dot" style="--c:${b.color}"></i>${esc(b.name)}</button>`).join("")}</div></div>
+      ${isBoss() ? ownersBlock() : ""}
+      ${isBoss() ? `<div class="sc-b"><h4>${ic("mail")}${tn("Pautan emel untuk bos", "Email link for the boss")} <span class="chip ${on ? "ok" : "mute"}">${on ? tn("Hidup", "On") : tn("Tutup", "Off")}</span></h4>
+        ${on ? `<p class="sub">${tn(`Selepas PIN bos/developer, pautan dihantar ke emel bos (${hs} emel didaftar). Peranti yang dah sah diingat 30 hari.`, `After the boss/developer PIN, a link is sent to the boss email (${hs} registered). A confirmed device is remembered for 30 days.`)}</p>
+          <div class="row-b"><button class="btn sec sm" data-mailoff>${tn("Tutup", "Turn off")}</button><button class="btn ghost sm" data-forget>${tn("Lupakan peranti ini", "Forget this device")}</button></div>`
+        : `<p class="sub">${tn("Lapisan kedua selepas PIN. Perlu Firebase Authentication (Email link) dihidupkan dulu. Ia hanya hidup bila anda buka pautan ujian, jadi takkan terkunci.", "A second step after the PIN. Needs Firebase Authentication (Email link) switched on first. It turns on only after you open the test link, so you can't get locked out.")}</p>
+          <div class="fld"><label for="mKey">${tn("Firebase Web API key", "Firebase Web API key")}</label><input id="mKey" autocomplete="off" spellcheck="false" placeholder="AIza..." value="${esc(V.mKey || (GU.mcfg || {}).key || "")}"></div>
+          <div class="fld"><label for="mMail">${tn("Emel bos", "Boss email")}</label><input id="mMail" type="email" autocomplete="email" placeholder="nama@gmail.com" value="${esc(V.mMail || "")}"></div>
+          <div class="row-b"><button class="btn pri sm" data-mailtest>${ic("mail")}${tn("Hantar pautan ujian", "Send test link")}</button></div>
+          <p class="hint">${tn("Buka pautan dalam browser yang sama dengan halaman ini.", "Open the link in the same browser as this page.")}</p>`}</div>` : ""}
+    </div></section>`; };
+  // boss picks one owner per branch from that branch's list (they sign in with their own 4-digit PIN)
+  const ownersBlock = () => `<div class="sc-b"><h4>${ic("star")}${tn("Owner cawangan", "Branch owners")}</h4><p class="sub">${tn("Owner cawangan jadi admin untuk cawangan dia: buka akaun disekat, tukar PIN staf, gaji, syif dan stok cawangan itu sahaja. Tak nampak cawangan lain atau laporan untung.", "A branch owner is admin for their own branch: unlock accounts, change staff PINs, pay, shifts and stock for that branch only. They don't see other branches or the profit report.")}</p>
+      <div class="ow-l">${D.BRANCHES.map(b => { const cur = (GU.owners[b.id] || "").replace(/^-$/, ""), st = HR.H.staff.filter(x => x.br === b.id).sort((x, y) => x.name.localeCompare(y.name)); return `<label class="ow-r"><span><i class="dot" style="--c:${b.color}"></i>${esc(b.name)}</span><select data-owner="${b.id}"><option value="">${esc(L("Belum ditetapkan", "Not set"))}</option>${st.map(x => `<option value="${x.id}" ${cur === x.id ? "selected" : ""}>${esc(x.name)}${HR.hasPin(x.id) ? "" : esc(L(" (tiada PIN)", " (no PIN)"))}</option>`).join("")}</select></label>`; }).join("")}</div>
+      <p class="hint">${tn("Owner tiada dalam senarai? Hantar nama dia, kami tambah.", "Owner not on the list? Send their name and we add them.")}</p></div>`;
+
   // ----- settings -----
-  const vSettings = () => `<div class="view"><div class="toolbar" style="margin-top:4px"><h2>Tetapan</h2></div>
+  const vSettings = () => `<div class="view"><div class="toolbar" style="margin-top:4px"><h2>Tetapan</h2></div>${secCard()}
     <div class="grid2" style="margin-top:0">
       <section class="card"><div class="ch"><div><h3>Pembekal</h3><p>Order stok dihantar ke nombor ini</p></div></div><div class="cb" style="display:flex;flex-direction:column;gap:14px">
         <div class="fld"><label for="wa">Nombor WhatsApp ${esc(supplierName())}</label><input id="wa" inputmode="tel" placeholder="contoh 012-345 6789" value="${esc(S.wa)}"><div class="hint">Disimpan dalam peranti ini.</div></div>
@@ -854,13 +883,13 @@
   // staff portal PIN (owner 18 Dec): only hashes are on the site; the owner keeps the list privately
   const pinBox = (s2) => `<div class="pinb"><span class="pinl">${ic("lock")}PIN</span>${HR.hasPin(s2.id) ? `<span class="chip ok">${ic("check")}${tn("PIN aktif", "PIN set")}</span>` : `<span class="chip mute">${tn("Belum ada PIN", "No PIN yet")}</span>`}</div>`;
   // PIN list + change (owner 21 Dec: only the boss changes PINs, staff cannot change their own)
-  const pinRow = (id, name, avHtml, len) => { const boss = ["boss", "dev"].includes(me()?.role), ed = V.pinEd === id;
+  const pinRow = (id, name, avHtml, len) => { const sx = HR.H.staff.find(x => x.id === id), boss = String(id).startsWith("__") ? isBoss() : canAdm(sx?.br), ed = V.pinEd === id;
     return `<div class="pinr${ed ? " ed" : ""}">${avHtml}<b translate="no">${esc(name)}</b>${ed ? `<input class="pin-in" id="pinIn" inputmode="numeric" maxlength="${len}" autocomplete="off" placeholder="${"0".repeat(len)}" aria-label="${esc(tn(`PIN baru ${len} digit`, `New ${len}-digit PIN`))}" data-plen="${len}"><button class="btn pri sm" data-pinsave="${id}">${ic("check")}${tn("Simpan", "Save")}</button><button class="ibtn sm" data-pinx aria-label="${esc(L("Batal", "Cancel"))}">${ic("x")}</button>`
       : `${HR.hasPin(id) ? `<span class="chip ok">${ic("check")}${tn("PIN aktif", "PIN set")}</span>` : `<span class="chip mute">${tn("Tanpa PIN", "No PIN")}</span>`}${boss ? `<button class="btn sec sm" data-pined="${id}">${ic("key")}${HR.hasPin(id) ? tn("Tukar", "Change") : tn("Buat PIN", "Set PIN")}</button>` : ""}`}</div>`; };
-  const pinSheet = () => { const H = HR.H, brs = D.BRANCHES.filter(b => V.branch === "all" || b.id === V.branch), boss = ["boss", "dev"].includes(me()?.role);
+  const pinSheet = () => { const H = HR.H, brs = D.BRANCHES.filter(b => V.branch === "all" || b.id === V.branch), boss = isBoss() || isBO();
     const ava = (t) => `<span class="av" style="--c:#1b120d">${t}</span>`;
     $("#sheet").innerHTML = `<div class="sh"><div style="flex:1"><h3>${tn("PIN portal staf", "Staff portal PINs")}</h3><p class="sub">${boss ? tn("Hanya bos boleh tukar PIN. PIN baru terus berfungsi di semua telefon. Nombor PIN tidak dipaparkan di sini; simpan senarai sendiri.", "Only the boss can change PINs. A new PIN works on every phone straight away. PINs are never shown here, so keep your own list.") : tn("Hanya bos boleh tukar PIN. Minta bos jika PIN perlu ditukar.", "Only the boss can change PINs. Ask the boss if a PIN needs changing.")}</p></div><button class="ibtn" data-close aria-label="Tutup">${ic("x")}</button></div>
-      <div class="sb">${boss ? `<div class="pgrp"><i class="dot" style="--c:#1b120d"></i>Admin & developer<span>${tn("6 digit", "6 digits")}</span></div><div class="pinl2">${pinRow("__admin", "Admin (bos)", ava("A"), 6)}${pinRow("__dev", "Developer", ava("D"), 6)}</div>` : ""}
+      <div class="sb">${isBoss() ? `<div class="pgrp"><i class="dot" style="--c:#1b120d"></i>Admin & developer<span>${tn("6 digit", "6 digits")}</span></div><div class="pinl2">${pinRow("__admin", "Admin (bos)", ava("A"), 6)}${pinRow("__dev", "Developer", ava("D"), 6)}</div>` : ""}
       ${brs.map(b => { const st = H.staff.filter(x => x.br === b.id).sort((x, y) => x.name.localeCompare(y.name)), n = st.filter(x => HR.hasPin(x.id)).length; return `<div class="pgrp"><i class="dot" style="--c:${b.color}"></i>${b.name}<span>${n}/${st.length}</span></div><div class="pinl2">${st.map(x => pinRow(x.id, x.name, av(x, 1), 4)).join("")}</div>`; }).join("")}</div>
       <div class="sf"><button class="btn pri" data-close>${ic("check")}${tn("Siap", "Done")}</button></div>`;
     $("#scrim").classList.add("on"); $("#sheet").classList.add("on"); const pi = $("#pinIn"); if (pi) { pi.focus(); pi.scrollIntoView({ block: "center" }); } };
@@ -1069,12 +1098,12 @@
   // ----- access & roles (19 Dec): who can sign in and what each role sees -----
   const vAccess = () => {
     const u = me(), mods = NAV.flatMap(([, items]) => items).filter(([id]) => id !== "akses");
-    const roles = [["boss", "star"], ["sv", "users"], ["staff", "cup"]];
+    const roles = [["boss", "star"], ["bo", "shield"], ["sv", "users"], ["staff", "cup"]];
     const has = (r, id) => { const a = AU.ALLOW[r]; return a === "*" || a.includes(id); };
     return `<div class="view">
     <div class="toolbar" style="margin-top:4px"><div><h2>${L("Akses & peranan", "Access & roles")}</h2><p class="sub">${L("Setiap orang log masuk dengan PIN dan nampak apa yang perlu sahaja.", "Everyone signs in with a PIN and sees only what they need.")}</p></div></div>
     <div class="grid3 rp-roles" style="margin-top:0">${roles.map(([r, i]) => { const n = r === "boss" ? 1 : D.BRANCHES.reduce((a, b) => a + AU.people(b.id).filter(s => AU.roleOf(s) === r).length, 0);
-      return `<section class="card ac-r ${r}"><span class="ac-i">${ic(i)}</span><h3>${tn(...AU.ROLE[r])}</h3><p>${r === "boss" ? L("Nampak semua: jualan, untung & kos, order pembekal, gaji, tetapan. Semua cawangan.", "Sees everything: sales, profit & cost, supplier orders, pay, settings. All branches.") : r === "sv" ? L("Urus cawangan sendiri sahaja: stok, kira stok, jadual syif, lulus permohonan, kehadiran.", "Runs their own branch only: stock, stock counts, roster, approvals, attendance.") : L("Cawangan sendiri: terima stok, kira stok, pengumuman, semak kod promo.", "Own branch: receive stock, count stock, announcements, check promo codes.")}</p><div class="ac-n"><b class="num">${n}</b> ${L("orang", "people")}</div></section>`; }).join("")}</div>
+      return `<section class="card ac-r ${r}"><span class="ac-i">${ic(i)}</span><h3>${tn(...AU.ROLE[r])}</h3><p>${r === "bo" ? L("Admin untuk cawangan sendiri: buka akaun disekat, tukar PIN staf cawangan, gaji, syif dan stok. Bos tetapkan di Tetapan.", "Admin for their own branch: unlock accounts, change their staff PINs, pay, shifts and stock. The boss sets them in Settings.") : r === "boss" ? L("Nampak semua: jualan, untung & kos, order pembekal, gaji, tetapan. Semua cawangan.", "Sees everything: sales, profit & cost, supplier orders, pay, settings. All branches.") : r === "sv" ? L("Urus cawangan sendiri sahaja: stok, kira stok, jadual syif, lulus permohonan, kehadiran.", "Runs their own branch only: stock, stock counts, roster, approvals, attendance.") : L("Cawangan sendiri: terima stok, kira stok, pengumuman, semak kod promo.", "Own branch: receive stock, count stock, announcements, check promo codes.")}</p><div class="ac-n"><b class="num">${n}</b> ${L("orang", "people")}</div></section>`; }).join("")}</div>
 
     <section class="card" style="margin-top:16px"><div class="ch"><div><h3>${L("Siapa nampak apa", "Who sees what")}</h3><p>${L("Tanda hijau = boleh buka.", "Green tick = can open.")}</p></div></div>
       <div style="overflow:auto"><table class="t ac-t"><thead><tr><th>${L("Halaman", "Page")}</th>${roles.map(([r]) => `<th class="c">${tn(...AU.ROLE[r])}</th>`).join("")}</tr></thead><tbody>${mods.map(([id, t, i]) => `<tr><td><span class="ac-m">${ic(i)}${t}</span></td>${roles.map(([r]) => `<td class="c">${has(r, id) ? `<span class="ac-y" aria-label="${esc(L("Ya", "Yes"))}">${ic("check")}</span>` : `<span class="ac-x" aria-label="${esc(L("Tidak", "No"))}">–</span>`}</td>`).join("")}</tr>`).join("")}</tbody></table></div></section>
@@ -1153,8 +1182,8 @@
       </div></section></div></div>`;
   };
 
-  // ----- menu: live prices + sold out today (21 Dec) -----
   const isBoss = () => ["boss", "dev"].includes(me()?.role);
+  // ----- menu: live prices + sold out today (21 Dec) -----
   const vMenu = () => {
     const bs = branches(), cat = V.mcat || "all", M = D.APP_MENU.map(m => ({ img: m.img, name: m.name, c: m.cat, price: m.price }));
     const cats = [...new Set(M.map(m => m.c))], list = M.filter(m => cat === "all" || m.c === cat);
@@ -1202,7 +1231,7 @@
     shell();
     const m = $("#content");
     const html = V.route === "dashboard" ? vDashboard() : V.route === "stok" ? vStock() : V.route === "order" ? vOrder() : V.route === "tetapan" ? vSettings() : V.route === "umum" ? vAnn() : V.route === "syif" ? vRoster() : V.route === "mohon" ? vReq() : V.route === "hadir" ? vAtt() : V.route === "gaji" ? vPay() : V.route === "pasukan" ? vTeam() : V.route === "kira" ? vKira() : V.route === "tally" ? vTally() : V.route === "resepi" ? vResepi() : V.route === "promo" ? vPromo() : V.route === "ringkasan" ? vNight() : V.route === "log" ? vLog() : V.route === "checklist" ? vCheck() : V.route === "tunai" ? vCash() : V.route === "sisa" ? vWaste() : V.route === "maklum" ? vFeedback() : V.route === "laporan" ? vReport() : V.route === "akses" ? vAccess() : V.route === "menu" ? vMenu() : SOON[V.route] ? vSoon(V.route) : vDashboard();
-    m.innerHTML = html;
+    m.innerHTML = lockBar() + html;
     const c = $("#chart"); if (c) lineChart(c, V.period === 30 ? 30 : 14);
     const rc = $("#rchart"); if (rc) repChart(rc);
     document.title = `${(TITLES[V.route] || TITLES.dashboard)[0]} · Amber Admin`;
@@ -1303,10 +1332,16 @@
     if (t.matches("[data-cell]")) { openCell(t.dataset.cell); return; }
     if (t.matches("[data-assign]")) { HR.reload(); const k = t.dataset.k, ids = HR.H.roster[k] ||= [], id = t.dataset.assign, s = SN(id), on = ids.includes(id);
       if (on) ids.splice(ids.indexOf(id), 1); else ids.push(id); HR.save(); window.AMBER_SYNC?.setSlot(k, ids.slice()); act(`${on ? "Buang" : "Letak"} ${s.name} ${on ? "dari" : "dalam"} syif ${keyLbl(k)}`, `${on ? "Removed" : "Put"} ${s.name} ${on ? "from" : "on"} shift ${keyLbl(k)}`, "staf"); save(); openCell(k); render(); $("#scrim").classList.add("on"); return; }
+    if (t.matches("[data-unlock]")) { const id = t.dataset.unlock, x = V.locks.find(z => z.id === id); if (!x || !canAdm(x.br) || (!isBoss() && id === "__boss")) return; t.disabled = true; GU.clear(id).then(() => { V.locks = V.locks.filter(z => z.id !== id); act(`Buka akaun disekat: ${x?.name || id}`, `Unlocked account: ${x?.name || id}`, "set"); save(); render(); toast(L("Akaun dibuka. Boleh cuba PIN semula.", "Unlocked. They can try their PIN again.")); }); return; }
+    if (t.matches("[data-devbr]")) { if (!isBoss() && !(isBO() && (!t.dataset.devbr || t.dataset.devbr === me().br))) return; GU.setDevBr(t.dataset.devbr); const b = D.BRANCHES.find(z => z.id === t.dataset.devbr); act(`Peranti ini: ${b ? b.name : "semua"}`, `This device: ${b ? b.name : "all"}`, "set"); save(); render(); toast(b ? L(`Peranti ini dikunci untuk ${b.name}`, `This device is tied to ${b.name}`) : L("Peranti ini tunjuk semua cawangan", "This device shows every branch")); return; }
+    if (t.matches("[data-mailtest]")) { if (!isBoss()) return; const k = $("#mKey").value.trim(), em = $("#mMail").value.trim(); V.mKey = k; V.mMail = em; if (!k || !em) { toast(L("Isi API key dan emel", "Fill in the API key and email"), "alert"); return; } t.disabled = true;
+      GU.sendLink(em, me(), { key: k }).then(() => { toast(L(`Pautan ujian dihantar ke ${em}. Buka dalam browser ini.`, `Test link sent to ${em}. Open it in this browser.`)); act("Hantar pautan emel ujian", "Sent test email link", "set"); save(); }).catch(e => toast(L("Tak dapat hantar: ", "Could not send: ") + (e.message || e), "alert")).finally(() => { t.disabled = false; }); return; }
+    if (t.matches("[data-mailoff]")) { if (!isBoss()) return; GU.mailOff().then(() => { act("Tutup pautan emel bos", "Turned off boss email link", "set"); save(); render(); toast(L("Pautan emel ditutup. Bos masuk dengan PIN sahaja.", "Email link off. The boss signs in with the PIN only.")); }); return; }
+    if (t.matches("[data-forget]")) { GU.forget(); toast(L("Peranti ini akan minta emel pada log masuk seterusnya.", "This device will ask for the email next sign-in.")); return; }
     if (t.matches("[data-pinlist]")) { V.pinEd = null; pinSheet(); return; }
-    if (t.matches("[data-pined]")) { if (!["boss", "dev"].includes(me()?.role)) return; V.pinEd = t.dataset.pined; pinSheet(); return; }
+    if (t.matches("[data-pined]")) { const sx = HR.H.staff.find(x => x.id === t.dataset.pined); if (!(String(t.dataset.pined).startsWith("__") ? isBoss() : canAdm(sx?.br))) return; V.pinEd = t.dataset.pined; pinSheet(); return; }
     if (t.matches("[data-pinx]")) { V.pinEd = null; pinSheet(); return; }
-    if (t.matches("[data-pinsave]")) { if (!["boss", "dev"].includes(me()?.role)) return; pinSave(t.dataset.pinsave); return; }
+    if (t.matches("[data-pinsave]")) { const id = t.dataset.pinsave, sx = HR.H.staff.find(x => x.id === id); if (!(String(id).startsWith("__") ? isBoss() : canAdm(sx?.br))) return; pinSave(t.dataset.pinsave); return; }
     if (t.matches("[data-pickopen]")) { HR.reload(); window.AMBER_SYNC ? window.AMBER_SYNC.setPickOpen(!HR.H.pickOpen) : (HR.H.pickOpen = !HR.H.pickOpen, HR.save()); act(HR.H.pickOpen ? "Buka pilihan syif awal" : "Tutup pilihan syif", HR.H.pickOpen ? "Opened shift picking early" : "Closed shift picking", "staf"); save(); render(); return; }
     if (t.matches("[data-pickclear]")) { if (!confirm(L("Kosongkan semua syif minggu depan untuk cawangan ini?", "Clear all of next week's shifts for this branch?"))) return; HR.reload(); const br = hrBr(); const ks = HR.weekDays(HR.pickWeek()).flatMap(d => HR.SLOTS.map(sl => HR.key(br, d, sl.id))); ks.forEach(k => { HR.H.roster[k] = []; }); HR.save(); window.AMBER_SYNC?.pushKeys(ks); act(`Kosongkan jadual minggu depan ${BR[br].name}`, `Cleared next week's roster for ${BR[br].name}`, "staf"); save(); render(); return; }
     if (t.matches("[data-autofill]")) { const ws = HR.addDays(HR.weekStart(HR.today()), 7 * (V.wo || 0)); const n = HR.autoFill(ws); HR.save(); window.AMBER_SYNC?.pushKeys(HR.weekDays(ws).flatMap(d => D.BRANCHES.flatMap(b => HR.SLOTS.map(sl => HR.key(b.id, d, sl.id))))); if (n) act(`Isi automatik jadual syif minggu ${dShortBM(ws)} (${n} tempat)`, `Auto-filled shift roster for week of ${dShortBM(ws)} (${n} places)`, "staf"); save(); render(); toast(n ? L(`${n} tempat diisi, ikut jadual kelas`, `${n} places filled around class timetables`) : L("Tiada staf lain yang lapang", "No other staff are free"), n ? "check" : "alert"); return; }
@@ -1335,6 +1370,8 @@
   $("#scrim").addEventListener("click", () => { closeSheet(); $("#app").classList.remove("drawer"); $("#scrim").classList.remove("on"); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeSheet(); $("#app").classList.remove("drawer"); } });
   document.addEventListener("change", (e) => {
+    if (e.target.matches("[data-owner]")) { if (!isBoss()) return; const br = e.target.dataset.owner, id = e.target.value, x = HR.H.staff.find(z => z.id === id), b = D.BRANCHES.find(z => z.id === br);
+      GU.setOwner(br, id).then(okk => { act(x ? `Owner ${b.name}: ${x.name}` : `Buang owner ${b.name}`, x ? `${b.name} owner: ${x.name}` : `Removed ${b.name} owner`, "set"); save(); toast(okk ? (x ? L(`${x.name} kini owner ${b.name}`, `${x.name} is now the ${b.name} owner`) : L("Owner dibuang", "Owner removed")) : L("Disimpan di peranti ini sahaja (tiada sambungan)", "Saved on this device only (no connection)")); }); return; }
     const t = e.target;
     if (t.id === "brsel") { V.branch = t.value; localStorage.setItem("amber-admin-br", V.branch); render(); }
     else if (t.id === "shb") { SH.b = t.value; if (SH.kind === "set") SH.q = S.stock[SH.b][SH.code] ?? 0; drawSheet(); }
@@ -1366,7 +1403,8 @@
   let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { const c = $("#chart"); if (c) lineChart(c, V.period === 30 ? 30 : 14); const rc = $("#rchart"); if (rc) repChart(rc); }, 150); });
   window.addEventListener("hashchange", route);
 
-  const boot = () => { applyUser(); buildSample(); route(); loadLive(); if (me()) act(`Log masuk (${AU.ROLE[me().role][0]})`, `Signed in (${AU.ROLE[me().role][1]})`, "set"), save(); };
+  document.addEventListener("amber-mail-ok", () => { toast(L("Pautan emel bos dah hidup.", "Boss email link is on.")); if (V.route === "tetapan") render(); });
+  const boot = () => { applyUser(); buildSample(); route(); loadLive(); pullLocks(); setInterval(pullLocks, 15e3); setInterval(() => { if (V.route === "tetapan" && V.locks.length && !document.activeElement?.matches?.("input")) { const y = window.scrollY; render(); window.scrollTo(0, y); } }, 1000); if (me()) act(`Log masuk (${AU.ROLE[me().role][0]})`, `Signed in (${AU.ROLE[me().role][1]})`, "set"), save(); };
   if (me()) boot(); else AU.gate(() => boot());
   setInterval(() => { if (!V.live) { buildSample(); if (V.route === "dashboard" && !$("#chart.hov")) render(); } }, 5 * 60e3);
 })();
