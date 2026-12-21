@@ -525,25 +525,27 @@
       <div class="card kpi"><span class="kl">${L("Ahli kad cop", "Stamp card members")}</span><b class="num">${all.length}</b><small>${L("ikut nombor telefon", "by phone number")}</small></div>
       <div class="card kpi"><span class="kl">${L("Cop diberi", "Stamps given")}</span><b class="num">${int(st30)}</b><small>${L("30 hari", "30 days")}</small></div>
       <div class="card kpi"><span class="kl">${L("Air percuma ditebus", "Free drinks redeemed")}</span><b class="num">${red30}</b><small>${L("30 hari", "30 days")}</small></div>
-      <div class="card kpi"><span class="kl">${L("Sedia ditebus", "Ready to redeem")}</span><b class="num">${ready}</b><small>${L("pelanggan ada 10 cop", "customers with 10 stamps")}</small></div></div>
-    <div class="note" style="margin-bottom:16px">${ic("star")}<span>${L("<b>Kad cop musang:</b> setiap cawan dibayar = 1 cop, 10 cop = 1 air percuma (air paling murah dalam order). Staf tambah cop dan tebus di <b>portal staf > Kedai > Kad cop pelanggan</b>.", "<b>Fox stamp card:</b> every paid cup = 1 stamp, 10 stamps = 1 free drink (the cheapest in the order). Staff add stamps and redeem in <b>staff portal > Shop > Customer stamp card</b>.")}</span></div>`;
+      <div class="card kpi"><span class="kl">${L("Sedia ditebus", "Ready to redeem")}</span><b class="num">${ready}</b><small>${tn(`pelanggan ada ${N} cop`, `customers with ${N} stamps`)}</small></div></div>
+    <div class="note" style="margin-bottom:16px">${ic("star")}<span>${tn(`<b>Kad cop:</b> setiap cawan dibayar = 1 cop, ${N} cop = 1 air percuma (air paling murah dalam order).`, `<b>Stamp card:</b> every paid cup = 1 stamp, ${N} stamps = 1 free drink (the cheapest in the order).`)}</span></div>`;
   };
-  const vPromo = () => `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>Promo & kod</h2><p class="sub">Semak kod game di kaunter dan urus promo.</p></div></div>
+  // promo (owner 21 Dec): game removed, one promo = buy N free 1 on the phone stamp card. Edited here, read live by the app and staff portal.
+  const vPromo = () => { const P = OP.promo(), boss = ["boss", "dev"].includes(me()?.role), d = (V.pdDirty && V.pd) || (V.pd = { ...P }), n = Math.max(1, Math.min(20, +d.n || 3));
+    const dirty = ["on", "n", "title", "text"].some(k => String(d[k]) !== String(P[k]));
+    return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>${L("Promo", "Promo")}</h2><p class="sub">${L("Promo kad cop dalam app. Tukar di sini, app dan portal staf terus ikut.", "The stamp card promo in the app. Change it here and the app and staff portal follow at once.")}</p></div><div class="grow"></div>${opsLive()}</div>
     ${loySec()}
     <div class="grid2" style="margin-top:0">
-      <section class="card verify"><div class="ch"><span class="vi">${ic("tag")}</span><div><h3>Semak kod Musang Kejar</h3><p>Pelanggan tunjuk kod dari app. Setiap kod hanya boleh guna sekali.</p></div></div>
-        <div class="cb"><div class="vrow"><input id="vc" placeholder="MUSANG-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(CHK?.code || "")}"><button class="btn pri" data-verify>${ic("search")}Semak</button></div>
-        ${CHK ? CHK.st === "ok" ? `<div class="vres ok">${ic("check")}<div><b>Kod sah. Diskaun 10% untuk harga air.</b><small>Belum pernah digunakan.</small></div><button class="btn pri sm" data-redeem>${ic("check")}Tanda sudah guna</button></div>`
-          : CHK.st === "used" ? `<div class="vres crit">${ic("x")}<div><b>Kod sudah digunakan</b><small>${BR[CHK.u.b]?.name || ""} · <span translate="no">${esc(CHK.u.by || "")}</span> · ${tn(ago(CHK.u.t), ago(CHK.u.t))}</small></div></div>`
-          : CHK.st === "done" ? `<div class="vres ok">${ic("check")}<div><b>Siap. Kod ditanda sudah guna.</b><small>Beri diskaun 10% di POS.</small></div></div>`
-          : `<div class="vres warn">${ic("alert")}<div><b>Format kod salah</b><small>Kod betul nampak macam MUSANG-7KQ2.</small></div></div>` : ""}
-        <div class="note" style="margin-top:14px">${ic("lock")}<span>Sekarang senarai kod yang dah guna disimpan dalam peranti ini. Bila Odoo disambung, ia dikongsi semua cawangan supaya kod tak boleh guna dua kali di cawangan lain.</span></div>
-        <h4 class="mini">Kod terkini digunakan</h4><div class="log">${S.used.slice(0, 5).map(u => `<div class="lg"><span class="li in">${ic("tag")}</span><div><b translate="no">${esc(u.code)}</b><small>${BR[u.b]?.name || ""} · <span translate="no">${esc(u.by || "Staf")}</span></small></div><small>${tn(ago(u.t), ago(u.t))}</small></div>`).join("") || `<div class="empty">Belum ada</div>`}</div></div></section>
-      <section class="card"><div class="ch"><div><h3>Promo aktif</h3><p>Hidupkan atau tutup promo</p></div><div class="grow"></div><button class="btn sec sm" data-newpromo>${ic("plus")}Promo baru</button></div>
-        <div class="cb"><div class="plist">${S.promos.map(p => `<div class="pr${p.on ? "" : " off"}"><span class="pv${p.kind === "free" ? " f31" : ""}">${p.kind === "free" ? `<span>10<small>=</small>1</span>` : p.kind === "rm" ? `RM${p.val}` : `${p.val}%`}</span><div><b translate="no">${esc(p.name)}</b><span class="pstat ${p.on ? "on" : ""}">${p.on ? "Aktif" : "Tak aktif"}</span><small>${p.code ? `<span translate="no" class="kod">${esc(p.code)}</span> · ` : ""}<span translate="no">${esc(p.note || "")}</span></small><small><b class="num">${p.uses}</b> kali digunakan · ${p.br.length === 3 ? "Semua cawangan" : p.br.map(b => BR[b].name).join(", ")}</small></div>
-          <div class="pact"><button class="tog" role="switch" aria-checked="${p.on}" data-tog="${p.id}" aria-label="${esc(L("Hidupkan promo", "Turn promo on"))}"><i></i></button><button class="xbtn" data-delpromo="${p.id}" aria-label="Padam promo" title="Padam promo">${ic("trash")}</button></div></div>`).join("")}</div>
-        <div class="note" style="margin-top:12px">${ic("phone")}<span>Promo baru akan keluar dalam app bila menu dikongsi siap (20 Dis).</span></div></div></section>
-    </div></div>`;
+      <section class="card pe"><div class="ch"><div><h3>${L("Tetapan promo", "Promo settings")}</h3><p>${boss ? L("Hanya bos boleh ubah.", "Only the boss can change this.") : L("Hanya bos boleh ubah. Anda boleh lihat sahaja.", "Only the boss can change this. You can view it.")}</p></div><div class="grow"></div>
+        <button class="tog" role="switch" aria-checked="${!!d.on}" data-pon ${boss ? "" : "disabled"} aria-label="${esc(L("Hidupkan promo", "Turn promo on"))}"><i></i></button></div>
+        <div class="cb">
+          <div class="fld"><label>${L("Berapa cawan dibayar untuk 1 percuma", "Paid cups for 1 free")}</label><div class="pe-n"><div class="step"><button data-pn="-1" ${boss ? "" : "disabled"} aria-label="-">−</button><b class="num">${n}</b><button data-pn="1" ${boss ? "" : "disabled"} aria-label="+">+</button></div><span>${tn(`Beli ${n}, percuma 1 (air ke-${n + 1} percuma)`, `Buy ${n}, get 1 free (drink no. ${n + 1} is free)`)}</span></div></div>
+          <div class="fld"><label for="pTi">${L("Tajuk dalam app", "Title in the app")}</label><input id="pTi" data-pf="title" maxlength="40" value="${esc(d.title || "")}" ${boss ? "" : "disabled"}></div>
+          <div class="fld"><label for="pTx">${L("Penerangan dalam app", "Description in the app")}</label><textarea id="pTx" data-pf="text" rows="2" maxlength="120" ${boss ? "" : "disabled"}>${esc(d.text || "")}</textarea></div>
+          ${boss ? `<div class="pe-a"><button class="btn pri" data-psave ${dirty ? "" : "disabled"}>${ic("check")}${L("Simpan & terbit", "Save & publish")}</button>${dirty ? `<button class="btn sec" data-preset>${L("Batal", "Undo")}</button>` : `<small class="mute">${L("Tiada perubahan", "No changes")}</small>`}</div>` : ""}
+        </div></section>
+      <section class="card pe-pv"><div class="ch"><div><h3>${L("Pratonton dalam app", "Preview in the app")}</h3><p>${d.on ? L("Kad promo di halaman utama app", "Promo card on the app home screen") : L("Promo ditutup: kad ini dan kad cop tak keluar dalam app", "Promo off: this card and the stamp card don't show in the app")}</p></div></div>
+        <div class="cb"><div class="pe-card${d.on ? "" : " off"}"><span class="pe-free">PERCUMA</span><b translate="no">${esc(d.title || "")}</b><p translate="no">${esc(d.text || "")}</p><div class="pe-bar">${Array.from({ length: n }, () => `<i></i>`).join("")}<i class="g">FREE</i></div></div>
+        <p class="sub" style="margin-top:12px">${L("Cop dikira ikut nombor telefon. Staf tambah cop dan tebus di portal staf > Kedai > Kad cop pelanggan.", "Stamps are kept by phone number. Staff add and redeem them in staff portal > Shop > Customer stamp card.")}</p></div></section>
+    </div></div>`; };
   const openPromo = () => {
     $("#sheet").innerHTML = `<div class="sh"><h3>Promo baru</h3><button class="ibtn" data-close aria-label="Tutup">${ic("x")}</button></div>
       <div class="sb"><div class="fld"><label for="pN">Nama promo</label><input id="pN" placeholder="contoh Diskaun Minggu Peperiksaan"></div>
@@ -1212,6 +1214,12 @@
     const t = e.target.closest("button,a,[data-br]"); if (!t) { return; }
     if (t.matches("[data-dn]")) { const [k, n] = t.dataset.dn.split("|"); V[k] = +n === 0 ? OP.today() : OP.addDay(V[k] || OP.today(), +n); if (V[k] > OP.today()) V[k] = OP.today(); render(); return; }
     if (t.matches("[data-fbf]")) { V.fbf = t.dataset.fbf; render(); return; }
+    if (t.matches("[data-pon]")) { if (!["boss", "dev"].includes(me()?.role)) return; V.pd.on = !V.pd.on; V.pdDirty = 1; render(); return; }
+    if (t.matches("[data-pn]")) { V.pd.n = Math.max(1, Math.min(20, (+V.pd.n || 3) + +t.dataset.pn)); V.pdDirty = 1; render(); return; }
+    if (t.matches("[data-preset]")) { V.pd = null; V.pdDirty = 0; render(); return; }
+    if (t.matches("[data-psave]")) { if (!["boss", "dev"].includes(me()?.role)) return; const d = { on: !!V.pd.on, n: Math.max(1, Math.min(20, +V.pd.n || 3)), title: (V.pd.title || "").trim() || `Beli ${V.pd.n}, percuma 1`, text: (V.pd.text || "").trim() };
+      OP.setPromo(d).then(ok => toast(ok ? L("Promo diterbitkan. App terus ikut.", "Promo published. The app follows now.") : L("Disimpan dalam peranti ini sahaja. Semak internet.", "Saved on this device only. Check the internet."), ok ? "check" : "alert"));
+      act(`Promo: ${d.on ? "hidup" : "tutup"}, beli ${d.n} percuma 1`, `Promo: ${d.on ? "on" : "off"}, buy ${d.n} get 1 free`, "set"); save(); V.pd = null; V.pdDirty = 0; render(); return; }
     if (t.matches("[data-mcat]")) { V.mcat = t.dataset.mcat; render(); return; }
     if (t.matches("[data-mout]")) { const n = t.dataset.mout, b = t.dataset.b, on = !OP.isOut(b, n); OP.setOut(b, n, on); act(on ? `${n} habis hari ini (${BR[b].name})` : `${n} ada semula (${BR[b].name})`, on ? `${n} sold out today (${BR[b].name})` : `${n} back on (${BR[b].name})`, "stock"); save(); render(); toast(on ? L("Ditanda habis. App terus ikut.", "Marked sold out. The app follows now.") : L("Air ada semula", "Drink is back on")); return; }
     if (t.matches("[data-mreset]")) { const n = t.dataset.mreset; OP.setPrice(n, null); act(`Harga ${n} kembali asal`, `${n} back to base price`, "set"); save(); render(); toast(L("Harga asal digunakan", "Base price restored")); return; }
@@ -1344,6 +1352,7 @@
   });
   document.addEventListener("input", (e) => {
     const t = e.target;
+    if (t.matches("[data-pf]") && V.pd) { V.pd[t.dataset.pf] = t.value; V.pdDirty = 1; const b = $("[data-psave]"); if (b) b.disabled = false; const pv = $(".pe-card " + (t.dataset.pf === "title" ? "b" : "p")); if (pv) pv.textContent = t.value; return; }
     if (t.id === "tq") { V.tq = t.value; const pos = t.selectionStart; render(); const n = $("#tq"); n.focus(); n.setSelectionRange(pos, pos); }
     else if (t.id === "q") { V.q = t.value; const pos = t.selectionStart; render(); const n = $("#q"); n.focus(); n.setSelectionRange(pos, pos); }
     else if (t.closest(".bigstep")) { SH.q = t.value; const p = $("#sheet .preview"); if (p) { const it = ITEM[SH.code], have = S.stock[SH.b][SH.code] ?? 0, after = SH.kind === "in" ? have + (+SH.q || 0) : (+SH.q || 0), s = st(after, it); p.className = "preview " + (s === "ok" ? "" : s); p.innerHTML = `${ic(ST[s][2])}<span>${esc(L("Stok selepas ini:", "Stock after this:"))} <b class="num">${pk(after)}</b> ${esc(L(it.unit, window.AMBER_T[it.unit] || it.unit))} · ${esc(L(ST[s][0], ST[s][1]))}</span>`; p.querySelector("span").setAttribute("translate", "no"); } }
@@ -1351,7 +1360,7 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "pinIn" && V.pinEd) { e.preventDefault(); pinSave(V.pinEd); } });
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches?.("[data-mprice]")) { e.preventDefault(); e.target.blur(); } });
   document.addEventListener("amber-lang", () => render());
-  let opsT; document.addEventListener("amber-ops", () => { clearTimeout(opsT); opsT = setTimeout(() => { if (["checklist", "tunai", "sisa", "laporan", "maklum", "menu"].includes(V.route) && !document.querySelector("#sheet.on") && !(V.route === "menu" && document.activeElement?.matches("[data-mprice]")) && me()) { const y = window.scrollY; render(); window.scrollTo(0, y); } }, 300); });
+  let opsT; document.addEventListener("amber-ops", () => { clearTimeout(opsT); opsT = setTimeout(() => { if (["checklist", "tunai", "sisa", "laporan", "maklum", "menu", "promo"].includes(V.route) && !document.activeElement?.matches?.("[data-pf]") && !document.querySelector("#sheet.on") && !(V.route === "menu" && document.activeElement?.matches("[data-mprice]")) && me()) { const y = window.scrollY; render(); window.scrollTo(0, y); } }, 300); });
   document.addEventListener("amber-sync", () => { if (["syif", "pasukan", "gaji", "hadir"].includes(V.route) && !document.querySelector("#sheet.on")) render(); });
   window.addEventListener("storage", (e) => { if (e.key === HR.KEY) { HR.reload(); if (["syif", "pasukan", "gaji", "hadir"].includes(V.route)) render(); } });
   let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { const c = $("#chart"); if (c) lineChart(c, V.period === 30 ? 30 : 14); const rc = $("#rchart"); if (rc) repChart(rc); }, 150); });

@@ -187,6 +187,11 @@ const amberMon = { Jan: "Jan", Feb: "Feb", Mac: "Mar", Apr: "Apr", Mei: "May", J
 const amberOpts = (s) => s.replace(/Kurang manis/g, "Less sugar").replace(/Lebih manis/g, "More sugar").replace(/Tanpa ais/g, "No ice").replace(/Kurang ais/g, "Less ice").replace(/Lebih ais/g, "More ice");
 const amberTr = (s) => (window.AmberLang ? window.AmberLang.t(s) : s);
 window.AMBER_R = [
+  [/^Kad cop: (\d+)\/(\d+) cop$/, "Stamp card: $1/$2 stamps"],
+  [/^Kad cop: Beli (\d+), percuma 1$/, "Stamp card: buy $1, get 1 free"],
+  [/^Beli (\d+), percuma 1$/, "Buy $1, get 1 free"],
+  [/^Setiap cawan = 1 cop\. Kumpul (\d+) cop, air ke-(\d+) kami belanja\.$/, "Every cup = 1 stamp. Collect $1 stamps and drink no. $2 is on us."],
+  [/^Setiap cawan yang dibayar = 1 cop, disimpan ikut nombor telefon anda \(tukar telefon pun tak hilang\)\. Staf tambah cop bila anda dah bayar\. Cukup (\d+) cop, tekan Guna dalam bakul dan air paling murah dalam order itu percuma\. Staf tebus di kaunter\.$/, "Every paid cup = 1 stamp, saved under your phone number (it stays even if you change phones). Staff add stamps once you've paid. At $1 stamps, tap Use in the bag and the cheapest drink in that order is free. Staff redeem it at the counter."],
   [/^Kad cop musang: (\d+)\/10 cop$/, "Fox stamp card: $1/10 stamps"],
   [/^Tahniah! (\d+) air percuma menunggu$/, "Yay! $1 free drinks waiting"],
   [/^(\d+) cop lagi untuk air percuma\. Staf tambah cop bila anda dah bayar\.$/, "$1 more stamps to a free drink. Staff add stamps once you've paid."],

@@ -458,8 +458,8 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
       <div class="rail" id="promos">
         <button class="promo p1" type="button" id="promo1">
           <span class="free">PERCUMA</span>
-          <h3>Kad cop musang</h3>
-          <p>Setiap cawan = 1 cop. Kumpul 10 cop, air seterusnya kami belanja.</p>
+          <h3 id="p1T">Beli 3, percuma 1</h3>
+          <p id="p1S">Setiap cawan = 1 cop. Kumpul 3 cop, air ke-4 kami belanja.</p>
           <span class="cta"><span>Pilih air</span></span>
           <span class="cups"><img src="img/mocha.webp" alt=""><img src="img/honey-matcha-latte.webp" alt=""><img src="img/chocolate.webp" alt=""><img src="img/signature-amber-latte.webp" alt=""></span>
         </button>
@@ -766,13 +766,16 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const count = () => sumOf(S.cart);
   // ---- kad cop musang by phone (owner 21 Dec, replaces per-order buy 3 free 1): every paid cup = 1 stamp, 10 stamps = 1 free drink.
   // Staff add stamps and redeem in the staff portal (Kedai > Kad cop). Firebase /amber/loyalty/<sha256 of phone, 24 hex> = { s: stamps ever, r: free drinks redeemed }.
-  const LOY_N = 10;
+  // promo settings live from Amber Admin > Promo (owner 21 Dec: buy 3 free 1, game removed): /amber/promo = { on, n, title, text }
+  const PDEF = { on: true, n: 3, title: "Beli 3, percuma 1", text: "Setiap cawan = 1 cop. Kumpul 3 cop, air ke-4 kami belanja." };
+  let PROMO = PDEF; try { PROMO = Object.assign({}, PDEF, JSON.parse(localStorage.getItem("amberPromo1") || "null") || {}); } catch {}
+  const loyN = () => Math.max(1, Math.min(20, +PROMO.n || 3)), promoOn = () => PROMO.on !== false;
   let LOY = null; try { LOY = JSON.parse(localStorage.getItem("amberLoy1") || "null"); } catch {}
   const phoneDigits = (p) => { let d = String(p || "").replace(/\D/g, ""); if (d.startsWith("60")) d = d.slice(1); return /^0\d{8,10}$/.test(d) ? d : ""; };
   const loyKey = async (p) => { const d = phoneDigits(p); if (!d || !window.crypto?.subtle) return ""; const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("amber-loy|" + d)); return [...new Uint8Array(h)].slice(0, 12).map(b => b.toString(16).padStart(2, "0")).join(""); };
-  const loyBal = () => LOY ? Math.max(0, (LOY.s || 0) - LOY_N * (LOY.r || 0)) : 0;
-  const loyFree = () => Math.floor(loyBal() / LOY_N);
-  const freeOf = (n) => n && S.redeem && loyFree() ? 1 : 0; // one free drink per order, only when the customer taps "Guna"
+  const loyBal = () => LOY ? Math.max(0, (LOY.s || 0) - loyN() * (LOY.r || 0)) : 0;
+  const loyFree = () => Math.floor(loyBal() / loyN());
+  const freeOf = (n) => n && promoOn() && S.redeem && loyFree() ? 1 : 0; // one free drink per order, only when the customer taps "Guna"
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
   const GAME_ON = false; // Musang Kejar switched off for now (owner 21 Dis); codes already won still work. true = game back
   const gLocked = () => S.gameDay === today() && S.wonDay !== today(); // one try a day for every phone (owner 17 Dis): pressing Start uses it, closing mid-game counts; only a win today allows replays
@@ -1099,7 +1102,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     const tag = S.edit ? `✏️ *TUKAR ORDER* · ganti order ${S.edit}` : !openNow() ? `⏰ *PRA-ORDER* · sila proses bila kedai buka (${nextOpen()})` : "";
     return rcpt(
       [`☕ *AMBER COFFEE*`, `_Order ${S.pid || "baru"}_`, tag],
-      [`🧾 *PESANAN*`, ...itemLines(S.cart), "", `*Jumlah: ${n} cawan*`, fr.n ? `🎁 Percuma: ${freeTxt(fr)} _(kad cop ${LOY_N}/${LOY_N}, staf tebus)_` : "", phoneDigits(S.phone) && n - fr.n > 0 ? `🐾 Kad cop: tambah ${n - fr.n} cop selepas bayar` : "", code ? `🏷️ Kod 10%: ${code} _(harga air sahaja)_` : ""],
+      [`🧾 *PESANAN*`, ...itemLines(S.cart), "", `*Jumlah: ${n} cawan*`, fr.n ? `🎁 Percuma: ${freeTxt(fr)} _(kad cop ${loyN()}/${loyN()}, staf tebus)_` : "", promoOn() && phoneDigits(S.phone) && n - fr.n > 0 ? `🐾 Kad cop: tambah ${n - fr.n} cop selepas bayar` : "", code ? `🏷️ Kod 10%: ${code} _(harga air sahaja)_` : ""],
       [`📍 *${S.mode ? "HANTAR" : "AMBIL SENDIRI"}*`, `Cawangan: UiTM ${BR[S.branch][0]}`, S.mode ? `Hantar ke: ${S.college}, ${S.addr.trim() || "(blok/bilik belum diisi)"}` : "", S.mode ? `Caj hantar: ${FEE}` : "", `Masa: ${timeTxt()}`],
       [`💳 *BAYARAN*`, S.pay === "QR" ? (proofUrl ? `QR · *SUDAH BAYAR*\nBukti bayaran: ${proofUrl}` : "QR · *SUDAH BAYAR* (screenshot dilampirkan)") : S.pay === "Online" ? PAYLINE : "Tunai · bayar dulu sebelum air dibuat", (() => { const T = totalOf(S.cart, codeOn()); return T ? `*Jumlah bayar: ${rm(T.total + (S.mode ? DFEE : 0))}*${S.mode ? ` _(termasuk caj hantar ${FEE})_` : ""}` : ""; })()],
       [`👤 *PELANGGAN*`, `Nama: ${S.name.trim()}`, `Telefon: ${S.phone.trim()}`],
@@ -1117,14 +1120,15 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
       LOY = { k, s: +v.s || 0, r: +v.r || 0 }; localStorage.setItem("amberLoy1", JSON.stringify(LOY)); if (!loyFree()) S.redeem = false; refresh(); } catch {}
   }, 500); };
   const drawDeal = (n) => {
-    const has = !!phoneDigits(S.phone), bal = has ? loyBal() : 0, free = has ? loyFree() : 0, r = bal % LOY_N;
-    const key = JSON.stringify([bal, S.redeem, has, n, S.cart]); if (key === dealK) return; dealK = key;
+    const N = loyN(), on = promoOn(), card = $("dealBar").closest(".deal"); card.hidden = !on; if (!on) { dealK = ""; return; }
+    const has = !!phoneDigits(S.phone), bal = has ? loyBal() : 0, free = has ? loyFree() : 0, r = bal % N;
+    const key = JSON.stringify([bal, S.redeem, has, n, S.cart, N, PROMO.title]); if (key === dealK) return; dealK = key;
     const up = dealN >= 0 && bal > dealN; dealN = bal;
-    $("dealT").textContent = !has ? "Kad cop musang: 10 cop, 1 percuma" : free ? (free > 1 ? `Tahniah! ${free} air percuma menunggu` : "Tahniah! 1 air percuma menunggu") : `Kad cop musang: ${r}/${LOY_N} cop`;
-    $("dealS").textContent = !has ? "Isi nombor telefon dalam borang di bawah untuk kumpul cop. Setiap cawan yang dibayar = 1 cop." : free ? (S.redeem ? (n ? `Percuma dalam order ni: ${freeTxt(freeOfCart(S.cart))}. Staf tebus di kaunter.` : "Tambah air, yang paling murah kami belanja.") : "Tekan Guna untuk jadikan air paling murah dalam order ni percuma.") : `${LOY_N - r} cop lagi untuk air percuma. Staf tambah cop bila anda dah bayar.`;
-    const filled = free ? LOY_N : r;
-    $("dealBar").className = "bar ten";
-    $("dealBar").innerHTML = Array.from({ length: LOY_N }, (_, j) => j === LOY_N - 1 ? `<i class="free${filled >= LOY_N ? " g" + (up ? " new" : "") : ""}">${filled >= LOY_N ? CUPI : "FREE"}</i>` : `<i class="${j < filled ? "f" : ""}${up && j === filled - 1 ? " new" : ""}">${PAW}</i>`).join("") + (free ? `<button type="button" class="loy-use${S.redeem ? " on" : ""}" id="loyUse" aria-pressed="${!!S.redeem}">${S.redeem ? "✓ Air percuma digunakan" : "Guna air percuma"}</button>` : "");
+    $("dealT").textContent = !has ? `Kad cop: ${PROMO.title}` : free ? (free > 1 ? `Tahniah! ${free} air percuma menunggu` : "Tahniah! 1 air percuma menunggu") : `Kad cop: ${r}/${N} cop`;
+    $("dealS").textContent = !has ? "Isi nombor telefon dalam borang di bawah untuk kumpul cop. Setiap cawan yang dibayar = 1 cop." : free ? (S.redeem ? (n ? `Percuma dalam order ni: ${freeTxt(freeOfCart(S.cart))}. Staf tebus di kaunter.` : "Tambah air, yang paling murah kami belanja.") : "Tekan Guna untuk jadikan air paling murah dalam order ni percuma.") : `${N - r} cop lagi untuk air percuma. Staf tambah cop bila anda dah bayar.`;
+    const filled = free ? N : r;
+    $("dealBar").className = N > 4 ? "bar ten" : "bar";
+    $("dealBar").innerHTML = Array.from({ length: N }, (_, j) => `<i class="${j < filled ? "f" : ""}${up && j === filled - 1 ? " new" : ""}">${PAW}${N <= 4 ? `<em>Cop ${j + 1}</em>` : ""}</i>`).join("") + `<i class="free${free ? " g" + (up ? " new" : "") : ""}">${free ? CUPI : "FREE"}${N <= 4 ? "<em>Percuma</em>" : ""}</i>` + (free ? `<button type="button" class="loy-use${S.redeem ? " on" : ""}" id="loyUse" aria-pressed="${!!S.redeem}">${S.redeem ? "✓ Air percuma digunakan" : "Guna air percuma"}</button>` : "");
   };
   const refresh = (bump) => {
     const n = count();
@@ -1229,7 +1233,12 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   nameEl.addEventListener("input", () => { S.name = nameEl.value; save(); refresh(); });
   phoneEl.addEventListener("input", () => { S.phone = phoneEl.value; save(); refresh(); loadLoy(); });
   document.addEventListener("click", (e) => { if (!e.target.closest("#loyUse")) return; S.redeem = !S.redeem; save(); refresh(); if (S.redeem) { (sfx.yay || sfx.up)(); if (count()) confetti(); } else sfx.down(); });
-  loadLoy(); document.addEventListener("visibilitychange", () => { if (!document.hidden) loadLoy(); });
+  const drawPromo = () => { const on = promoOn(); $("promo1").hidden = !on; $("p1T").textContent = PROMO.title || PDEF.title; $("p1S").textContent = PROMO.text || ""; if (!on) S.redeem = false; dealK = ""; refresh(); };
+  // promo lives at /amber/menu/promo: the menu stream below carries it (setLive), loadPromo is the fallback on start and on return to the app
+  const setPromo = (v) => { PROMO = Object.assign({}, PDEF, v || {}); try { localStorage.setItem("amberPromo1", JSON.stringify(PROMO)); } catch {} drawPromo(); };
+  const loadPromo = async () => { try { const r = await fetch(`${FB_DB}/amber/menu/promo.json`, { cache: "no-store" }); if (r.ok) setPromo(await r.json()); } catch {} };
+  drawPromo(); loadPromo();
+  loadLoy(); document.addEventListener("visibilitychange", () => { if (!document.hidden) { loadLoy(); loadPromo(); } });
   time.addEventListener("change", refresh);
   let lastProof = null;
   const PKEY = "amberPay1";
@@ -1434,7 +1443,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     ["Macam mana saya tahu order dah diterima?", () => "Staf akan balas mesej WhatsApp anda. Semua order anda ada dalam tab Order, lengkap dengan resit. Bila dah dapat air, tekan \"Dah dapat air\"."],
     ["Nak batal atau tukar order?", () => "Boleh, sebelum bayar. Buka tab Order dan tekan Tukar (ubah air dan hantar semula) atau Batal (app sediakan mesej batal dalam WhatsApp). Kalau dah bayar, WhatsApp staf yang sama secepat mungkin."],
     ["Boleh order masa kedai tutup?", () => `Boleh. Order yang dihantar masa kedai tutup ditanda PRA-ORDER dan masuk terus dalam WhatsApp kami. Kami proses sebaik sahaja kedai buka pukul ${fmt(OPEN)}. Anda boleh pilih masa ambil atau hantar selepas kedai buka.`],
-    ["Kad cop musang macam mana?", () => "Setiap cawan yang dibayar = 1 cop, disimpan ikut nombor telefon anda (tukar telefon pun tak hilang). Staf tambah cop bila anda dah bayar. Cukup 10 cop, tekan Guna dalam bakul dan air paling murah dalam order itu percuma. Staf tebus di kaunter."],
+    ["Kad cop musang macam mana?", () => `Setiap cawan yang dibayar = 1 cop, disimpan ikut nombor telefon anda (tukar telefon pun tak hilang). Staf tambah cop bila anda dah bayar. Cukup ${loyN()} cop, tekan Guna dalam bakul dan air paling murah dalam order itu percuma. Staf tebus di kaunter.`],
     ["Kod diskaun 10% macam mana nak guna?", () => "Menang game Musang Kejar untuk dapat kod. Kod masuk sendiri dalam mesej order bila suis kod dihidupkan dalam bakul. Diskaun 10% ditolak daripada harga air sahaja, tidak termasuk caj hantar. Satu kod untuk satu telefon, sekali guna."],
     ["Boleh guna kod 10% dengan cawan percuma?", () => "Tidak. Satu order hanya boleh guna satu promosi. Kalau anda guna air percuma dari kad cop, kod 10% tak digunakan dan disimpan untuk order lain."],
     ["Air mana yang ada madu?", () => "Signature Amber Latte, Honey Matcha Latte dan Sparkling Honey Yuzu. Kalau anda ada alahan atau perlu elak susu atau kafein, tanya staf kami sebelum order."],
@@ -1683,7 +1692,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   addr.value = S.addr; nameEl.value = S.name; phoneEl.value = S.phone;
   drawBranch(); drawCats(); drawGrid(); fillColleges(); fillTimes(); tick(); refresh(); payReturn();
   if (FB_DB && window.EventSource) { // live prices + sold out from Amber Admin
-    const setLive = (d) => { LIVE = { price: (d && d.price) || {}, out: (d && d.out) || {} }; try { localStorage.setItem("amberMenu1", JSON.stringify(LIVE)); } catch {} applyLive(); drawGrid(); refresh(); };
+    const setLive = (d) => { LIVE = { price: (d && d.price) || {}, out: (d && d.out) || {} }; try { localStorage.setItem("amberMenu1", JSON.stringify(LIVE)); } catch {} applyLive(); drawGrid(); setPromo(d && d.promo); };
     try { const es = new EventSource(`${FB_DB}/amber/menu.json`); let cur = null;
       const h = (ev) => { try { const { path, data } = JSON.parse(ev.data), parts = path.split("/").filter(Boolean);
         if (!parts.length) { cur = ev.type === "patch" ? Object.assign(cur || {}, data) : data; }
