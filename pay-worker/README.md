@@ -9,7 +9,7 @@ Pelayan kecil (Cloudflare Worker) yang simpan kunci rahsia toyyibPay, supaya kun
 
 Screenshot bayaran: `POST /proof` simpan gambar dalam R2 (bucket `amber-proofs`, binding `PROOFS`) dan bagi pautan rahsia untuk mesej WhatsApp. Letak peraturan R2 untuk padam selepas 30 hari.
 
-Peraturan harga sama macam app: setiap 4 cawan, yang paling murah percuma; kod 10% hanya bila tiada cawan percuma; tambah caj hantar RM2 (tetap, semua kolej).
+Peraturan harga: harga penuh (air percuma kad cop ditebus di kaunter, bukan online); kod 10% untuk harga air; tambah caj hantar RM2 (tetap, semua kolej).
 
 ## Tetapan (Cloudflare > Workers > amber-pay > Settings > Variables and Secrets)
 
