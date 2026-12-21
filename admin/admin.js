@@ -125,7 +125,10 @@
     S.counts.push({ id: "sa-a", b: "sa", t: tA, by: "Nadia", q: qA }, { id: "sa-b", b: "sa", t: tB, by: "Amaan", q: qB });
     S.stockV = 2;
   };
-  if (S.stockV !== 2) seedStock2();
+  if ((S.stockV || 0) < 2) seedStock2();
+  // 21 Dec: owner's latest Tapah stock sheet. Set Tapah stock to it and record it as a count (keeps everything else).
+  if (S.stockV === 2) { const q = {}; D.ITEMS.forEach(it => { if (it.code === "EVAP") return; q[it.code] = it.tp; S.stock.tp[it.code] = it.tp; });
+    S.counts = (S.counts || []).concat([{ id: "tp-1", b: "tp", t: Math.min(Date.UTC(2026, 11, 21, 3, 15), Date.now() - 60e3), by: "Akmal", src: "Stock master 21 Dis", q }]); S.stockV = 3; }
   // 18 Dec: owner's SOP sheets replace the estimated recipes (sop.js). SOP drinks count as confirmed.
   if ((S.rcpV || 0) < 3) { S.rok ||= {}; (D.FROM_SOP || []).filter(n => S.rcpV !== 2 || (D.RECIPES[n] || []).some(([c]) => c === "EVAP")).forEach(n => { S.rcp[n] = JSON.parse(JSON.stringify(D.RECIPES[n])); S.rok[n] = Date.UTC(2026, 11, 18, 4); }); S.rcpV = 3; }
   // 18 Dec: evaporated milk added to the stock master (for susu cham)
