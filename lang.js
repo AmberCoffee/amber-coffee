@@ -1,5 +1,6 @@
 /* English text for the website. Left: Malay exactly as on the page. Right: English. */
 window.AMBER_T = {
+  "Privasi & Terma": "Privacy & Terms",
   // nav and hero
   "Haus ke tu? Order di app": "Thirsty? Order in the app",
   "Tentang": "About", "Konsep": "Concept", "Akademi": "Academy", "Kejayaan": "Achievements", "Kerjaya": "Careers",

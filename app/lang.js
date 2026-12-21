@@ -1,6 +1,7 @@
 /* English text for the Amber app. Left: Malay exactly as in the app. Right: English.
    The WhatsApp order message (#msg) stays in Malay on purpose, because our staff read it. */
 window.AMBER_T = {
+  "Privasi & Terma": "Privacy & Terms", "Data apa yang kami simpan, peraturan order, bayaran dan promo.": "What data we keep, and the rules for orders, payment and promos.",
   "Habis hari ini": "Sold out today",
   "Macam mana air tadi?": "How was your drink?", "Apa yang anda suka? (pilihan)": "What did you like? (optional)", "Apa yang boleh kami baiki? (pilihan)": "What can we do better? (optional)", "Hantar": "Send", "Tak apa": "No thanks", "Terima kasih atas maklum balas!": "Thanks for the feedback!", "Terima kasih! Jumpa lagi 🦊": "Thank you! See you again 🦊", "Terima kasih. Kami akan baiki.": "Thank you. We will do better.",
   // splash + header + home
