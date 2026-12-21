@@ -30,7 +30,8 @@ const corsFor = (req, env) => {
 const base = (env) => (env.TOYYIB_BASE || "https://dev.toyyibpay.com").replace(/\/+$/, "");
 const parseJSON = (s, d) => { try { return JSON.parse(s || ""); } catch { return d; } };
 
-// Same rules as the app: every 4th cup is free (the cheapest ones), then 10% off the drinks if a game code is used.
+// No per-order free cup any more: the free drink now comes from the phone stamp card (10 stamps), which staff
+// redeem at the counter, so an online bill is always the full price; 10% off the drinks if a game code is used.
 function priceOrder(items, prices, code) {
   const cups = [];
   for (const it of items) {
@@ -41,7 +42,7 @@ function priceOrder(items, prices, code) {
   }
   if (!cups.length || cups.length > MAX_QTY) throw new Error("Bilangan cawan tak sah");
   cups.sort((a, b) => a - b);
-  const sub = cups.reduce((a, b) => a + b, 0), free = cups.slice(0, Math.floor(cups.length / 4)).reduce((a, b) => a + b, 0);
+  const sub = cups.reduce((a, b) => a + b, 0), free = 0;
   const disc = code && !free ? Math.round((sub - free) * 10) / 100 : 0;
   return Math.round((sub - free - disc) * 100) / 100;
 }

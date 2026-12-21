@@ -102,6 +102,8 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .best .rk{position:absolute;left:16px;top:16px;background:#fff;color:var(--org);font:900 12px Figtree,sans-serif;padding:3px 8px;border-radius:99px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 18px}
 .drink{position:relative;background:#fff;border-radius:var(--r);padding:10px 10px 12px;box-shadow:0 1px 0 var(--line),0 8px 20px rgba(104,70,62,.07);text-align:left;display:flex;flex-direction:column;transition:box-shadow .3s}
+.drink.out .ph img{filter:grayscale(1);opacity:.45}.drink.out h3,.drink.out small{opacity:.55}.drink.out .ctl .p{opacity:.35}
+.drink .tag.x{background:#3a2a24;color:#fff}
 .drink.has{box-shadow:0 0 0 2px var(--org),0 8px 20px rgba(214,70,20,.15)}
 .drink .ph{position:relative;aspect-ratio:1;border-radius:18px;overflow:hidden;background-image:url(img/logo-mark-w.png)!important;background-repeat:no-repeat!important;background-position:center!important;background-size:90%!important;background:#f6ece1;cursor:pointer}
 .drink.matcha .ph{background:#eef0cf}.drink.coklat .ph{background:#efe1d9}.drink.frappe .ph{background:#f7e4e4}.drink.sparkling .ph{background:#e3f7fc}
@@ -168,6 +170,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .deal{position:relative;overflow:hidden;background:var(--ink) repeating-conic-gradient(rgba(255,255,255,.05) 0 25%,transparent 0 50%) 0 0/28px 28px}
 .deal .dh{display:flex;align-items:center;gap:12px}
 .deal .dh svg{width:52px;height:52px;flex:none}
+#dealFox{flex:none;width:52px;display:block}
 .bar{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
 .bar i{width:100%;max-width:60px;justify-self:center;aspect-ratio:1;border-radius:50%;border:2px dashed rgba(255,255,255,.28);display:grid;place-items:center;font:900 11px Figtree,sans-serif;font-style:normal;color:rgba(255,255,255,.45);position:relative}
 .bar i svg{width:62%;height:62%;opacity:.35}
@@ -178,6 +181,8 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .bar i.g{border:0;background:#f2a516;color:var(--ink)}
 .bar i em{position:absolute;bottom:-18px;left:0;right:0;font:800 10px Manrope,sans-serif;font-style:normal;color:rgba(255,255,255,.6);text-align:center}
 .bar{margin-bottom:18px}
+.bar.ten{grid-template-columns:repeat(5,1fr);gap:8px 10px;margin-bottom:4px}.bar.ten i{max-width:44px}.bar.ten i.free{font-size:9px}
+.loy-use{grid-column:1/-1;margin-top:6px;min-height:44px;border:0;border-radius:99px;background:#f2a516;color:var(--ink);font:800 14.5px Figtree,sans-serif;cursor:pointer}.loy-use.on{background:rgba(255,255,255,.14);color:#fff;border:1.5px solid #f2a516}
 @keyframes stamp{0%{transform:scale(1.8) rotate(-25deg);opacity:0}60%{transform:scale(.9) rotate(6deg);opacity:1}100%{transform:none}}
 .cute{display:flex;align-items:center;gap:12px;margin:12px 18px 0;background:var(--milk);border-radius:var(--r);padding:14px 16px;cursor:pointer}
 .cute svg{flex:none;width:52px;height:52px}
@@ -226,6 +231,14 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
 .ord .pics img{width:40px;height:40px;object-fit:contain;background:#f6ece1;border-radius:12px;padding:3px;margin-right:6px}
 .ord .sum{font-size:14px;font-weight:600}
 .ord .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ord .rate{margin-top:12px;padding:12px 14px;border-radius:16px;background:#F7F1E9}
+.ord .rate b{display:block;font:800 14px Figtree,sans-serif}
+.ord .stars{display:flex;gap:4px;margin-top:6px}
+.ord .stars button{font-size:30px;line-height:1;width:44px;height:44px;border:0;background:none;color:#d8c9b8;cursor:pointer;transition:transform .15s,color .15s}
+.ord .stars button.on{color:#F2A007}.ord .stars button:active{transform:scale(1.25)}
+.ord .rate textarea{width:100%;margin-top:8px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:500 14px Manrope,sans-serif;resize:none;background:#fff;box-sizing:border-box}
+.ord .rate .ra{display:flex;gap:8px;margin-top:8px}
+.ord .rated{margin:10px 0 0;font-size:13px;color:#8a7466;font-weight:700}.ord .rated{color:#F2A007}.ord .rated span{color:#d8c9b8;margin-right:6px}
 .track{display:flex;align-items:center;margin:12px 0 2px}
 .track i{width:12px;height:12px;border-radius:50%;background:var(--milk);flex:none}
 .track i.on{background:var(--org)}
@@ -298,6 +311,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
 .next b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--milk);color:var(--choc);display:grid;place-items:center;font:800 12px Figtree,sans-serif}
 .wa{background:#1fa855;box-shadow:0 10px 22px rgba(31,168,85,.3);margin-top:10px}
 .app.withbar{padding-bottom:calc(var(--tabh) + env(safe-area-inset-bottom) + 92px)}
+.legal{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;text-decoration:none;color:inherit}.legal b{font:800 15px Figtree,sans-serif}.legal small{grid-column:1;color:var(--soft,#6b5a50);font-size:13px}.legal span{grid-row:1/3;grid-column:2;font:800 22px Figtree,sans-serif;color:var(--org)}
 .faq details{border-top:1px solid var(--line)}
 .faq details:first-of-type{border-top:0}
 .faq summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:10px 0;font-weight:800;font-size:14.5px}
@@ -351,6 +365,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
 .code[aria-checked=true] .sw::after{transform:translateX(20px)}
 .game{position:fixed;inset:0;z-index:150;background:linear-gradient(180deg,#e35a1f,#d64614 60%,#b93a0e);display:flex;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none}
 .game[hidden]{display:none!important}
+.ingame .app>*:not(.game){visibility:hidden}.ingame .app *{animation-play-state:paused!important}.ingame .game *{animation-play-state:running!important}.ingame .top{-webkit-backdrop-filter:none;backdrop-filter:none}
 .game .box{position:relative;width:min(100%,460px);height:100%}
 .game canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ghud{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 12px) 16px 0;display:flex;align-items:center;gap:10px;color:#fff;z-index:2}
@@ -445,8 +460,8 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
       <div class="rail" id="promos">
         <button class="promo p1" type="button" id="promo1">
           <span class="free">PERCUMA</span>
-          <h3>Beli 3, percuma 1</h3>
-          <p>Setiap 4 cawan dalam satu order, air paling murah kami belanja.</p>
+          <h3>Kad cop musang</h3>
+          <p>Setiap cawan = 1 cop. Kumpul 10 cop, air seterusnya kami belanja.</p>
           <span class="cta"><span>Pilih air</span></span>
           <span class="cups"><img src="img/mocha.webp" alt=""><img src="img/honey-matcha-latte.webp" alt=""><img src="img/chocolate.webp" alt=""><img src="img/signature-amber-latte.webp" alt=""></span>
         </button>
@@ -501,6 +516,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
         <div class="step">
           <h3><i>3</i>Bayar guna</h3>
           <div class="seg fill" id="pay"><button class="chip" type="button" data-p="QR">QR</button><button class="chip" type="button" data-p="Tunai">Tunai</button><button class="chip" type="button" data-p="Online" id="payOnline" hidden>Online (FPX)</button></div>
+          <p class="note" id="payHint" hidden style="margin-top:8px;font-size:13px;color:var(--soft)">Air percuma ditebus di kaunter, bayar QR atau tunai.</p>
           <div class="qrbox" id="qrbox"></div>
         </div>
         <div class="step">
@@ -519,7 +535,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
           <p class="sub" id="shareHint" hidden style="text-align:center;margin:0;font-size:13px"></p>
           <p class="warn" id="warn"></p>
           <button class="big ghost" type="button" id="copyBtn">Salin mesej order</button>
-          <p class="sub" id="sendHint" style="text-align:center;margin:0;font-size:13px">WhatsApp akan terbuka dengan mesej order. Tekan butang hantar dalam WhatsApp, dan kami akan balas untuk sahkan. Bayar dulu, baru air dibuat. Resit disimpan dalam tab Order.</p>
+          <p class="sub" id="sendHint" style="text-align:center;margin:0;font-size:13px" data-en="WhatsApp will open with your order message. Tap send in WhatsApp, and we&#39;ll reply to confirm. Pay first, then we make your drink. Your receipt is saved in the Order tab. By sending an order you agree to our &lt;a href=&quot;../privasi.html#terma&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;Terms &amp;amp; Privacy&lt;/a&gt;.">WhatsApp akan terbuka dengan mesej order. Tekan butang hantar dalam WhatsApp, dan kami akan balas untuk sahkan. Bayar dulu, baru air dibuat. Resit disimpan dalam tab Order. Dengan menghantar order, anda setuju dengan <a href="../privasi.html#terma" target="_blank" rel="noopener">Terma & Privasi</a> kami.</p>
         </div>
       </div>
     </section>
@@ -541,6 +557,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
       <h2 class="h2">Info kedai</h2>
       <div class="card clock"><small id="cLbl"></small><b id="cBig"></b><small id="cSub"></small></div>
       <div class="card faq" id="faq"><h3>Soalan lazim</h3><div id="faqList"></div></div>
+      <a class="card legal" href="../privasi.html" target="_blank" rel="noopener"><b>Privasi & Terma</b><small>Data apa yang kami simpan, peraturan order, bayaran dan promo.</small><span aria-hidden="true">›</span></a>
       <div class="card"><h3>Waktu buka</h3><div id="hours"></div><p class="sub" style="margin:8px 0 0;font-size:13px">Sama untuk ketiga-tiga cawangan.</p></div>
       <div class="card"><h3>Cawangan</h3><div id="branches"></div></div>
       <div class="card"><h3>Order pukal / event</h3><p class="sub" style="margin:0 0 12px">Untuk program, kelas atau event: 10 cawan ke atas. Order sangat besar (60+ cawan) terus kepada owner.</p><button class="big" type="button" data-bulk="1">Buat order pukal</button></div>
@@ -706,12 +723,14 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   // WhatsApp stays the way customers send orders, so nothing changes for them if Odoo is down.
   const ODOO_API = "";
   const MAXQ = 99; // most cups of one drink in one order (bulk orders)
-  const OPEN = 16 * 60 + 30;
+  // Customer feedback (21 Dec): stars + comment after "Dah dapat air", saved to the shared Firebase DB, read in Amber Admin > Maklum balas.
+  const FB_DB = "https://amber-coffee-3b6f7-default-rtdb.asia-southeast1.firebasedatabase.app";
+  const OPEN = 17 * 60; // owner 18 Dec: 5pm-11pm, Sat/Sun until 12 midnight
   const PREP = "5 hingga 10 minit", FEE = "RM2", DFEE = 2; // flat delivery fee to any college (owner 16 Dis)
   const BULK_MIN = 10, BULK_BIG = 60, OWNER = 0; // bulk orders: from 10 cups; 60+ cups go straight to the owner (Akmal)
   const isWE = (d) => d === 0 || d === 6;
-  const closeOf = (d) => isWE(d) ? 23 * 60 + 30 : 23 * 60;
-  const fmt = (m) => { const h = Math.floor(m / 60), mm = m % 60; return `${h % 12 || 12}:${String(mm).padStart(2, "0")} ${h < 12 ? "pagi" : h < 19 ? "ptg" : "mlm"}`; };
+  const closeOf = (d) => isWE(d) ? 24 * 60 : 23 * 60;
+  const fmt = (m) => { const h = Math.floor(m / 60), mm = m % 60; return `${h % 12 || 12}:${String(mm).padStart(2, "0")} ${h >= 24 ? "tgh malam" : h < 12 ? "pagi" : h < 19 ? "ptg" : "mlm"}`; };
   const nowM = () => { const n = new Date(); return [n.getDay(), n.getHours() * 60 + n.getMinutes()]; };
   const openNow = () => { const [d, m] = nowM(); return m >= OPEN && m < closeOf(d); };
   const nextOpen = () => { const [, m] = nowM(); return `${m >= OPEN ? "esok " : ""}${fmt(OPEN)}`; };
@@ -754,7 +773,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
       OD[i] = { price: prices.length ? Math.min(...prices) : 0, soldOut: hits.every(p => p.soldOut) };
     });
   };
-  if (ODOO_API) { try { useOdooMenu(JSON.parse(localStorage.getItem("amberMenu1") || "[]")); } catch {} }
+  if (ODOO_API) { try { useOdooMenu(JSON.parse(localStorage.getItem("amberOdooMenu1") || "[]")); } catch {} }
   const soldOut = (i) => !!(OD[i] && OD[i].soldOut);
   const estimate = (c) => { let t = 0; for (const [k, q] of Object.entries(c)) { const p = priceOf(parse(k)[0]); if (!p) return 0; t += p * q; } return t; };
   // record an order in Odoo in the background; the Odoo number is kept on the receipt when it comes back
@@ -778,9 +797,17 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const label = (i, f, sw, ic, sh) => { const o = [...optsOf("", sw, ic), shotTxt(sh)].filter(Boolean); return o.length ? `${nameOf(i, f)} (${o.join(", ")})` : nameOf(i, f); };
   const sumOf = (c) => Object.values(c).reduce((a, b) => a + b, 0);
   const count = () => sumOf(S.cart);
-  const freeOf = (n) => Math.floor(n / 4);
+  // ---- kad cop musang by phone (owner 21 Dec, replaces per-order buy 3 free 1): every paid cup = 1 stamp, 10 stamps = 1 free drink.
+  // Staff add stamps and redeem in the staff portal (Kedai > Kad cop). Firebase /amber/loyalty/<sha256 of phone, 24 hex> = { s: stamps ever, r: free drinks redeemed }.
+  const LOY_N = 10;
+  let LOY = null; try { LOY = JSON.parse(localStorage.getItem("amberLoy1") || "null"); } catch {}
+  const phoneDigits = (p) => { let d = String(p || "").replace(/\D/g, ""); if (d.startsWith("60")) d = d.slice(1); return /^0\d{8,10}$/.test(d) ? d : ""; };
+  const loyKey = async (p) => { const d = phoneDigits(p); if (!d || !window.crypto?.subtle) return ""; const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("amber-loy|" + d)); return [...new Uint8Array(h)].slice(0, 12).map(b => b.toString(16).padStart(2, "0")).join(""); };
+  const loyBal = () => LOY ? Math.max(0, (LOY.s || 0) - LOY_N * (LOY.r || 0)) : 0;
+  const loyFree = () => Math.floor(loyBal() / LOY_N);
+  const freeOf = (n) => n && S.redeem && loyFree() ? 1 : 0; // one free drink per order, only when the customer taps "Guna"
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
-  const gLocked = () => !S.reward && S.gameDay === today();
+  const gLocked = () => S.gameDay === today() && S.wonDay !== today(); // one try a day for every phone (owner 17 Dis): pressing Start uses it, closing mid-game counts; only a win today allows replays
   const newId = () => "AMB-" + String(Date.now() % 100000).padStart(5, "0");
 
   let tt;
@@ -789,7 +816,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   // ---- sounds: made in the browser, short and soft ----
   // Sounds are built as tiny WAV clips and played with <audio>, which also works on iPhones with the silent switch on.
   const SR = 22050;
-  const wav = (parts) => {
+  const synth = (parts) => {
     const len = Math.ceil(SR * Math.max(...parts.map(p => p[5] + p[2])) + SR * 0.02), d = new Float32Array(len);
     for (const [f0, f1, dur, wave, vol, delay] of parts) {
       const s0 = Math.floor(delay * SR), n = Math.floor(dur * SR); let ph = 0;
@@ -800,6 +827,10 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
         d[s0 + k] += w * vol * env;
       }
     }
+    return d;
+  };
+  const wav = (parts) => {
+    const d = synth(parts), len = d.length;
     const b = new DataView(new ArrayBuffer(44 + len * 2)), str = (o, s) => [...s].forEach((c, k) => b.setUint8(o + k, c.charCodeAt(0)));
     str(0, "RIFF"); b.setUint32(4, 36 + len * 2, true); str(8, "WAVEfmt "); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
     b.setUint32(24, SR, true); b.setUint32(28, SR * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); str(36, "data"); b.setUint32(40, len * 2, true);
@@ -813,8 +844,21 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     tap: [[620, 700, 0.045, "sine", 0.45, 0], [1400, 1500, 0.025, "tri", 0.12, 0]]           // soft click for every button
   };
   const POOL = {};
+  // Web Audio first: <audio> clips stall the main thread on iPhone (the game stuttered on every bean). With
+  // audioSession "playback" Web Audio also plays with the silent switch on. <audio> stays as the fallback.
+  let AC = null; const BUF = {};
+  const acInit = () => {
+    if (AC) { if (AC.state !== "running") AC.resume().catch(() => {}); return; }
+    try {
+      const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      AC = new C(); Object.keys(SOUNDS).forEach(k => { const d = synth(SOUNDS[k]), b = AC.createBuffer(1, d.length, SR); b.getChannelData(0).set(d); BUF[k] = b; });
+      if (AC.state !== "running") AC.resume().catch(() => {});
+    } catch { AC = null; }
+  };
+  ["pointerdown", "touchend", "keydown"].forEach(ev => addEventListener(ev, acInit, { capture: true, passive: true }));
   const play = (name) => {
     if (S.mute) return;
+    if (AC && AC.state === "running" && BUF[name]) { try { const n = AC.createBufferSource(); n.buffer = BUF[name]; n.connect(AC.destination); n.start(); return; } catch {} }
     try {
       if (!POOL[name]) { const u = wav(SOUNDS[name]); POOL[name] = { i: 0, els: [0, 1, 2, 3].map(() => { const a = new Audio(u); a.preload = "auto"; return a; }) }; }
       const p = POOL[name], a = p.els[p.i++ % 4]; a.currentTime = 0; const r = a.play(); if (r && r.catch) r.catch(() => {});
@@ -832,20 +876,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   }, true);
   const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/>';
   const drawSnd = () => { const b = $("snd"); b.setAttribute("aria-pressed", !S.mute); b.setAttribute("aria-label", S.mute ? "Hidupkan bunyi" : "Senyapkan bunyi"); b.innerHTML = SPK + (S.mute ? '<path d="m17 9 5 6M22 9l-5 6"/></svg>' : '<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>'); };
-  // voice: "Welcome to Amber Coffee" once per visit, on the first tap (phones block sound before that)
-  const welcome = () => {
-    let said = false; try { said = sessionStorage.getItem("amberHi") === "1"; sessionStorage.setItem("amberHi", "1"); } catch {}
-    if (said || S.mute || !("speechSynthesis" in window)) return;
-    try {
-      const u = new SpeechSynthesisUtterance("Welcome to Amber Coffee!");
-      const vs = speechSynthesis.getVoices(), en = vs.filter(v => /^en/i.test(v.lang));
-      u.voice = en.find(v => /female|samantha|zira|google uk english female|karen|serena/i.test(v.name)) || en.find(v => /en-(GB|US)/i.test(v.lang)) || en[0] || null;
-      u.lang = u.voice ? u.voice.lang : "en-US"; u.rate = 1; u.pitch = 1.15; u.volume = 0.9;
-      speechSynthesis.cancel(); speechSynthesis.speak(u);
-    } catch {}
-  };
-  try { speechSynthesis.getVoices(); } catch {}
-  const firstTap = () => { ac(); welcome(); removeEventListener("pointerdown", firstTap, true); removeEventListener("keydown", firstTap, true); };
+  const firstTap = () => { ac(); removeEventListener("pointerdown", firstTap, true); removeEventListener("keydown", firstTap, true); };
   addEventListener("pointerdown", firstTap, true); addEventListener("keydown", firstTap, true);
 
   const replay = (el, cls) => { if (still || !el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
@@ -906,7 +937,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const drawBranch = () => { brEl.innerHTML = BR.map(([n], i) => `<button class="chip" type="button" data-b="${i}" aria-pressed="${i === S.branch}">UiTM ${n}</button>`).join(""); };
   brEl.addEventListener("click", (e) => {
     const b = e.target.closest(".chip"); if (!b) return;
-    S.branch = +b.dataset.b; S.college = ""; save(); drawBranch(); fillColleges(); refresh(); buzz();
+    S.branch = +b.dataset.b; S.college = ""; save(); drawBranch(); fillColleges(); refresh(); drawGrid(); buzz();
   });
 
   // ---- promos ----
@@ -930,11 +961,11 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const drawGrid = () => {
     grid.innerHTML = Object.entries(ORDER).filter(([c]) => cat === "Semua" || cat === c).map(([c, ids]) => (cat === "Semua" ? `<h3 class="ghead">${CAT_TXT[c]}<span>${ids.length} air</span></h3>` : "") + ids.map(i => { const [f, n, t, , tag] = MENU[i];
       const q = inCart(i), tg = tag || (BEST.includes(i) ? "Paling laku" : FOXPICK.includes(i) ? "Pilihan musang" : ""), pr = priceOf(i);
-      const so = soldOut(i);
-      return `<div class="drink ${t.toLowerCase()}${q ? " has" : ""}${so ? " so" : ""}" data-i="${i}">
-      <div class="ph" data-open="${i}"><img src="img/${f}.webp" alt="" loading="lazy"></div>${tg ? `<span class="tag${tag ? "" : " b"}">${tg}</span>` : ""}
-      <h3 data-open="${i}">${esc(n)}</h3><small>${so ? "Habis buat masa ni" : `<b class="pr">${pr !== null ? rm(pr) : ""}</b>${MENU[i][5] ? " · 3 perisa" : ""}`}</small><div class="sp"></div>
-      <div class="ctl${q ? " on" : ""}"><button class="m" type="button" data-d="-1" aria-label="Kurang ${esc(n)}">${minus}</button><div class="q" aria-live="polite"><span>${q || ""}</span></div><button class="p" type="button" data-d="1" aria-label="Tambah ${esc(n)}"${so ? " disabled" : ""}>${plus}</button></div></div>`;
+      const out = isOut(i) || soldOut(i);
+      return `<div class="drink ${t.toLowerCase()}${q ? " has" : ""}${out ? " out" : ""}" data-i="${i}">
+      <div class="ph" data-open="${i}"><img src="img/${f}.webp" alt="" loading="lazy"></div>${out ? `<span class="tag x">${isOut(i) ? "Habis hari ini" : "Habis"}</span>` : tg ? `<span class="tag${tag ? "" : " b"}">${tg}</span>` : ""}
+      <h3 data-open="${i}">${esc(n)}</h3><small><b class="pr">${pr !== null ? rm(pr) : ""}</b>${MENU[i][5] ? " · 3 perisa" : ""}</small><div class="sp"></div>
+      <div class="ctl${q ? " on" : ""}"><button class="m" type="button" data-d="-1" aria-label="Kurang ${esc(n)}">${minus}</button><div class="q" aria-live="polite"><span>${q || ""}</span></div><button class="p" type="button" data-d="1" aria-label="Tambah ${esc(n)}">${plus}</button></div></div>`;
     }).join("")).join("");
   };
   // update one card in place so the slide and number-roll animation can play
@@ -964,6 +995,13 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     "Strawberry Chocolate Frappe": 12.9, "Double Chocolate Frappe": 11.9, "Mocha Frappe": 11.9, "Matcha Frappe": 11.9, "Hazelnut Choc Frappe": 11.9, "Strawberry Matcha Frappe": 12.9,
     "Sparkling Honey Yuzu": 6.9, "Sparkling Mango": 6.9, "Sparkling Peach": 6.9, "Sparkling Strawberry Lychee": 6.9, "Sparkling Kiwi": 6.9
   };
+  // Live menu from Amber Admin (21 Dec): price changes + sold out per branch, Firebase /amber/menu
+  const MKEY = (n) => n.replace(/[.#$\/\[\]]/g, "_"), BRID = ["sa", "tp", "pa"];
+  let LIVE = { price: {}, out: {} }; try { LIVE = JSON.parse(localStorage.getItem("amberMenu1") || "null") || LIVE; } catch {}
+  const BASE_PRICE = { ...PRICE };
+  const applyLive = () => { Object.keys(BASE_PRICE).forEach(n => { const v = (LIVE.price || {})[MKEY(n)]; PRICE[n] = typeof v === "number" && v > 0 ? v : BASE_PRICE[n]; }); };
+  const isOut = (i) => (((LIVE.out || {})[BRID[S.branch]] || {})[MKEY(MENU[i][1])]) === new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); // sold out for today only
+  applyLive();
   const priceOf = (i) => { if (OD[i] && OD[i].price > 0) return OD[i].price; const v = PRICE[MENU[i][1]]; return typeof v === "number" ? v : null; };
   const unitOf = (i, sh) => priceOf(i) === null ? null : priceOf(i) + SHOT_RM * (sh || 0); // drink + extra shots
   const freeOfCart = (c) => { // -> { n, items: [[label, qty]], known }
@@ -981,7 +1019,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const freePop = (fr) => {
     $("fpT").textContent = fr.n > 1 ? `Tahniah! ${fr.n} air percuma` : "Tahniah! 1 air percuma";
     $("fpD").innerHTML = fr.known ? `Air percuma anda: <b>${esc(freeTxt(fr))}</b>` : `Air percuma ialah <b>air paling murah</b> dalam order anda.`;
-    $("fpS").textContent = "Untuk promo beli 3 percuma 1, kami beri percuma air yang paling murah dalam order. Ditolak di kaunter.";
+    $("fpS").textContent = "Dari kad cop musang anda: air paling murah dalam order ni percuma. Staf tebus di kaunter.";
     openSheet($("fv"));
   };
   const changed = (before) => { // celebrate when a free cup is unlocked
@@ -990,6 +1028,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     return false;
   };
   const addItem = (i, f, q, from, silent, sw = "", ic = "", sh = 0) => {
+    if (isOut(i)) { toast(`${MENU[i][1]} habis hari ini di UiTM ${BR[S.branch][0]}. Cuba air lain ya.`); return; }
     if (soldOut(i)) { toast(`${MENU[i][1]} dah habis buat masa ni`); return; }
     const before = count(), k = keyOf(i, f, sw, ic, sh);
     S.cart[k] = Math.min(MAXQ, (S.cart[k] || 0) + q); if (!S.pid) S.pid = newId(); save();
@@ -1072,7 +1111,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
       return `<div class="it"><img src="img/${MENU[i][0]}.webp" alt=""><div>${esc(MENU[i][1])}${unitOf(i, sh) !== null ? `<span class="ipr">${rm(unitOf(i, sh) * q)}${q > 1 ? `<i>${q} × ${rm(unitOf(i, sh))}</i>` : ""}</span>` : ""}<div class="opts">${f ? sel("Perisa", FLAVS.map(x => [x, x]), f) : ""}${sel("Manis", SWEET.map(([v, t]) => [v, v ? v : "Manis biasa"]), sw)}${iced(i) ? sel("Ais", ICE.map(([v, t]) => [v, v ? v : "Ais biasa"]), ic) : ""}${shotOk(i) ? `<span class="shot"><span>Extra shot</span><button type="button" data-sk="${k}" data-sd="-1" aria-label="Kurang shot">−</button><b>${sh}</b><button type="button" data-sk="${k}" data-sd="1" aria-label="Tambah shot">+</button><small>RM2 satu</small></span>` : ""}</div></div><div class="qty"><button type="button" data-k="${k}" data-d="-1" aria-label="Kurang">−</button><output>${q}</output><button type="button" data-k="${k}" data-d="1" aria-label="Tambah">+</button></div></div>`; }).join("");
   };
   const whereOf = (o) => o.mode ? `Hantar ke: ${o.college}, ${o.addr.trim() || "(blok/bilik belum diisi)"}, UiTM ${BR[o.branch][0]}` : `Ambil sendiri di: Amber Coffee UiTM ${BR[o.branch][0]}`;
-  const promoLines = (c, cute, code) => { const n = sumOf(c); return [freeOf(n) ? `Promo Beli 3 Percuma 1: ${freeOf(n)} air percuma (${freeTxt(freeOfCart(c))})` : "", cute ? "Promo Muka Comel: tuntut diskaun 10%" : "", code ? `Kod game Musang Kejar: ${code} (diskaun 10%)` : ""].filter(Boolean) };
+  const promoLines = (c, cute, code) => { const n = sumOf(c); return [freeOf(n) ? `Kad cop musang: ${freeOf(n)} air percuma (${freeTxt(freeOfCart(c))})` : "", cute ? "Promo Muka Comel: tuntut diskaun 10%" : "", code ? `Kod game Musang Kejar: ${code} (diskaun 10%)` : ""].filter(Boolean) };
   // one promo per order: a free stamp cup wins (it is worth more), the 10% code stays saved for another order
   const rm = (v) => `RM${v.toFixed(2)}`;
   const totalOf = (c, code) => { // drinks minus the free cheapest cups, then 10% code; null if any price is missing
@@ -1093,7 +1132,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     const tag = S.edit ? `✏️ *TUKAR ORDER* · ganti order ${S.edit}` : !openNow() ? `⏰ *PRA-ORDER* · sila proses bila kedai buka (${nextOpen()})` : "";
     return rcpt(
       [`☕ *AMBER COFFEE*`, `_Order ${S.pid || "baru"}_`, tag],
-      [`🧾 *PESANAN*`, ...itemLines(S.cart), "", `*Jumlah: ${n} cawan*`, fr.n ? `🎁 Percuma: ${freeTxt(fr)} _(beli 3 percuma 1)_` : "", code ? `🏷️ Kod 10%: ${code} _(harga air sahaja)_` : ""],
+      [`🧾 *PESANAN*`, ...itemLines(S.cart), "", `*Jumlah: ${n} cawan*`, fr.n ? `🎁 Percuma: ${freeTxt(fr)} _(kad cop ${LOY_N}/${LOY_N}, staf tebus)_` : "", phoneDigits(S.phone) && n - fr.n > 0 ? `🐾 Kad cop: tambah ${n - fr.n} cop selepas bayar` : "", code ? `🏷️ Kod 10%: ${code} _(harga air sahaja)_` : ""],
       [`📍 *${S.mode ? "HANTAR" : "AMBIL SENDIRI"}*`, `Cawangan: UiTM ${BR[S.branch][0]}`, S.mode ? `Hantar ke: ${S.college}, ${S.addr.trim() || "(blok/bilik belum diisi)"}` : "", S.mode ? `Caj hantar: ${FEE}` : "", `Masa: ${timeTxt()}`],
       [`💳 *BAYARAN*`, S.pay === "QR" ? (proofUrl ? `QR · *SUDAH BAYAR*\nBukti bayaran: ${proofUrl}` : "QR · *SUDAH BAYAR* (screenshot dilampirkan)") : S.pay === "Online" ? PAYLINE : "Tunai · bayar dulu sebelum air dibuat", (() => { const T = totalOf(S.cart, codeOn()); return T ? `*Jumlah bayar: ${rm(T.total + (S.mode ? DFEE : 0))}*${S.mode ? ` _(termasuk caj hantar ${FEE})_` : ""}` : ""; })()],
       [`👤 *PELANGGAN*`, `Nama: ${S.name.trim()}`, `Telefon: ${S.phone.trim()}`],
@@ -1103,14 +1142,22 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const PAW = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="12" cy="16" rx="5.2" ry="4.4"/><ellipse cx="5.6" cy="10.2" rx="2.1" ry="2.7"/><ellipse cx="9.4" cy="6.2" rx="2.1" ry="2.8"/><ellipse cx="14.6" cy="6.2" rx="2.1" ry="2.8"/><ellipse cx="18.4" cy="10.2" rx="2.1" ry="2.7"/></svg>`;
   const CUPI = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity:1"><path d="M5 8h14l-1.6 12H6.6Z"/><path d="M4 8h16"/><path d="M9 4l1 4M13 3v5"/></svg>`;
   let dealN = -1, dealK = "";
+  let loyT;
+  const loadLoy = () => { clearTimeout(loyT); loyT = setTimeout(async () => {
+    const k = await loyKey(S.phone);
+    if (!k) { if (LOY) { LOY = null; S.redeem = false; localStorage.removeItem("amberLoy1"); refresh(); } return; }
+    try { const r = await fetch(`${FB_DB}/amber/loyalty/${k}.json`, { cache: "no-store" }); if (!r.ok) return; const v = (await r.json()) || {};
+      LOY = { k, s: +v.s || 0, r: +v.r || 0 }; localStorage.setItem("amberLoy1", JSON.stringify(LOY)); if (!loyFree()) S.redeem = false; refresh(); } catch {}
+  }, 500); };
   const drawDeal = (n) => {
-    const key = JSON.stringify(S.cart); if (n === dealN && key === dealK) return; dealK = key;
-    const up = n > dealN && dealN >= 0; dealN = n;
-    const free = freeOf(n), r = n % 4, fr = freeOfCart(S.cart);
-    $("dealT").textContent = free ? `Tahniah! ${free} air percuma` : "Kad cop musang: beli 3, percuma 1";
-    $("dealS").textContent = (free ? `Percuma: ${freeTxt(fr)}. ` : "") + (r === 3 ? "Tambah 1 cawan lagi, air paling murah kami belanja!" : free && !r ? "Ditolak di kaunter." : `Tambah ${3 - r} cawan lagi untuk ${free ? "cop seterusnya" : "buka air percuma (yang paling murah)"}.`);
-    const filled = r === 0 && free ? 3 : r;
-    $("dealBar").innerHTML = [0, 1, 2].map(j => `<i class="${j < filled ? "f" : ""}${up && j === filled - 1 && r ? " new" : ""}">${PAW}<em>Cop ${j + 1}</em></i>`).join("") + `<i class="free${r === 0 && free ? " g" + (up ? " new" : "") : ""}">${r === 0 && free ? CUPI : "FREE"}<em>Percuma</em></i>`;
+    const has = !!phoneDigits(S.phone), bal = has ? loyBal() : 0, free = has ? loyFree() : 0, r = bal % LOY_N;
+    const key = JSON.stringify([bal, S.redeem, has, n, S.cart]); if (key === dealK) return; dealK = key;
+    const up = dealN >= 0 && bal > dealN; dealN = bal;
+    $("dealT").textContent = !has ? "Kad cop musang: 10 cop, 1 percuma" : free ? (free > 1 ? `Tahniah! ${free} air percuma menunggu` : "Tahniah! 1 air percuma menunggu") : `Kad cop musang: ${r}/${LOY_N} cop`;
+    $("dealS").textContent = !has ? "Isi nombor telefon dalam borang di bawah untuk kumpul cop. Setiap cawan yang dibayar = 1 cop." : free ? (S.redeem ? (n ? `Percuma dalam order ni: ${freeTxt(freeOfCart(S.cart))}. Staf tebus di kaunter.` : "Tambah air, yang paling murah kami belanja.") : "Tekan Guna untuk jadikan air paling murah dalam order ni percuma.") : `${LOY_N - r} cop lagi untuk air percuma. Staf tambah cop bila anda dah bayar.`;
+    const filled = free ? LOY_N : r;
+    $("dealBar").className = "bar ten";
+    $("dealBar").innerHTML = Array.from({ length: LOY_N }, (_, j) => j === LOY_N - 1 ? `<i class="free${filled >= LOY_N ? " g" + (up ? " new" : "") : ""}">${filled >= LOY_N ? CUPI : "FREE"}</i>` : `<i class="${j < filled ? "f" : ""}${up && j === filled - 1 ? " new" : ""}">${PAW}</i>`).join("") + (free ? `<button type="button" class="loy-use${S.redeem ? " on" : ""}" id="loyUse" aria-pressed="${!!S.redeem}">${S.redeem ? "✓ Air percuma digunakan" : "Guna air percuma"}</button>` : "");
   };
   const refresh = (bump) => {
     const n = count();
@@ -1131,9 +1178,11 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     }
     $("editBar").hidden = !S.edit; if (S.edit) $("editTxt").textContent = `Anda sedang tukar order ${S.edit}. Hantar semula untuk ganti order lama.`;
     $("preNote").hidden = openNow(); if (!openNow()) $("preNote").textContent = `Kedai tutup sekarang. Order ni jadi pra-order: hantar sekarang, kami proses bila kedai buka (${nextOpen()}).`;
+    const freeHere = !!freeOf(count()); // stamp-card free drink is redeemed at the counter, so no online bill for it
+    $("payOnline").hidden = !PAY_API || freeHere; if ((!PAY_API || freeHere) && S.pay === "Online") S.pay = "QR";
+    $("payHint").hidden = !(PAY_API && freeHere);
     drawContacts(); setSeg($("mode"), "m", S.mode); setSeg($("pay"), "p", S.pay); setSeg($("contact"), "c", S.contact);
     $("deliv").hidden = !S.mode;
-    $("payOnline").hidden = !PAY_API; if (!PAY_API && S.pay === "Online") S.pay = "QR";
     $("qrbox").hidden = S.pay !== "QR";
     const T = totalOf(S.cart, codeOn());
     $("amt").innerHTML = T ? `Jumlah perlu dibayar<b>${rm(T.total + (S.mode ? DFEE : 0))}</b>${T.fr ? `Termasuk air percuma −${rm(T.fr)}. ` : ""}${T.disc ? `Kod 10% −${rm(T.disc)}. ` : ""}${S.mode ? `Termasuk caj hantar ${FEE}.` : ""}` : `Jumlah perlu dibayar<b>Tanya staf</b>Harga belum dimasukkan dalam app lagi.${S.mode ? ` Caj hantar ${FEE}.` : ""}`;
@@ -1212,7 +1261,9 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   college.addEventListener("change", () => { S.college = college.value; save(); refresh(); });
   addr.addEventListener("input", () => { S.addr = addr.value; save(); refresh(); });
   nameEl.addEventListener("input", () => { S.name = nameEl.value; save(); refresh(); });
-  phoneEl.addEventListener("input", () => { S.phone = phoneEl.value; save(); refresh(); });
+  phoneEl.addEventListener("input", () => { S.phone = phoneEl.value; save(); refresh(); loadLoy(); });
+  document.addEventListener("click", (e) => { if (!e.target.closest("#loyUse")) return; S.redeem = !S.redeem; save(); refresh(); if (S.redeem) { (sfx.yay || sfx.up)(); if (count()) confetti(); } else sfx.down(); });
+  loadLoy(); document.addEventListener("visibilitychange", () => { if (!document.hidden) loadLoy(); });
   time.addEventListener("change", refresh);
   let lastProof = null;
   const PKEY = "amberPay1";
@@ -1257,7 +1308,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     if (o.code) S.reward.used = true;
     const edit = S.edit === o.id;
     S.history = [o, ...S.history.filter(h => h.id !== o.id)].slice(0, 30); S.edit = "";
-    S.last = { ...S.cart }; S.cart = {}; S.pid = ""; S.cute = false; S.useCode = false; save();
+    S.last = { ...S.cart }; S.cart = {}; S.pid = ""; S.cute = false; S.useCode = false; S.redeem = false; save();
     recordOdoo(o, edit);
     confetti(); sfx.yay();
     setTimeout(() => { drawGrid(); refresh(); openReceipt(o.id, true); }, 500);
@@ -1303,11 +1354,20 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
       <p class="sum">${ks.map(k => { const [i, f, sw, ic, sh] = parse(k); return `${o.cart[k]}x ${esc(label(i, f, sw, ic, sh))}`; }).join(", ")}</p>
       ${o.cancel ? "" : `<div class="track"><i class="on"></i><span class="${o.paid || o.done ? "on" : ""}"></span><i class="${o.paid || o.done ? "on" : ""}"></i><span class="${o.done ? "on" : ""}"></span><i class="${o.done ? "on" : ""}"></i></div>
       <div class="tl"><span>Dihantar</span><span>Dah bayar</span><span>Dapat air</span></div>`}
+      ${o.done && !o.cancel ? (o.rated ? `<p class="rated">${"★".repeat(o.rated)}<span>${"★".repeat(5 - o.rated)}</span> Terima kasih atas maklum balas!</p>` : o.noRate ? "" : `<div class="rate" data-oid="${esc(o.id)}"><b>Macam mana air tadi?</b><div class="stars" role="group" aria-label="Rating">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-st="${n}" aria-label="${n} bintang" class="${(o.st || 0) >= n ? "on" : ""}">★</button>`).join("")}</div>${o.st ? `<textarea rows="2" maxlength="300" placeholder="${o.st >= 4 ? "Apa yang anda suka? (pilihan)" : "Apa yang boleh kami baiki? (pilihan)"}"></textarea><div class="ra"><button class="pill o" type="button" data-fb="1">Hantar</button><button class="pill" type="button" data-fbx="1">Tak apa</button></div>` : ""}</div>`) : ""}
       <div class="acts"><button class="pill o" type="button" data-rc="${esc(o.id)}">Resit</button><button class="pill" type="button" data-re="${esc(o.id)}">Order lagi</button>${o.done || o.cancel ? "" : `${o.paid ? "" : `<button class="pill" type="button" data-pd="${esc(o.id)}">Dah bayar</button>`}<button class="pill" type="button" data-dn="${esc(o.id)}">Dah dapat air</button>${o.paid ? "" : `<button class="pill" type="button" data-ed="${esc(o.id)}">Tukar</button><button class="pill d" type="button" data-cx="${esc(o.id)}">Batal</button>`}`}</div>${!o.done && !o.cancel && o.paid ? `<p class="meta" style="margin-top:8px">Dah bayar. Nak tukar atau batal? WhatsApp ${esc(CONTACTS[o.contact][0])}.</p>` : ""}</div>`;
     }).join("");
   };
   $("hList").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.st || b.dataset.fb || b.dataset.fbx) { const box = b.closest(".rate"), o = findO(box.dataset.oid); if (!o) return;
+      if (b.dataset.st) { o.st = +b.dataset.st; save(); drawHistory(); const ta = $("hList").querySelector(`.rate[data-oid="${o.id}"] textarea`); if (ta) ta.focus(); return; }
+      if (b.dataset.fbx) { o.noRate = true; save(); drawHistory(); return; }
+      const txt = (box.querySelector("textarea")?.value || "").trim().slice(0, 300);
+      const items = Object.keys(o.cart).map(k => { const [i, f, sw, ic, sh] = parse(k); return `${o.cart[k]}x ${label(i, f, sw, ic, sh)}`; });
+      const rec = { br: ["sa", "tp", "pa"][o.branch] || "sa", id: o.id, stars: o.st, text: txt, t: Date.now(), items, name: (o.name || "").split(" ")[0].slice(0, 20), mode: o.mode ? "hantar" : "ambil" };
+      if (FB_DB) fetch(`${FB_DB}/amber/fb/${encodeURIComponent(o.id.replace(/[.#$\[\]\/]/g, "-"))}.json`, { method: "PUT", body: JSON.stringify(rec) }).catch(() => {});
+      o.rated = o.st; save(); drawHistory(); toast(o.st >= 4 ? "Terima kasih! Jumpa lagi 🦊" : "Terima kasih. Kami akan baiki."); buzz(); return; }
     if (b.dataset.rc) openReceipt(b.dataset.rc);
     if (b.dataset.re) { const o = findO(b.dataset.re); if (o) reorder(o.cart); }
     if (b.dataset.dn) { const o = findO(b.dataset.dn); if (o) { o.done = true; o.paid = true; save(); drawHistory(); confetti(); toast("Selamat menikmati!"); buzz(); } }
@@ -1419,9 +1479,9 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     ["Macam mana saya tahu order dah diterima?", () => "Staf akan balas mesej WhatsApp anda. Semua order anda ada dalam tab Order, lengkap dengan resit. Bila dah dapat air, tekan \"Dah dapat air\"."],
     ["Nak batal atau tukar order?", () => "Boleh, sebelum bayar. Buka tab Order dan tekan Tukar (ubah air dan hantar semula) atau Batal (app sediakan mesej batal dalam WhatsApp). Kalau dah bayar, WhatsApp staf yang sama secepat mungkin."],
     ["Boleh order masa kedai tutup?", () => `Boleh. Order yang dihantar masa kedai tutup ditanda PRA-ORDER dan masuk terus dalam WhatsApp kami. Kami proses sebaik sahaja kedai buka pukul ${fmt(OPEN)}. Anda boleh pilih masa ambil atau hantar selepas kedai buka.`],
-    ["Promo beli 3 percuma 1 macam mana?", () => "Setiap 4 cawan dalam satu order, 1 percuma. Air yang percuma ialah air paling murah dalam order anda. Kad cop musang dalam bakul kira sendiri, dan app tunjuk air mana yang percuma. Ditolak di kaunter."],
+    ["Kad cop musang macam mana?", () => "Setiap cawan yang dibayar = 1 cop, disimpan ikut nombor telefon anda (tukar telefon pun tak hilang). Staf tambah cop bila anda dah bayar. Cukup 10 cop, tekan Guna dalam bakul dan air paling murah dalam order itu percuma. Staf tebus di kaunter."],
     ["Kod diskaun 10% macam mana nak guna?", () => "Menang game Musang Kejar untuk dapat kod. Kod masuk sendiri dalam mesej order bila suis kod dihidupkan dalam bakul. Diskaun 10% ditolak daripada harga air sahaja, tidak termasuk caj hantar. Satu kod untuk satu telefon, sekali guna."],
-    ["Boleh guna kod 10% dengan cawan percuma?", () => "Tidak. Satu order hanya boleh guna satu promosi. Kalau order anda dah dapat cawan percuma (4 cawan ke atas), kod 10% tak digunakan dan disimpan untuk order lain."],
+    ["Boleh guna kod 10% dengan cawan percuma?", () => "Tidak. Satu order hanya boleh guna satu promosi. Kalau anda guna air percuma dari kad cop, kod 10% tak digunakan dan disimpan untuk order lain."],
     ["Air mana yang ada madu?", () => "Signature Amber Latte, Honey Matcha Latte dan Sparkling Honey Yuzu. Kalau anda ada alahan atau perlu elak susu atau kafein, tanya staf kami sebelum order."],
     ["Boleh pilih kurang manis atau kurang ais?", () => "Boleh. Tekan gambar air untuk pilih tahap manis dan ais, atau tukar terus dalam bakul. Frappe tiada pilihan ais sebab dikisar."],
     ["Boleh order banyak untuk event?", () => `Boleh. Guna Order pukal / event (dalam menu atau tab Info) untuk pilih air dan kuantiti, ${BULK_MIN} cawan ke atas. Untuk jumlah yang sangat besar (${BULK_BIG}+ cawan), order terus kepada owner di WhatsApp: ${CONTACTS[OWNER][0]} ${CONTACTS[OWNER][2]}.`],
@@ -1446,7 +1506,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   $("yr").textContent = new Date().getFullYear();
   if (ODOO_API) fetch(`${ODOO_API}/menu`).then(r => r.ok ? r.json() : Promise.reject()).then(list => {
     if (!Array.isArray(list)) return;
-    try { localStorage.setItem("amberMenu1", JSON.stringify(list)); } catch {}
+    try { localStorage.setItem("amberOdooMenu1", JSON.stringify(list)); } catch {}
     useOdooMenu(list); drawGrid(); refresh();
   }).catch(() => {});
 
@@ -1492,7 +1552,10 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const gc = $("gc"), gx = gc.getContext("2d");
   let GW = 0, GH = 0;
   const gSize = () => { const r = gc.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); GW = r.width; GH = r.height; gc.width = GW * d; gc.height = GH * d; gx.setTransform(d, 0, 0, d, 0, 0); };
-  const PICS = MENU.map(m => { const im = new Image(); im.src = `img/${m[0]}.webp`; return im; });
+  // drink pictures are drawn every frame: shrink each one once into a small canvas (scaling a 480x720 photo
+  // 60 times a second is what made the game lag on phones)
+  const PICS = MENU.map(m => { const im = new Image(), c = document.createElement("canvas"); c.width = 80; c.height = 96; c.ready = false;
+    im.onload = () => { c.getContext("2d").drawImage(im, 0, 0, 80, 96); c.ready = true; }; im.src = `img/${m[0]}.webp`; return c; });
   const FX = 92, GRAV = 2300, JUMP = 760, JUMP2 = 640;
   const ground = () => GH - Math.max(180, GH * .3);
   const drawBean = (x, y, r) => {
@@ -1559,7 +1622,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     gx.fillStyle = "#d64614"; const o2 = G.scroll % 36;
     for (let x = -o2, k = 0; x < GW + 36; x += 18, k++) { gx.fillRect(x, gy + (k % 2 ? 9 : 0), 18, 9); }
     gx.fillStyle = "rgba(214,70,20,.12)"; for (let y = gy + 30; y < GH; y += 18) for (let x = -o2 + ((y - gy) / 18 % 2) * 18; x < GW + 36; x += 36) gx.fillRect(x, y, 18, 18);
-    for (const b of G.beans) { if (b.g) { const im = PICS[b.p]; gx.fillStyle = "rgba(255,255,255,.4)"; gx.beginPath(); gx.arc(b.x, b.y, 22, 0, 7); gx.fill(); if (im.complete && im.naturalWidth) gx.drawImage(im, b.x - 20, b.y - 24, 40, 48); } else drawBean(b.x, b.y, 10); }
+    for (const b of G.beans) { if (b.g) { const im = PICS[b.p]; gx.fillStyle = "rgba(255,255,255,.4)"; gx.beginPath(); gx.arc(b.x, b.y, 22, 0, 7); gx.fill(); if (im.ready) gx.drawImage(im, b.x - 20, b.y - 24, 40, 48); } else drawBean(b.x, b.y, 10); }
     for (const o of G.obs) { for (let j = 0; j < o.n; j++) drawChili(o.x + j * 24 - (o.n - 1) * 12, gy - (o.t ? 0 : 0), o.t ? 1.9 : 1.25); if (o.t) drawChili(o.x, gy - 50, 1.3); }
     const cx = cupX(), near = G.obs.find(o => Math.abs(o.x - cx) < 40);
     runCup(cx, gy - (near ? 70 * (1 - Math.abs(near.x - cx) / 40) : 0));
@@ -1567,7 +1630,9 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     for (const f of G.fx) { gx.globalAlpha = Math.max(0, f.l); gx.fillStyle = f.c; gx.font = `900 ${f.s}px Figtree, sans-serif`; gx.textAlign = "center"; gx.fillText(f.t, f.x, f.y); }
     gx.globalAlpha = 1; gx.restore();
   };
+  let hudKey = "";
   const gHud = () => {
+    const hk = `${Math.ceil(G.gap)}|${G.lives}|${Math.round((1 - G.gap / START_GAP) * 200)}`; if (hk === hudKey) return; hudKey = hk; // touch the page only when a number changes
     $("gScore").textContent = Math.max(0, Math.ceil(G.gap)); $("gTime").textContent = "♥".repeat(G.lives) + "♡".repeat(LIVES - G.lives);
     $("gBar").style.width = `${Math.min(100, (1 - G.gap / START_GAP) * 100)}%`;
   };
@@ -1629,20 +1694,20 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const gReset = () => Object.assign(G, { gap: START_GAP, lives: LIVES, el: 0, y: 0, vy: 0, jumps: 0, obs: [], beans: [], fx: [], next: 500, nextB: 200, inv: 0, shake: 0, scroll: 0, sp: 300 });
   // one try per phone per day until you win (the 3 lives are the chances). Saved on the phone, so closing the app doesn't reset it.
   const gLockPanel = (lost) => gPanel(`<div style="width:110px;margin:-6px auto 6px">${MASCOT}</div><h2>${lost ? `Alamak, tak dapat!` : "Musang penat hari ni"}</h2>${lost ? `<p>Cawan tinggal ${Math.ceil(G.gap)} m lagi. Anda dah kejar ${pct()}% jalan.</p>` : ""}<p>Peluang hari ni dah habis. Musang nak rehat dulu, <b>cuba lagi esok</b>! Atau ajak kawan main kat telefon dia.</p>${S.bestRun ? `<p class="hs">Paling dekat anda: ${S.bestRun}%</p>` : ""}<button class="big" type="button" data-g="exit">Kembali order</button>`);
-  const gOpen = () => { $("game").hidden = false; document.body.style.overflow = "hidden"; gSize(); gReset(); gHud(); gDraw(); gLocked() ? gLockPanel(false) : gIntro(); };
-  const gClose = () => { G.on = false; $("game").hidden = true; document.body.style.overflow = ""; refresh(); };
-  const gStart = () => { if (gLocked()) return gLockPanel(false); if (!S.reward) { S.gameDay = today(); save(); } $("gPanel").hidden = true; gReset(); G.on = true; G.last = performance.now(); gHud(); requestAnimationFrame(gLoop); };
+  const gOpen = () => { hudKey = ""; document.documentElement.classList.add("ingame"); $("game").hidden = false; document.body.style.overflow = "hidden"; gSize(); gReset(); gHud(); gDraw(); gLocked() ? gLockPanel(false) : gIntro(); };
+  const gClose = () => { G.on = false; document.documentElement.classList.remove("ingame"); $("game").hidden = true; document.body.style.overflow = ""; refresh(); };
+  const gStart = () => { if (gLocked()) return gLockPanel(false); S.gameDay = today(); save(); $("gPanel").hidden = true; gReset(); G.on = true; G.last = performance.now(); gHud(); requestAnimationFrame(gLoop); };
   const newCode = () => { const A = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; let c = ""; for (let k = 0; k < 4; k++) c += A[Math.floor(Math.random() * A.length)]; return "MUSANG-" + c; };
   const gEnd = (won) => {
     G.on = false; const p = pct(), best = p > (S.bestRun || 0); if (best) S.bestRun = p;
     if (won) {
-      confetti(); sfx.yay();
+      confetti(); sfx.yay(); S.wonDay = today();
       if (!S.reward) { S.reward = { code: newCode(), ts: Date.now(), used: false }; S.useCode = true; S.cute = false; save();
         gPanel(`<h2>Dapat pun!</h2><p>Musang berjaya tangkap cawan Amber. Ni kod diskaun 10% anda (sekali guna, satu telefon satu kod):</p><div class="won">${S.reward.code}</div><button class="big" type="button" data-g="use">Guna dalam bakul</button><button class="big ghost" type="button" data-g="start" style="margin-top:10px">Main lagi</button>`);
       } else { save(); gPanel(`<h2>Dapat lagi!</h2><p>${S.reward.used ? "Kod diskaun dah pernah digunakan di telefon ni." : `Kod anda masih ada: <b>${S.reward.code}</b>`} Hebat, main untuk suka-suka!</p><button class="big" type="button" data-g="start">Main lagi</button><button class="big ghost" type="button" data-g="exit" style="margin-top:10px">Kembali order</button>`); }
     } else {
-      sfx.down(); save();
-      if (!S.reward) gLockPanel(true); else gPanel(`<h2>${p >= 70 ? "Sikit lagi!" : "Alamak, pedas!"}</h2><p>Cawan tinggal ${Math.ceil(G.gap)} m lagi. Kod anda masih selamat, main untuk suka-suka.</p><button class="big" type="button" data-g="start">Kejar lagi</button><button class="big ghost" type="button" data-g="exit" style="margin-top:10px">Kembali order</button>`);
+      sfx.down(); S.wonDay = ""; save();
+      gLockPanel(true);
     }
   };
   $("gCard").addEventListener("click", (e) => { const b = e.target.closest("[data-g]"); if (!b) return; const a = b.dataset.g; if (a === "start") gStart(); if (a === "exit") gClose(); if (a === "use") { S.useCode = true; save(); gClose(); go(count() ? "bakul" : "menu"); toast(count() ? "Kod diskaun dimasukkan dalam order" : "Kod disimpan. Pilih air dulu ya!"); } });
@@ -1667,6 +1732,16 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   drawSnd();
   addr.value = S.addr; nameEl.value = S.name; phoneEl.value = S.phone;
   drawBranch(); drawCats(); drawGrid(); fillColleges(); fillTimes(); tick(); refresh(); payReturn();
+  if (FB_DB && window.EventSource) { // live prices + sold out from Amber Admin
+    const setLive = (d) => { LIVE = { price: (d && d.price) || {}, out: (d && d.out) || {} }; try { localStorage.setItem("amberMenu1", JSON.stringify(LIVE)); } catch {} applyLive(); drawGrid(); refresh(); };
+    try { const es = new EventSource(`${FB_DB}/amber/menu.json`); let cur = null;
+      const h = (ev) => { try { const { path, data } = JSON.parse(ev.data), parts = path.split("/").filter(Boolean);
+        if (!parts.length) { cur = ev.type === "patch" ? Object.assign(cur || {}, data) : data; }
+        else { cur ||= {}; let o = cur; for (let i = 0; i < parts.length - 1; i++) o = (o[parts[i]] ||= {}); const k = parts[parts.length - 1]; if (ev.type === "patch") o[k] = Object.assign(o[k] || {}, data); else if (data == null) delete o[k]; else o[k] = data; }
+        setLive(cur); } catch {} };
+      es.addEventListener("put", h); es.addEventListener("patch", h);
+    } catch {}
+  }
   show(location.hash.slice(1));
   setInterval(() => { tick(); fillTimes(); }, 30000);
 }
