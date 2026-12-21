@@ -116,12 +116,30 @@ async function menu(env, ctx) {
 }
 
 // find the Odoo product for "Flavoured Latte" + "Caramel" (tries variants and common spellings)
-function matchProduct(items, name, flav) {
+// app name -> name in Amber's Odoo, where they differ (checked against the live product list, 21 Dec 2026).
+// More can be added without code: Cloudflare variable ALIASES = {"App name":"Odoo name"}.
+const ALIAS = {
+  "Honey Matcha Latte": "Matcha Honey Latte", "Strawberry Matcha Latte": "Matcha Strawberry Latte",
+  "Blackforest Chocolate": "Black Forest Chocolate", "Cappuccino": "Cappucino",
+  "Double Chocolate Frappe": "Double Choc Frappe", "Sparkling Strawberry Lychee": "Sparkling Lychee Strawberry",
+  "Sparkling Kiwi": "Sparkling Apple Kiwi", "Hazelnut Choc Frappe": "Hazelnut Chocolate Frappe",
+};
+let aliasEnv = null;
+const aliasOf = (env, name) => {
+  if (!aliasEnv) { try { aliasEnv = { ...ALIAS, ...JSON.parse(env.ALIASES || "{}") }; } catch { aliasEnv = { ...ALIAS }; } }
+  return aliasEnv[name] || name;
+};
+
+// Odoo has "(Hot)" and "(Iced)" versions of most drinks; app drinks are cold, so "(Iced)" wins when both exist
+function matchProduct(items, name, flav, env) {
   // the app sends e.g. "Caramel / Hazelnut / Vanilla Latte" + "Hazelnut": try "Hazelnut Latte", then a "Flavoured Latte" variant
   const last = name.split(" ").pop();
-  const want = flav ? [`${flav} ${last}`, `Flavoured ${last} (${flav})`, `${name} (${flav})`, `${name} ${flav}`, `${flav} ${name.replace(/^flavoured\s+/i, "")}`, name] : [name];
+  const plain = flav && name.includes("/") ? `${flav} ${last}` : name;
+  const odooName = env ? aliasOf(env, plain) : plain;
+  const want = [...new Set(flav ? [odooName, `${flav} ${last}`, `Flavoured ${last} (${flav})`, `${name} (${flav})`, `${name} ${flav}`, `${flav} ${name.replace(/^flavoured\s+/i, "")}`, name] : [odooName, name])];
   for (const w of want.map(norm)) {
-    const hit = items.find(p => norm(p.name) === w) || items.find(p => norm(p.base) === w && (!flav || norm(p.name).includes(norm(flav))));
+    const iced = items.find(p => norm(p.name) === norm(`${w} (Iced)`) || (norm(p.base) === w && /\(iced\)/i.test(p.name)));
+    const hit = iced || items.find(p => norm(p.name) === w) || items.find(p => norm(p.base) === w && (!flav || norm(p.name).includes(norm(flav))));
     if (hit) return hit;
   }
   return flav ? items.find(p => norm(p.base) === norm(name) || norm(p.base) === norm(`Flavoured ${last}`)) : null;
@@ -273,7 +291,7 @@ async function buildOrder(env, ctx, o) {
   const products = await menu(env, ctx);
   const lines = [], missing = [], pos = [];
   for (const it of o.items) {
-    const p = matchProduct(products, it.name, it.flavour);
+    const p = matchProduct(products, it.name, it.flavour, env);
     const merged = it.flavour && it.name.includes("/"); // "Caramel / Hazelnut / Vanilla Latte" + Hazelnut = "Hazelnut Latte"
     const base = merged ? `${it.flavour} ${it.name.split(" ").pop()}` : it.name;
     const opts = [merged ? "" : it.flavour, it.note].filter(Boolean).join(", "); // e.g. "Kurang manis, Tanpa ais"
@@ -435,7 +453,9 @@ export default {
       }
       if (req.method === "GET" && path === "/menu") {
         const items = await menu(env, ctx);
-        return json(items.map(({ name, base, price, soldOut }) => ({ name, base, price, soldOut })));
+        aliasOf(env, ""); // load the alias table
+        const back = Object.fromEntries(Object.entries(aliasEnv).map(([app, o]) => [norm(o), app]));
+        return json(items.map(({ name, base, price, soldOut }) => ({ name, base, price, soldOut, ...(back[norm(base)] ? { app: back[norm(base)] } : {}) })));
       }
       if (req.method === "POST" && path === "/apply") {
         const origin = req.headers.get("Origin") || "";
