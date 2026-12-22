@@ -1,0 +1,481 @@
+// Amber Coffee <-> Odoo bridge (Cloudflare Worker).
+// The app on GitHub Pages is public, so the Odoo API key can never live there.
+// This small server holds the key as a Cloudflare secret and only exposes two safe actions:
+//   GET  /menu   -> drink names, prices and "sold out" flags from Odoo
+//   POST /order  -> one app order. Goes to the branch's POS as an open (unpaid) order, shown on the POS screen,
+//                   when that POS has an open session; otherwise (shop closed, bulk/event order) it is saved as a
+//                   Sales quotation, so nothing is lost;
+//                   "edit": true with the same order id replaces the lines of that quotation (same phone only)
+//   POST /cancel -> cancels the quotation of an app order (same phone only, not once it is confirmed)
+//   POST /apply  -> a job application from the website (multipart form) saved in Odoo Recruitment, CV attached
+//   GET  /health -> checks that the Odoo login works (no data returned)
+//
+// Settings (Cloudflare dashboard > Workers > this worker > Settings > Variables):
+//   ODOO_URL         e.g. https://amber.odoo.com           (plain variable)
+//   ODOO_DB          database name, e.g. amber             (plain variable)
+//   ODOO_LOGIN       Odoo user email that owns the key     (plain variable, only needed on Odoo 18 or older)
+//   ODOO_API_KEY     the API key                           (SECRET, type "Secret", never a plain variable)
+//   ALLOWED_ORIGINS  https://ambercoffee.github.io         (comma separated; who may call this worker)
+//   BRANCH_TEAMS     optional JSON, Sales Team id per branch: {"0":5,"1":6,"2":7}
+//   BRANCH_TAGS      optional JSON, tag name per branch: {"0":"Shah Alam","1":"Tapah","2":"Puncak Alam"}
+//   CONFIRM_ORDERS   "1" to confirm each order at once (Sales Order instead of Quotation)
+//   ORDER_TARGET     "pos" (default) or "sale" (always Sales quotations)
+//   NOTIFY_CHANNEL   Discuss channel that gets a message for every new order / application (default "Order App Amber";
+//                    "off" = none). Staff who join it get Odoo's bell / phone notification.
+//   SHOT_PRICE       RM per extra espresso shot (default 2). Shots use the Odoo product named "Extra Shot" when it exists.
+//   POS_CONFIGS      optional JSON, POS id per branch: {"0":1,"1":2,"2":3}. Empty = found by name (Shah Alam / Tapah / Puncak Alam)
+
+const BRANCHES = ["UiTM Shah Alam", "UiTM Tapah", "UiTM Puncak Alam"];
+const MENU_TTL = 60; // seconds the menu is cached, so Odoo is not asked on every app open
+const MAX_LINES = 40, MAX_QTY = 500, MAX_TOTAL = 2000;
+
+// ---------- Odoo access (works with Odoo 19+ /json/2 and older /jsonrpc) ----------
+let uidCache = null, modeCache = null;
+
+async function odoo(env, model, method, { ids, args, kwargs } = {}) {
+  const url = env.ODOO_URL.replace(/\/+$/, "");
+  if (modeCache !== "rpc") {
+    const body = { ...(kwargs || {}) };
+    if (ids) body.ids = ids;
+    if (args) Object.assign(body, args); // named params for /json/2
+    const r = await fetch(`${url}/json/2/${model}/${method}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json; charset=utf-8", Authorization: `bearer ${env.ODOO_API_KEY}`, "User-Agent": "amber-app-bridge", ...(env.ODOO_DB ? { "X-Odoo-Database": env.ODOO_DB } : {}) },
+      body: JSON.stringify(body),
+    });
+    if (r.status !== 404) {
+      modeCache = "json2";
+      const out = await r.json().catch(() => null);
+      if (!r.ok) throw new Error(`Odoo ${r.status}: ${out && out.message || "error"}`);
+      return out;
+    }
+    modeCache = "rpc"; // /json/2 does not exist: Odoo 18 or older
+  }
+  if (!uidCache) {
+    uidCache = await rpc(url, "common", "authenticate", [env.ODOO_DB, env.ODOO_LOGIN, env.ODOO_API_KEY, {}]);
+    if (!uidCache) throw new Error("Odoo login failed: check ODOO_DB, ODOO_LOGIN and ODOO_API_KEY");
+  }
+  // positional form for execute_kw
+  const pos = [];
+  if (ids) pos.push(ids);
+  if (args) pos.push(...Object.values(args));
+  return rpc(url, "object", "execute_kw", [env.ODOO_DB, uidCache, env.ODOO_API_KEY, model, method, pos, kwargs || {}]);
+}
+
+async function rpc(url, service, method, args) {
+  const r = await fetch(`${url}/jsonrpc`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", method: "call", id: Date.now(), params: { service, method, args } }),
+  });
+  const out = await r.json();
+  if (out.error) throw new Error(`Odoo: ${out.error.data && out.error.data.message || out.error.message}`);
+  return out.result;
+}
+
+const searchRead = (env, model, domain, fields, limit) => odoo(env, model, "search_read", { kwargs: { domain, fields, ...(limit ? { limit } : {}) } });
+const create = async (env, model, vals) => {
+  const res = await odoo(env, model, "create", { args: { vals_list: [vals] } });
+  return Array.isArray(res) ? res[0] : res;
+};
+
+// ---------- menu ----------
+async function loadProducts(env) {
+  const domain = [["sale_ok", "=", true]];
+  try {
+    return await searchRead(env, "product.product", domain, ["id", "name", "display_name", "list_price", "taxes_id", "qty_available", "is_storable", "type"]);
+  } catch {
+    // older Odoo (no is_storable) or no Inventory app (no qty_available)
+    try { return await searchRead(env, "product.product", domain, ["id", "name", "display_name", "list_price", "taxes_id", "qty_available", "type"]); }
+    catch { return await searchRead(env, "product.product", domain, ["id", "name", "display_name", "list_price", "taxes_id", "type"]); }
+  }
+}
+
+const tracked = (p) => p.is_storable === true || p.type === "product";
+const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+let menuMem = null; // { at, items } kept while this worker copy is alive (Cache API is off on *.workers.dev)
+async function menu(env, ctx) {
+  if (menuMem && Date.now() - menuMem.at < MENU_TTL * 1000) return menuMem.items;
+  const cache = caches.default, key = new Request(`${new URL(env.ODOO_URL).origin}/__amber_menu`);
+  const hit = await cache.match(key).catch(() => null);
+  if (hit) { const items = await hit.json(); menuMem = { at: Date.now(), items }; return items; }
+  const prods = await loadProducts(env);
+  const items = prods.map(p => ({
+    id: p.id,
+    name: p.display_name || p.name,
+    base: p.name,
+    price: p.list_price,
+    taxes: Array.isArray(p.taxes_id) ? p.taxes_id : [],
+    soldOut: tracked(p) && typeof p.qty_available === "number" && p.qty_available <= 0,
+  }));
+  const res = new Response(JSON.stringify(items), { headers: { "Cache-Control": `max-age=${MENU_TTL}` } });
+  ctx.waitUntil(cache.put(key, res).catch(() => {}));
+  menuMem = { at: Date.now(), items };
+  return items;
+}
+
+// find the Odoo product for "Flavoured Latte" + "Caramel" (tries variants and common spellings)
+// app name -> name in Amber's Odoo, where they differ (checked against the live product list, 21 Dec 2026).
+// More can be added without code: Cloudflare variable ALIASES = {"App name":"Odoo name"}.
+const ALIAS = {
+  "Honey Matcha Latte": "Matcha Honey Latte", "Strawberry Matcha Latte": "Matcha Strawberry Latte",
+  "Blackforest Chocolate": "Black Forest Chocolate", "Cappuccino": "Cappucino",
+  "Double Chocolate Frappe": "Double Choc Frappe", "Sparkling Strawberry Lychee": "Sparkling Lychee Strawberry",
+  "Sparkling Kiwi": "Sparkling Apple Kiwi", "Hazelnut Choc Frappe": "Hazelnut Chocolate Frappe",
+};
+let aliasEnv = null;
+const aliasOf = (env, name) => {
+  if (!aliasEnv) { try { aliasEnv = { ...ALIAS, ...JSON.parse(env.ALIASES || "{}") }; } catch { aliasEnv = { ...ALIAS }; } }
+  return aliasEnv[name] || name;
+};
+
+// Odoo has "(Hot)" and "(Iced)" versions of most drinks; app drinks are cold, so "(Iced)" wins when both exist
+function matchProduct(items, name, flav, env) {
+  // the app sends e.g. "Caramel / Hazelnut / Vanilla Latte" + "Hazelnut": try "Hazelnut Latte", then a "Flavoured Latte" variant
+  const last = name.split(" ").pop();
+  const plain = flav && name.includes("/") ? `${flav} ${last}` : name;
+  const odooName = env ? aliasOf(env, plain) : plain;
+  const want = [...new Set(flav ? [odooName, `${flav} ${last}`, `Flavoured ${last} (${flav})`, `${name} (${flav})`, `${name} ${flav}`, `${flav} ${name.replace(/^flavoured\s+/i, "")}`, name] : [odooName, name])];
+  for (const w of want.map(norm)) {
+    const iced = items.find(p => norm(p.name) === norm(`${w} (Iced)`) || (norm(p.base) === w && /\(iced\)/i.test(p.name)));
+    const hit = iced || items.find(p => norm(p.name) === w) || items.find(p => norm(p.base) === w && (!flav || norm(p.name).includes(norm(flav))));
+    if (hit) return hit;
+  }
+  return flav ? items.find(p => norm(p.base) === norm(name) || norm(p.base) === norm(`Flavoured ${last}`)) : null;
+}
+
+// ---------- order ----------
+const str = (v, max) => String(v == null ? "" : v).replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max);
+
+function cleanOrder(b) {
+  if (!b || typeof b !== "object") throw new Error("Order kosong");
+  const items = (Array.isArray(b.items) ? b.items : []).slice(0, MAX_LINES).map(it => ({
+    name: str(it.name, 80), flavour: str(it.flavour, 40), note: str(it.note, 80), shots: Math.max(0, Math.min(9, Math.floor(Number(it.shots) || 0))), qty: Math.floor(Number(it.qty)),
+  })).filter(it => it.name && it.qty >= 1 && it.qty <= MAX_QTY);
+  const total = items.reduce((a, it) => a + it.qty, 0);
+  if (!items.length) throw new Error("Tiada air dalam order");
+  if (total > MAX_TOTAL) throw new Error("Order terlalu besar, sila hubungi kami terus");
+  const branch = Number.isInteger(b.branch) && BRANCHES[b.branch] ? b.branch : 0;
+  const phone = str(b.phone, 30), digits = phone.replace(/\D/g, "");
+  if (digits.length < 9) throw new Error("Nombor telefon tak sah");
+  return {
+    ref: str(b.id, 30) || `AMB-${Date.now() % 100000}`,
+    branch, items, total, phone, digits,
+    name: str(b.name, 60) || "Pelanggan app",
+    delivery: !!b.mode,
+    where: str(b.where, 200),
+    time: str(b.time, 40),
+    pay: ["QR", "Tunai", "Online"].includes(b.pay) ? b.pay : "Disahkan dalam WhatsApp",
+    edit: !!b.edit, pre: !!b.pre, bulk: !!b.bulk,
+    event: str(b.event, 60), extra: str(b.note, 300),
+    promos: (Array.isArray(b.promos) ? b.promos : []).slice(0, 5).map(p => str(p, 120)).filter(Boolean),
+  };
+}
+
+async function findOrCreatePartner(env, o) {
+  const last9 = o.digits.slice(-9);
+  const found = await searchRead(env, "res.partner", ["|", ["phone", "ilike", last9], ["mobile", "ilike", last9]], ["id"], 1).catch(() =>
+    searchRead(env, "res.partner", [["phone", "ilike", last9]], ["id"], 1)); // Odoo 18+ has no "mobile"
+  if (found.length) return found[0].id;
+  return create(env, "res.partner", { name: o.name, phone: o.phone, comment: "Dicipta dari app Amber" });
+}
+
+async function tagFor(env, o) {
+  let tags = {};
+  try { tags = JSON.parse(env.BRANCH_TAGS || "{}"); } catch {}
+  const name = tags[o.branch]; if (!name) return null;
+  const hit = await searchRead(env, "crm.tag", [["name", "=", name]], ["id"], 1).catch(() => []);
+  return hit.length ? hit[0].id : create(env, "crm.tag", { name }).catch(() => null);
+}
+
+const samePhone = async (env, partner, digits) => {
+  const partnerId = Array.isArray(partner) ? partner[0] : partner; // search_read gives [id, name]
+  const [p] = await searchRead(env, "res.partner", [["id", "=", partnerId]], ["phone"], 1);
+  return !!p && String(p.phone || "").replace(/\D/g, "").endsWith(digits.slice(-9));
+};
+
+// ---------- notification in Odoo Discuss ----------
+let channelId = null;
+async function notify(env, html) {
+  const name = env.NOTIFY_CHANNEL || "Order App Amber";
+  if (name === "off") return;
+  for (const model of ["discuss.channel", "mail.channel"]) { // Odoo 17+ / Odoo 16
+    try {
+      if (!channelId) {
+        const [c] = await searchRead(env, model, [["name", "=", name]], ["id"], 1);
+        channelId = c ? c.id : await create(env, model, { name, description: "Order baru dari app Amber (dicipta automatik)" });
+      }
+      const kw = { body: html, message_type: "comment", subtype_xmlid: "mail.mt_comment" };
+      // body_is_html (Odoo 17.2+) keeps the bold text and line breaks; older versions don't know it
+      await odoo(env, model, "message_post", { ids: [channelId], kwargs: { ...kw, body_is_html: true } })
+        .catch(e => /body_is_html/.test(String(e.message)) ? odoo(env, model, "message_post", { ids: [channelId], kwargs: kw }) : Promise.reject(e));
+      return;
+    } catch (e) { channelId = null; console.log("notify", model, String(e.message || e)); }
+  }
+}
+const orderHtml = (o, r) => `<p><b>🛎️ Order baru dari app: ${esc(o.ref)}</b>${r && r.ref ? ` (${esc(r.ref)}${r.pos ? ", dalam POS" : ", Sales quotation"})` : ""}</p>` +
+  `<p>${esc(BRANCHES[o.branch])} · ${o.delivery ? `Hantar ke ${esc(o.where)}` : "Ambil sendiri"} · ${esc(o.time || "Secepat mungkin")}${o.pre ? " · <b>PRA-ORDER</b>" : ""}${o.bulk ? ` · <b>ORDER PUKAL</b> ${esc(o.event)}` : ""}${o.edit ? " · <b>DITUKAR</b>" : ""}</p>` +
+  `<p>${o.items.map(it => `${it.qty}x ${esc(it.flavour && it.name.includes("/") ? `${it.flavour} ${it.name.split(" ").pop()}` : it.name)}${[it.name.includes("/") ? "" : it.flavour, it.note].filter(Boolean).length ? ` (${esc([it.name.includes("/") ? "" : it.flavour, it.note].filter(Boolean).join(", "))})` : ""}${it.shots ? ` <b>+${it.shots} extra shot</b>` : ""}`).join("<br>")}</p>` +
+  `<p>${esc(o.name)} · ${esc(o.phone)} · ${esc(o.pay)}</p>`;
+
+// ---------- POS ----------
+// one fixed uuid per app order, so a resend or a change updates the same POS order
+async function uuidFor(ref) {
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(`amber-app:${ref}`))).slice(0, 16);
+  h[6] = (h[6] & 0x0f) | 0x50; h[8] = (h[8] & 0x3f) | 0x80;
+  const x = [...h].map(b => b.toString(16).padStart(2, "0")).join("");
+  return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20)}`;
+}
+
+let posConfigs = null;
+async function posConfigFor(env, branch) {
+  let map = {};
+  try { map = JSON.parse(env.POS_CONFIGS || "{}"); } catch {}
+  if (map[branch]) return Number(map[branch]);
+  if (!posConfigs) posConfigs = await searchRead(env, "pos.config", [["active", "=", true]], ["id", "name"]);
+  const key = [/shah\s*alam|delima/i, /tapah/i, /puncak/i][branch];
+  const hit = posConfigs.find(c => key.test(c.name));
+  return hit ? hit.id : posConfigs.length === 1 ? posConfigs[0].id : null;
+}
+
+const posRef = (x) => x.tracking_number ? `POS #${x.tracking_number}` : x.pos_reference || x.name;
+const posOrderOf = async (env, ref) => {
+  const uuid = await uuidFor(ref);
+  const [x] = await searchRead(env, "pos.order", [["uuid", "=", uuid]], ["id", "name", "state", "partner_id", "pos_reference", "tracking_number"], 1).catch(() => []);
+  return { uuid, x };
+};
+
+// returns null when this branch has no open POS session (then the order becomes a quotation)
+async function toPos(env, o, built) {
+  const configId = await posConfigFor(env, o.branch).catch(() => null);
+  if (!configId) return null;
+  const { uuid, x: ex } = await posOrderOf(env, o.ref);
+  if (ex && !o.edit) return { ok: true, ref: posRef(ex), again: true, pos: true };
+  if (ex && (ex.state !== "draft" || !(await samePhone(env, ex.partner_id, o.digits))))
+    throw new Error("Order ini tak boleh ditukar lagi, sila WhatsApp staf");
+  const [sess] = await searchRead(env, "pos.session", [["config_id", "=", configId], ["state", "=", "opened"]], ["id"], 1);
+  if (!sess) return null;
+  if (ex) await odoo(env, "pos.order", "write", { ids: [ex.id], args: { vals: { lines: [[5, 0, 0]] } } }); // change: drop the old lines
+
+  const lines = built.pos.map(l => [0, 0, {
+    product_id: l.p.id, qty: l.qty, price_unit: l.p.price, discount: 0,
+    price_subtotal: l.p.price * l.qty, price_subtotal_incl: l.p.price * l.qty,
+    tax_ids: [[6, 0, l.p.taxes || []]], full_product_name: l.name, customer_note: l.note || "",
+  }]);
+  const total = built.pos.reduce((a, l) => a + l.p.price * l.qty, 0);
+  const order = {
+    uuid, session_id: sess.id, state: "draft", partner_id: await findOrCreatePartner(env, o),
+    amount_total: total, amount_tax: 0, amount_paid: 0, amount_return: 0,
+    floating_order_name: `APP ${o.ref} ${o.name}`.slice(0, 60), lines,
+  };
+  const note = built.missing.length ? `${built.note}\nTiada dalam Odoo (semak nama produk): ${built.missing.join(", ")}` : built.note;
+  try { await odoo(env, "pos.order", "sync_from_ui", { args: { orders: [{ ...order, internal_note: note }] } }); } // Odoo 19
+  catch (e) {
+    if (!/internal_note|Invalid field/i.test(String(e.message))) throw e;
+    await odoo(env, "pos.order", "sync_from_ui", { args: { orders: [{ ...order, general_note: note }] } }); // Odoo 18
+  }
+  const { x } = await posOrderOf(env, o.ref);
+  return { ok: true, ref: x ? posRef(x) : "POS", pos: true, edited: !!ex, missing: built.missing.length };
+}
+
+async function placeOrder(env, ctx, body) {
+  const o = cleanOrder(body);
+  const built = await buildOrder(env, ctx, o);
+  const r = (env.ORDER_TARGET !== "sale" && !o.bulk && await toPos(env, o, built)) || await toSale(env, o, built);
+  if (!r.again) ctx.waitUntil(notify(env, orderHtml(o, r))); // ping staff in Odoo; a repeat of the same order stays quiet
+  return r;
+}
+
+async function buildOrder(env, ctx, o) {
+  const products = await menu(env, ctx);
+  const lines = [], missing = [], pos = [];
+  for (const it of o.items) {
+    const p = matchProduct(products, it.name, it.flavour, env);
+    const merged = it.flavour && it.name.includes("/"); // "Caramel / Hazelnut / Vanilla Latte" + Hazelnut = "Hazelnut Latte"
+    const base = merged ? `${it.flavour} ${it.name.split(" ").pop()}` : it.name;
+    const opts = [merged ? "" : it.flavour, it.note].filter(Boolean).join(", "); // e.g. "Kurang manis, Tanpa ais"
+    const label = opts ? `${base} (${opts})` : base;
+    const rename = it.note || (it.flavour && !norm(p ? p.name : "").includes(norm(it.flavour))) || (p && merged && norm(p.name) !== norm(base));
+    if (p) {
+      lines.push([0, 0, { product_id: p.id, product_uom_qty: it.qty, ...(rename ? { name: label } : {}) }]);
+      pos.push({ p, qty: it.qty, name: merged || (it.flavour && !norm(p.name).includes(norm(it.flavour))) ? (merged ? base : `${it.name} (${it.flavour})`) : p.name, note: it.note });
+    } else missing.push(`${it.qty}x ${label}`);
+    if (it.shots) { // extra espresso shots: an add-on line of their own, so the price is right
+      const sp = products.find(x => /^extra( espresso)? shots?$/.test(norm(x.base)));
+      const qty = it.shots * it.qty, shotName = `Extra shot untuk ${base}`;
+      const price = sp ? sp.price : Number(env.SHOT_PRICE || 2);
+      if (sp) {
+        lines.push([0, 0, { product_id: sp.id, product_uom_qty: qty, name: shotName }]);
+        pos.push({ p: sp, qty, name: shotName });
+      } else {
+        missing.push(`${qty}x extra shot (${base}) @ RM${price.toFixed(2)}`);
+      }
+    }
+  }
+  // drinks not found in Odoo are kept as note lines, so nothing in the order is lost
+  if (missing.length) lines.push([0, 0, { display_type: "line_note", name: `Tiada dalam Odoo (semak nama produk): ${missing.join(", ")}` }]);
+  const note = [
+    ...(o.pre ? ["PRA-ORDER: dihantar masa kedai tutup, proses bila kedai buka"] : []),
+    ...(o.bulk ? [`ORDER PUKAL / EVENT: ${o.event}. Sahkan harga dan masa dengan pelanggan.`] : []),
+    ...(o.edit ? ["DITUKAR oleh pelanggan dalam app"] : []),
+    `Order dari app Amber: ${o.ref}`,
+    `Cawangan: ${BRANCHES[o.branch]}`,
+    o.delivery ? `Hantar ke: ${o.where}` : "Ambil sendiri di kaunter",
+    ...(o.delivery ? ["Caj hantar: RM1 atau RM2 ikut jarak kolej"] : []),
+    `Masa: ${o.time || "Secepat mungkin"}`,
+    `Bayaran: ${o.pay}`,
+    `Jumlah: ${o.total} cawan`,
+    ...o.promos,
+    ...(o.extra ? [`Nota pelanggan: ${o.extra}`] : []),
+  ].join("\n");
+  return { lines, missing, pos, note };
+}
+
+async function toSale(env, o, { lines, missing, note }) {
+  const dup = await searchRead(env, "sale.order", [["client_order_ref", "=", o.ref]], ["id", "name", "state", "partner_id"], 1);
+  // same app order sent twice (bad signal, double tap): return the first one
+  if (dup.length && !o.edit) return { ok: true, ref: dup[0].name, again: true };
+  if (dup.length && (!["draft", "sent"].includes(dup[0].state) || !(await samePhone(env, dup[0].partner_id, o.digits))))
+    throw new Error("Order ini tak boleh ditukar lagi, sila WhatsApp staf");
+
+  let teams = {};
+  try { teams = JSON.parse(env.BRANCH_TEAMS || "{}"); } catch {}
+  const tag = await tagFor(env, o);
+  const vals = {
+    partner_id: await findOrCreatePartner(env, o),
+    client_order_ref: o.ref,
+    origin: "App Amber",
+    note,
+    order_line: lines,
+    ...(teams[o.branch] ? { team_id: Number(teams[o.branch]) } : {}),
+    ...(tag ? { tag_ids: [[4, tag]] } : {}),
+  };
+  if (dup.length) { // edit: replace every line, keep the same quotation number
+    await odoo(env, "sale.order", "write", { ids: [dup[0].id], args: { vals: { note, order_line: [[5, 0, 0], ...lines] } } });
+    return { ok: true, ref: dup[0].name, edited: true, missing: missing.length };
+  }
+  const id = await create(env, "sale.order", vals);
+  if (env.CONFIRM_ORDERS === "1") await odoo(env, "sale.order", "action_confirm", { ids: [id] }).catch(() => {});
+  const [so] = await searchRead(env, "sale.order", [["id", "=", id]], ["name", "amount_total"], 1);
+  return { ok: true, ref: so.name, total: so.amount_total, missing: missing.length };
+}
+
+async function cancelOrder(env, body) {
+  const ref = str(body && body.id, 30), digits = str(body && body.phone, 30).replace(/\D/g, "");
+  if (!ref || digits.length < 9) throw new Error("Order tak dijumpai");
+  const { x: po } = await posOrderOf(env, ref);
+  if (po) {
+    if (!(await samePhone(env, po.partner_id, digits))) throw new Error("Order tak dijumpai");
+    if (po.state === "cancel") return { ok: true, ref: posRef(po) };
+    if (po.state !== "draft") throw new Error("Order ini tak boleh dibatalkan lagi, sila WhatsApp staf");
+    await odoo(env, "pos.order", "action_pos_order_cancel", { ids: [po.id] });
+    return { ok: true, ref: posRef(po), cancelled: true };
+  }
+  const [so] = await searchRead(env, "sale.order", [["client_order_ref", "=", ref]], ["id", "name", "state", "partner_id"], 1);
+  if (!so || !(await samePhone(env, so.partner_id, digits))) throw new Error("Order tak dijumpai");
+  if (so.state === "cancel") return { ok: true, ref: so.name };
+  if (!["draft", "sent"].includes(so.state)) throw new Error("Order ini tak boleh dibatalkan lagi, sila WhatsApp staf");
+  await odoo(env, "sale.order", "action_cancel", { ids: [so.id] });
+  return { ok: true, ref: so.name, cancelled: true };
+}
+
+// ---------- job applications (website #kerjaya) ----------
+const CV_TYPES = /^(application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document|image\/(png|jpe?g|webp|heic))$/i;
+const MAX_CV = 5 * 1024 * 1024;
+const esc = (t) => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function b64(buf) {
+  const a = new Uint8Array(buf); let out = "";
+  for (let i = 0; i < a.length; i += 0x8000) out += String.fromCharCode(...a.subarray(i, i + 0x8000));
+  return btoa(out);
+}
+
+async function apply(env, req, ctx) {
+  const f = await req.formData().catch(() => null);
+  if (!f) throw new Error("Borang tak lengkap");
+  const g = (k, max) => str(f.get(k), max);
+  const name = g("name", 80), email = g("email", 120), phone = g("phone", 30), jobId = Math.floor(Number(f.get("job_id")));
+  if (!name) throw new Error("Borang: isi nama");
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error("Borang: emel tak sah");
+  if (phone.replace(/\D/g, "").length < 9) throw new Error("Borang: nombor telefon tak sah");
+  const [job] = Number.isInteger(jobId) && jobId > 0 ? await searchRead(env, "hr.job", [["id", "=", jobId]], ["id", "name"], 1) : [];
+  if (!job) throw new Error("Borang: jawatan tak dijumpai");
+  const linkedin = g("linkedin", 200), intro = String(f.get("intro") || "").slice(0, 3000).trim();
+  const cv = f.get("resume");
+  const hasCv = cv && typeof cv === "object" && cv.size > 0;
+  if (hasCv && (cv.size > MAX_CV || !CV_TYPES.test(cv.type || ""))) throw new Error("Borang: resume mesti PDF, Word atau gambar, maksimum 5 MB");
+
+  const notes = `<p>Permohonan dari laman web Amber Coffee</p>${intro ? `<p>${esc(intro).replace(/\r?\n/g, "<br>")}</p>` : ""}`;
+  const person = { partner_name: name, email_from: email, partner_phone: phone, ...(linkedin ? { linkedin_profile: linkedin } : {}) };
+  let id;
+  try { id = await create(env, "hr.applicant", { ...person, job_id: job.id, applicant_notes: notes }); } // Odoo 19 and later
+  catch (e) {
+    if (!/candidate/i.test(String(e.message))) throw e; // Odoo 18: the person is a separate hr.candidate
+    const cand = await create(env, "hr.candidate", person);
+    id = await create(env, "hr.applicant", { candidate_id: cand, job_id: job.id, applicant_notes: notes });
+  }
+  if (hasCv) await create(env, "ir.attachment", { name: str(cv.name, 120) || "resume", datas: b64(await cv.arrayBuffer()), res_model: "hr.applicant", res_id: id, mimetype: cv.type });
+  ctx.waitUntil(notify(env, `<p><b>📝 Permohonan kerja baru: ${esc(job.name)}</b></p><p>${esc(name)} · ${esc(phone)} · ${esc(email)}</p><p>Buka Recruitment untuk tengok${hasCv ? " resume dan" : ""} butiran.</p>`));
+  return { ok: true, id };
+}
+
+// ---------- tiny abuse guard: max 10 orders a minute from one address ----------
+const hits = new Map();
+function tooMany(ip) {
+  const now = Date.now(), list = (hits.get(ip) || []).filter(t => now - t < 60000);
+  list.push(now); hits.set(ip, list);
+  if (hits.size > 5000) hits.clear();
+  return list.length > 10;
+}
+
+// ---------- HTTP ----------
+function cors(env, req) {
+  const allowed = (env.ALLOWED_ORIGINS || "https://ambercoffee.github.io").split(",").map(s => s.trim());
+  const origin = req.headers.get("Origin") || "";
+  return {
+    "Access-Control-Allow-Origin": allowed.includes(origin) ? origin : allowed[0],
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Vary": "Origin",
+  };
+}
+
+export default {
+  async fetch(req, env, ctx) {
+    const h = cors(env, req), path = new URL(req.url).pathname.replace(/\/+$/, "") || "/";
+    const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...h, "Content-Type": "application/json" } });
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
+    if (!env.ODOO_URL || !env.ODOO_API_KEY) return json({ ok: false, error: "Worker belum disetkan (ODOO_URL / ODOO_API_KEY)" }, 503);
+    try {
+      if (req.method === "GET" && path === "/health") {
+        await searchRead(env, "res.partner", [["id", "=", 1]], ["id"], 1);
+        return json({ ok: true, api: modeCache });
+      }
+      if (req.method === "GET" && path === "/menu") {
+        const items = await menu(env, ctx);
+        aliasOf(env, ""); // load the alias table
+        const back = Object.fromEntries(Object.entries(aliasEnv).map(([app, o]) => [norm(o), app]));
+        return json(items.map(({ name, base, price, soldOut }) => ({ name, base, price, soldOut, ...(back[norm(base)] ? { app: back[norm(base)] } : {}) })));
+      }
+      if (req.method === "POST" && path === "/apply") {
+        const origin = req.headers.get("Origin") || "";
+        if (origin && h["Access-Control-Allow-Origin"] !== origin) return json({ ok: false, error: "Not allowed" }, 403);
+        if (tooMany(`apply:${req.headers.get("CF-Connecting-IP") || "x"}`)) return json({ ok: false, error: "Terlalu banyak cubaan, cuba sebentar lagi" }, 429);
+        return json(await apply(env, req, ctx));
+      }
+      if (req.method === "POST" && (path === "/order" || path === "/cancel")) {
+        const origin = req.headers.get("Origin") || "";
+        if (origin && h["Access-Control-Allow-Origin"] !== origin) return json({ ok: false, error: "Not allowed" }, 403);
+        if (tooMany(req.headers.get("CF-Connecting-IP") || "x")) return json({ ok: false, error: "Terlalu banyak order, cuba sebentar lagi" }, 429);
+        const body = await req.json().catch(() => null);
+        return json(path === "/order" ? await placeOrder(env, ctx, body) : await cancelOrder(env, body));
+      }
+      return json({ ok: false, error: "Not found" }, 404);
+    } catch (e) {
+      const msg = String(e && e.message || e);
+      const userErr = /^(Order|Tiada|Nombor|Borang)/.test(msg) && !/^Odoo/.test(msg);
+      console.log("error", msg);
+      return json({ ok: false, error: userErr ? msg : "Sistem order sibuk, cuba lagi" }, userErr ? 400 : 502);
+    }
+  },
+};
