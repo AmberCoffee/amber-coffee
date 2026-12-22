@@ -228,7 +228,16 @@ async function uuidFor(ref) {
   return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20)}`;
 }
 
-let posConfigs = null;
+let posConfigs = null, presets = null;
+// Odoo 19 POS "presets" (Dine In / Takeaway / Delivery): app orders are never dine-in
+async function presetFor(env, delivery) {
+  try {
+    if (!presets) presets = await searchRead(env, "pos.preset", [], ["id", "name"]);
+    const want = delivery ? /deliver|hantar/i : /take\s*away|bungkus|pick\s*up|ambil/i;
+    const hit = presets.find(p => want.test(p.name));
+    return hit ? hit.id : null;
+  } catch { presets = []; return null; } // older Odoo: no presets
+}
 async function posConfigFor(env, branch) {
   let map = {};
   try { map = JSON.parse(env.POS_CONFIGS || "{}"); } catch {}
@@ -269,6 +278,8 @@ async function toPos(env, o, built) {
     amount_total: total, amount_tax: 0, amount_paid: 0, amount_return: 0,
     floating_order_name: `APP ${o.ref} ${o.name}`.slice(0, 60), lines,
   };
+  const preset = await presetFor(env, o.delivery);
+  if (preset) order.preset_id = preset;
   const note = built.missing.length ? `${built.note}\nTiada dalam Odoo (semak nama produk): ${built.missing.join(", ")}` : built.note;
   try { await odoo(env, "pos.order", "sync_from_ui", { args: { orders: [{ ...order, internal_note: note }] } }); } // Odoo 19
   catch (e) {
