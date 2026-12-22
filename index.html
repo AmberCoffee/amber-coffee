@@ -1331,7 +1331,7 @@ nav.solid .lang button[aria-pressed="true"],nav.open .lang button[aria-pressed="
   $("jobs").innerHTML = JOBS.map(([t, n, tags, slug, desc, tugas, wajib, bonus], i) => `<article class="job"><div class="jtop"><div><h3>${t}</h3><div class="tags">${tags.map(x => `<span>${x}</span>`).join("")}</div></div><div class="open">${n}<small>kekosongan</small></div><div class="jbtns"><button type="button" class="pill jmore" aria-expanded="false" aria-controls="jb${i}">Lihat butiran</button><button type="button" class="pill org japply" data-i="${i}">Mohon sekarang</button></div></div><div class="jbody" id="jb${i}" hidden><p>${desc}</p><div class="jcols"><div class="jcol"><h4>Tugas</h4><ul>${li(tugas)}</ul></div><div class="jcol"><h4>Wajib ada</h4><ul>${li(wajib)}</ul></div><div class="jcol"><h4>Bagus jika ada</h4><ul>${li(bonus)}</ul></div></div><div class="jproc">${PROC.map(x => `<span>${x}</span>`).join("")}</div></div></article>`).join("");
   // job application: same fields as the Odoo form. When APPLY_API (the Odoo worker) is set, the application and resume go
   // straight into Odoo Recruitment; until then the details go to the admin on WhatsApp.
-  const APPLY_API = ""; // e.g. "https://amber-odoo.<akaun>.workers.dev" once the Odoo worker is live
+  const APPLY_API = "https://amber-odoo.zkz5r4z944.workers.dev"; // Odoo worker: applications and resume go into Odoo Recruitment
   const DEPT = ["Depan kaunter (Front of House)", "Pentadbiran", "Belakang tabir (Back of House)"];
   const dlg = $("applyDlg"), aform = $("aform");
   let jobI = 0;
