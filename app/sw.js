@@ -1,6 +1,6 @@
 // Amber Coffee app: keeps the app shell and photos on the phone so it opens fast, even with weak Wi-Fi.
-const V = "amber-v46";
-const SHELL = ["./", "index.html", "lang.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",
+const V = "amber-v47";
+const SHELL = ["./", "lang.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",
   "img/logo-h-o.png", "img/logo-h-w.png", "img/logo-mark-o.png", "img/logo-mark-w.png",
   ...["signature-amber-latte", "flavoured-latte", "mocha", "mocha-frappe", "honey-matcha-latte", "matcha-frappe", "chocolate", "flavoured-chocolate", "black-forest-choc", "hazelnut-choc-frappe", "cappuccino", "spanish-latte", "cafe-latte", "salted-caramel-macchiato", "americano", "matcha-latte", "strawberry-matcha-latte", "australian-chocolate", "strawberry-chocolate", "strawberry-chocolate-frappe", "double-chocolate-frappe", "strawberry-matcha-frappe", "sparkling-honey-yuzu", "sparkling-mango", "sparkling-peach", "sparkling-strawberry-lychee", "sparkling-kiwi"].map(f => `img/${f}.webp`)];
 self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
@@ -12,7 +12,7 @@ self.addEventListener("fetch", e => {
   const font = /fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);
   if (u.origin !== location.origin && !font) return;
   if (r.mode === "navigate") { // newest page when online, saved copy when offline
-    e.respondWith(fetch(r, { cache: "no-store" }).then(res => { const c = res.clone(); caches.open(V).then(x => x.put("index.html", c)); return res; }).catch(() => caches.match("index.html")));
+    e.respondWith(fetch(r, { cache: "no-store" }).then(res => { const c = res.clone(); caches.open(V).then(x => x.put("./", c)); return res; }).catch(() => caches.match("./")));
     return;
   }
   e.respondWith(caches.match(r).then(hit => hit || fetch(r).then(res => { if (res.ok || res.type === "opaque") { const c = res.clone(); caches.open(V).then(x => x.put(r, c)); } return res; })));
