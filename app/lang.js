@@ -282,8 +282,8 @@ window.AMBER_P = [ // pieces inside longer sentences that the app builds from pa
   const T = window.AMBER_T || {}, R = window.AMBER_R || [], P = window.AMBER_P || [];
   const ATTRS = ["placeholder", "aria-label", "title", "alt"];
   const norm = (s) => s.replace(/\s+/g, " ").trim();
-  let lang = "ms";
-  try { lang = localStorage.getItem(KEY) === "en" ? "en" : "ms"; } catch (e) {}
+  let lang = "en"; // English is the main language (owner, 23 Dec 2026); BM only when the person picked it
+  try { lang = localStorage.getItem(KEY) === "ms" ? "ms" : "en"; } catch (e) {}
   const miss = window.__amberMiss = new Set();
   const tr = (s) => { // Malay -> English for one piece of text; returns s itself when nothing fits
     const k = norm(s);

@@ -1,5 +1,5 @@
 // Amber Coffee app: keeps the app shell and photos on the phone so it opens fast, even with weak Wi-Fi.
-const V = "amber-v50";
+const V = "amber-v51";
 const SHELL = ["./", "index.html", "lang.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",
   "img/logo-h-o.png", "img/logo-h-w.png", "img/logo-mark-o.png", "img/logo-mark-w.png",
   ...["signature-amber-latte", "flavoured-latte", "mocha", "mocha-frappe", "honey-matcha-latte", "matcha-frappe", "chocolate", "flavoured-chocolate", "black-forest-choc", "hazelnut-choc-frappe", "cappuccino", "spanish-latte", "cafe-latte", "salted-caramel-macchiato", "americano", "matcha-latte", "strawberry-matcha-latte", "australian-chocolate", "strawberry-chocolate", "strawberry-chocolate-frappe", "double-chocolate-frappe", "strawberry-matcha-frappe", "sparkling-honey-yuzu", "sparkling-mango", "sparkling-peach", "sparkling-strawberry-lychee", "sparkling-kiwi"].map(f => `img/${f}.webp`)];
