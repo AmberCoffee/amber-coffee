@@ -32,8 +32,27 @@ const MAX_LINES = 40, MAX_QTY = 500, MAX_TOTAL = 2000;
 // ---------- Odoo access (works with Odoo 19+ /json/2 and older /jsonrpc) ----------
 let uidCache = null, modeCache = null;
 
-async function odoo(env, model, method, { ids, args, kwargs } = {}) {
+// Amber's Odoo has several companies (e.g. "Amber Coffee - Tapah"). An API call only sees the user's current company
+// unless allowed_company_ids lists the others, so every call carries all of the API user's companies.
+let companyIds = null, companiesP = null;
+async function loadCompanies(env) {
+  const searchRead = (env, model, domain, fields, limit) => odoo(env, model, "search_read", { kwargs: { domain, fields, limit }, raw: true });
+  try {
+    // res.users.settings is readable only for one's own user, so it tells us who the API key belongs to
+    const [st] = await searchRead(env, "res.users.settings", [], ["user_id"], 1);
+    const uid = st && (Array.isArray(st.user_id) ? st.user_id[0] : st.user_id);
+    const [u] = uid ? await searchRead(env, "res.users", [["id", "=", uid]], ["company_id", "company_ids"], 1) : [];
+    if (u && Array.isArray(u.company_ids) && u.company_ids.length > 1) {
+      const main = Array.isArray(u.company_id) ? u.company_id[0] : u.company_id;
+      companyIds = [main, ...u.company_ids.filter(id => id !== main)];
+    }
+  } catch (e) { console.log("companies", String(e.message || e)); }
+}
+
+async function odoo(env, model, method, { ids, args, kwargs, raw } = {}) {
   const url = env.ODOO_URL.replace(/\/+$/, "");
+  if (!raw) await (companiesP ||= loadCompanies(env));
+  if (companyIds) kwargs = { ...(kwargs || {}), context: { ...((kwargs && kwargs.context) || {}), allowed_company_ids: companyIds } };
   if (modeCache !== "rpc") {
     const body = { ...(kwargs || {}) };
     if (ids) body.ids = ids;
@@ -83,7 +102,7 @@ const create = async (env, model, vals) => {
 async function loadProducts(env) {
   const domain = [["sale_ok", "=", true]];
   try {
-    return await searchRead(env, "product.product", domain, ["id", "name", "display_name", "list_price", "taxes_id", "qty_available", "is_storable", "type"]);
+    return await searchRead(env, "product.product", domain, ["id", "name", "display_name", "list_price", "taxes_id", "qty_available", "is_storable", "type", "company_id"]);
   } catch {
     // older Odoo (no is_storable) or no Inventory app (no qty_available)
     try { return await searchRead(env, "product.product", domain, ["id", "name", "display_name", "list_price", "taxes_id", "qty_available", "type"]); }
@@ -108,6 +127,7 @@ async function menu(env, ctx) {
     price: p.list_price,
     taxes: Array.isArray(p.taxes_id) ? p.taxes_id : [],
     soldOut: tracked(p) && typeof p.qty_available === "number" && p.qty_available <= 0,
+    company: Array.isArray(p.company_id) ? p.company_id[0] : p.company_id || false,
   }));
   const res = new Response(JSON.stringify(items), { headers: { "Cache-Control": `max-age=${MENU_TTL}` } });
   ctx.waitUntil(cache.put(key, res).catch(() => {}));
@@ -299,7 +319,7 @@ async function posConfigFor(env, branch) {
   try { map = JSON.parse(env.POS_CONFIGS || "{}"); } catch {}
   if (map[branch]) return Number(map[branch]);
   if (!posConfigs || Date.now() - posConfigsAt > 300000) { // re-read every 5 min so a newly made POS is picked up
-    posConfigs = await searchRead(env, "pos.config", [["active", "=", true]], ["id", "name"]);
+    posConfigs = await searchRead(env, "pos.config", [["active", "=", true]], ["id", "name", "company_id"]);
     posConfigsAt = Date.now();
   }
   const key = [/shah\s*alam|delima/i, /tapah/i, /puncak/i][branch];
@@ -349,6 +369,15 @@ async function toPos(env, o, built) {
   if (!sess) return null;
   if (ex) await odoo(env, "pos.order", "write", { ids: [ex.id], args: { vals: { lines: [[5, 0, 0]] } } }); // change: drop the old lines
 
+  // a product owned by another company can't go on this shop's order: use the same drink from this shop's company
+  const cfg = (posConfigs || []).find(c => c.id === configId), co = cfg && (Array.isArray(cfg.company_id) ? cfg.company_id[0] : cfg.company_id);
+  if (co) {
+    const all = await menu(env, { waitUntil() {} });
+    for (const l of built.pos) if (l.p.company && l.p.company !== co) {
+      const alt = all.find(p => p.name === l.p.name && (!p.company || p.company === co));
+      if (alt) l.p = alt;
+    }
+  }
   const lines = built.pos.map(l => [0, 0, {
     product_id: l.p.id, qty: l.qty, price_unit: l.p.price, discount: l.discount || 0,
     price_subtotal: l.discount ? 0 : l.p.price * l.qty, price_subtotal_incl: l.discount ? 0 : l.p.price * l.qty,
