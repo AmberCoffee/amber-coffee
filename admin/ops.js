@@ -135,10 +135,13 @@ window.AMBER_OPS = (() => {
 
   // kad cop musang (owner 21 Dec): /amber/loyalty/<key> = { s: stamps ever, r: free drinks redeemed, h: { id: { t, by, br, a, x } } }. Same key as the app.
   // the stamp promo (owner 21 Dec: buy 3 free 1) is edited in Admin > Promo and read live by the app and portal: /amber/promo
-  const PDEF = { on: true, n: 3, title: "Beli 3, percuma 1", text: "Setiap cawan = 1 cop. Kumpul 3 cop, air ke-4 kami belanja." };
-  let PROMO = PDEF; try { PROMO = Object.assign({}, PDEF, JSON.parse(localStorage.getItem(KEY + "-promo") || "null") || {}); } catch {}
+  // owner 23 Dec: buy N free 1 counted inside ONE order (every (N+1)th cup free, cheapest); stamp card off. Same default text as the app.
+  const PDEF = { on: true, n: 3, title: "Beli 3, percuma 1", text: "Beli 3 air dalam satu order, air ke-4 kami belanja." };
+  const OLDTXT = /cop/i; // text written for the old stamp card is replaced by the per-order default
+  const fix = (o) => { o = Object.assign({}, PDEF, o || {}); if (OLDTXT.test(o.text || "")) o.text = `Beli ${+o.n || 3} air dalam satu order, air ke-${(+o.n || 3) + 1} kami belanja.`; return o; };
+  let PROMO = PDEF; try { PROMO = fix(JSON.parse(localStorage.getItem(KEY + "-promo") || "null")); } catch {}
   // kept under /amber/menu/promo so the menu stream carries it (browsers allow only 6 open streams per host)
-  const promo = () => (MENU && MENU.promo) ? Object.assign({}, PDEF, MENU.promo) : PROMO;
+  const promo = () => (MENU && MENU.promo) ? fix(MENU.promo) : PROMO;
   const setPromo = (o) => { PROMO = Object.assign({}, promo(), o); MENU.promo = PROMO; saveMenu(); try { localStorage.setItem(KEY + "-promo", JSON.stringify(PROMO)); } catch {} fire(); return on ? fetch(`${DB}/amber/menu/promo.json`, { method: "PUT", body: JSON.stringify(PROMO) }).then(r => r.ok).catch(() => false) : Promise.resolve(true); };
   const loyN = () => Math.max(1, Math.min(20, +promo().n || 3));
   const phoneDigits = (p) => { let d = String(p || "").replace(/\D/g, ""); if (d.startsWith("60")) d = d.slice(1); return /^0\d{8,10}$/.test(d) ? d : ""; };

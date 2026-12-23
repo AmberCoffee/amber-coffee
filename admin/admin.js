@@ -97,11 +97,11 @@
     ];
     S.ann ||= [{ id: now - 2, t: now - 20 * 3600e3, title: "Menu baru: Sparkling series", body: "Mulai minggu ni Sparkling Mango, Peach, Kiwi, Strawberry Lychee dan Honey Yuzu dah ada di semua cawangan. Sila semak resepi di kaunter.", br: ["sa", "tp", "pa"], pin: true, reads: { Amaan: now - 19 * 3600e3, Nadia: now - 18 * 3600e3, Syazwan: now - 17 * 3600e3, Amirul: now - 16 * 3600e3, Izzah: now - 10 * 3600e3 } }];
     S.promos ||= [
-      { id: 1, name: "Kad cop musang", code: "", kind: "free", val: 0, note: "10 cop = 1 air percuma, staf tebus di portal staf", br: ["sa", "tp", "pa"], on: true, uses: 214 },
+      { id: 1, name: "Beli 3 Percuma 1", code: "", kind: "free", val: 0, note: "Dalam satu order, air ke-4 percuma (paling murah)", br: ["sa", "tp", "pa"], on: true, uses: 214 },
       { id: 2, name: "Kod game Musang Kejar", code: "MUSANG-XXXX", kind: "pct", val: 10, note: "Satu telefon satu kod, sekali guna", br: ["sa", "tp", "pa"], on: true, uses: 37 }
     ];
     S.promos = S.promos.filter(p => !(p.id === 3 && p.name === "Muka Comel"));
-    S.promos.forEach(p => { if (p.id === 1 && p.name === "Beli 3 Percuma 1") { p.name = "Kad cop musang"; p.note = "10 cop = 1 air percuma, staf tebus di portal staf"; } }); // owner 21 Dec
+    S.promos.forEach(p => { if (p.id === 1 && p.name === "Kad cop musang") { p.name = "Beli 3 Percuma 1"; p.note = "Dalam satu order, air ke-4 percuma (paling murah)"; } }); // owner 23 Dec: back to per-order
     S.used ||= [{ code: "MUSANG-7KQ2", t: now - 2.5 * 3600e3, b: "sa", by: "Amaan" }, { code: "MUSANG-H4ZP", t: now - 27 * 3600e3, b: "pa", by: "Izzah" }];
   };
   seedExtras();
@@ -565,20 +565,20 @@
   // promo (owner 21 Dec): game removed, one promo = buy N free 1 on the phone stamp card. Edited here, read live by the app and staff portal.
   const vPromo = () => { const P = OP.promo(), boss = ["boss", "dev"].includes(me()?.role), d = (V.pdDirty && V.pd) || (V.pd = { ...P }), n = Math.max(1, Math.min(20, +d.n || 3));
     const dirty = ["on", "n", "title", "text"].some(k => String(d[k]) !== String(P[k]));
-    return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>${L("Promo", "Promo")}</h2><p class="sub">${L("Promo kad cop dalam app. Tukar di sini, app dan portal staf terus ikut.", "The stamp card promo in the app. Change it here and the app and staff portal follow at once.")}</p></div><div class="grow"></div>${opsLive()}</div>
-    ${loySec()}
+    return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>${L("Promo", "Promo")}</h2><p class="sub">${L("Promo beli & percuma dalam app. Tukar di sini, app dan portal staf terus ikut.", "The buy & get free promo in the app. Change it here and the app and staff portal follow at once.")}</p></div><div class="grow"></div>${opsLive()}</div>
+    <div class="note" style="margin-bottom:16px">${ic("star")}<span>${L(`<b>Cara kira (23 Dis):</b> dalam satu order, setiap air ke-${Math.max(1, Math.min(20, +P.n || 3)) + 1} percuma (air paling murah). App kira sendiri dan order WhatsApp tunjuk air percuma. Kad cop ditutup.`, `<b>How it works (23 Dec):</b> in one order, every drink no. ${Math.max(1, Math.min(20, +P.n || 3)) + 1} is free (the cheapest). The app works it out and the WhatsApp order shows the free drink. The stamp card is off.`)}</span></div>
     <div class="grid2" style="margin-top:0">
       <section class="card pe"><div class="ch"><div><h3>${L("Tetapan promo", "Promo settings")}</h3><p>${boss ? L("Hanya bos boleh ubah.", "Only the boss can change this.") : L("Hanya bos boleh ubah. Anda boleh lihat sahaja.", "Only the boss can change this. You can view it.")}</p></div><div class="grow"></div>
         <button class="tog" role="switch" aria-checked="${!!d.on}" data-pon ${boss ? "" : "disabled"} aria-label="${esc(L("Hidupkan promo", "Turn promo on"))}"><i></i></button></div>
         <div class="cb">
-          <div class="fld"><label>${L("Berapa cawan dibayar untuk 1 percuma", "Paid cups for 1 free")}</label><div class="pe-n"><div class="step"><button data-pn="-1" ${boss ? "" : "disabled"} aria-label="-">−</button><b class="num">${n}</b><button data-pn="1" ${boss ? "" : "disabled"} aria-label="+">+</button></div><span>${tn(`Beli ${n}, percuma 1 (air ke-${n + 1} percuma)`, `Buy ${n}, get 1 free (drink no. ${n + 1} is free)`)}</span></div></div>
+          <div class="fld"><label>${L("Berapa cawan dibayar untuk 1 percuma", "Paid cups for 1 free")}</label><div class="pe-n"><div class="step"><button data-pn="-1" ${boss ? "" : "disabled"} aria-label="-">−</button><b class="num">${n}</b><button data-pn="1" ${boss ? "" : "disabled"} aria-label="+">+</button></div><span>${tn(`Beli ${n} dalam satu order, air ke-${n + 1} percuma`, `Buy ${n} in one order, drink no. ${n + 1} is free`)}</span></div></div>
           <div class="fld"><label for="pTi">${L("Tajuk dalam app", "Title in the app")}</label><input id="pTi" data-pf="title" maxlength="40" value="${esc(d.title || "")}" ${boss ? "" : "disabled"}></div>
           <div class="fld"><label for="pTx">${L("Penerangan dalam app", "Description in the app")}</label><textarea id="pTx" data-pf="text" rows="2" maxlength="120" ${boss ? "" : "disabled"}>${esc(d.text || "")}</textarea></div>
           ${boss ? `<div class="pe-a"><button class="btn pri" data-psave ${dirty ? "" : "disabled"}>${ic("check")}${L("Simpan & terbit", "Save & publish")}</button>${dirty ? `<button class="btn sec" data-preset>${L("Batal", "Undo")}</button>` : `<small class="mute">${L("Tiada perubahan", "No changes")}</small>`}</div>` : ""}
         </div></section>
-      <section class="card pe-pv"><div class="ch"><div><h3>${L("Pratonton dalam app", "Preview in the app")}</h3><p>${d.on ? L("Kad promo di halaman utama app", "Promo card on the app home screen") : L("Promo ditutup: kad ini dan kad cop tak keluar dalam app", "Promo off: this card and the stamp card don't show in the app")}</p></div></div>
+      <section class="card pe-pv"><div class="ch"><div><h3>${L("Pratonton dalam app", "Preview in the app")}</h3><p>${d.on ? L("Kad promo di halaman utama app", "Promo card on the app home screen") : L("Promo ditutup: kad ini tak keluar dan tiada air percuma dalam app", "Promo off: this card doesn't show and no free drinks in the app")}</p></div></div>
         <div class="cb"><div class="pe-card${d.on ? "" : " off"}"><span class="pe-free">PERCUMA</span><b translate="no">${esc(d.title || "")}</b><p translate="no">${esc(d.text || "")}</p><div class="pe-bar">${Array.from({ length: n }, () => `<i></i>`).join("")}<i class="g">FREE</i></div></div>
-        <p class="sub" style="margin-top:12px">${L("Cop dikira ikut nombor telefon. Staf tambah cop dan tebus di portal staf > Kedai > Kad cop pelanggan.", "Stamps are kept by phone number. Staff add and redeem them in staff portal > Shop > Customer stamp card.")}</p></div></section>
+        <p class="sub" style="margin-top:12px">${L("Tulis penerangan ikut cara kira dalam satu order, contoh: Beli 3 air dalam satu order, air ke-4 kami belanja.", "Describe the per-order rule, e.g. Buy 3 drinks in one order, the 4th is on us.")}</p></div></section>
     </div></div>`; };
   const openPromo = () => {
     $("#sheet").innerHTML = `<div class="sh"><h3>Promo baru</h3><button class="ibtn" data-close aria-label="Tutup">${ic("x")}</button></div>
