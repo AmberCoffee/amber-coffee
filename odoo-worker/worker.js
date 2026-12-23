@@ -322,9 +322,13 @@ async function posConfigFor(env, branch) {
     posConfigs = await searchRead(env, "pos.config", [["active", "=", true]], ["id", "name", "company_id"]);
     posConfigsAt = Date.now();
   }
-  const key = [/shah\s*alam|delima/i, /tapah/i, /puncak/i][branch];
-  const hit = posConfigs.find(c => key.test(c.name));
-  if (hit) return hit.id;
+  // Each branch may be its own company ("Amber Coffee - Tapah", "Amber Coffee - SA"): a POS in the branch's company wins,
+  // then a POS named after the branch. The Event POS never takes app orders.
+  const key = [/shah\s*alam|delima|\bSA\b/i, /tapah/i, /puncak|\bPA\b/i][branch];
+  const coName = (c) => Array.isArray(c.company_id) ? String(c.company_id[1] || "") : "";
+  const score = (c) => /event/i.test(c.name) ? 0 : (key.test(coName(c)) ? 2 : 0) + (key.test(c.name) ? 1 : 0);
+  const best = posConfigs.map(c => [score(c), c]).filter(([n]) => n > 0).sort((a, b) => b[0] - a[0])[0];
+  if (best) return best[1].id;
   // A lone POS with another name counts as Shah Alam's only. Tapah / Puncak Alam orders never go to another branch's POS:
   // without their own POS they wait as a Sales quotation and move in once a POS with their name is opened.
   const named = posConfigs.filter(c => /shah\s*alam|delima|tapah|puncak/i.test(c.name));
