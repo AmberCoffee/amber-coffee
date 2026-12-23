@@ -417,6 +417,72 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
 @media(prefers-reduced-motion:reduce){.splash{display:none}}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---- DESKTOP / LAPTOP (owner 23 Dec): wide layout from 1024px, phones stay exactly as above ---- */
+@media(min-width:1024px){
+  body{background:var(--paper)}
+  .app{max-width:1240px;box-shadow:none!important;padding:0 28px 60px}
+  .top{margin:0 -28px;padding:14px 28px;gap:12px}
+  .top .logo{height:40px;width:auto}
+  .strip{margin:0 -28px}
+  /* bottom tabs become a nav in the header */
+  .tabs{top:9px;bottom:auto;width:auto;background:none!important;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0;grid-template-columns:repeat(4,auto);gap:6px;box-shadow:none;z-index:16}
+  .tab{height:46px;flex-direction:row;gap:6px;padding:0 14px 0 8px;font-size:14.5px;border-radius:99px}
+  .tab:hover{color:var(--ink);background:rgba(104,70,62,.06)}
+  .tab .ic{width:38px;height:30px}
+  .tab svg{width:21px;height:21px}
+  .tab .badge{left:auto;right:4px;top:2px}
+  .cartbar{left:auto;right:max(28px,calc((100vw - 1240px)/2 + 28px));transform:none;bottom:24px;width:400px}
+  /* menu */
+  .hello{margin:24px 0 0;padding:44px 340px 44px 44px;min-height:240px}
+  .hello h1{font-size:46px;max-width:13em}
+  .hello p{font-size:17px;max-width:24em;margin-top:12px}
+  .hello .fox{width:270px;right:10px;bottom:-50px}
+  .hello .bub{right:270px;top:28px;font-size:14px;padding:7px 14px}
+  .pad{padding:0}
+  .mini{margin:14px 0 0}
+  .sec{margin:34px 0 14px}
+  .sec h2{font-size:28px}
+  .rail{padding:2px 0 6px;scroll-padding-inline:0;overflow:visible;flex-wrap:wrap}
+  .promo{flex:1 1 calc(50% - 6px);min-height:200px;padding:26px}
+  .p1 .cups img{width:64px;margin-left:-20px}
+  .promo h3{font-size:30px}
+  .promo p{font-size:15px}
+  .dots{display:none}
+  #best{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}
+  .best{padding:12px}
+  .best .ph{height:170px}
+  .best b{font-size:15.5px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:18px;padding:0}
+  .drink:hover{box-shadow:0 0 0 1.5px var(--line),0 14px 30px rgba(104,70,62,.14)}
+  .drink:hover .ph img{transform:scale(1.04)}
+  .drink .ph img{transition:transform .3s var(--spring)}
+  .drink h3{font-size:16.5px}
+  .foot{padding:30px 0 8px}
+  /* cart: list on the left, order form on the right */
+  #v-bakul .h2,#v-bakul .sub{margin-left:0;margin-right:0}
+  #v-bakul .h2{font-size:36px;margin-top:28px}
+  #full{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start;margin-top:6px}
+  #full[hidden]{display:none}
+  .cL{position:sticky;top:96px}
+  .cL>*,.cR>*{margin-left:0!important;margin-right:0!important}
+  .gamecard{width:100%}
+  .send{margin-bottom:10px}
+  /* orders + info as cards in columns */
+  #v-order .h2,#v-info .h2{font-size:36px;margin:28px 0 4px}
+  #v-order .sub{margin:0}
+  #hList{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px;align-items:start;margin-top:10px}
+  #hList .ord{margin:0}
+  #v-info{columns:2;column-gap:20px}
+  #v-info>.h2,#v-info>.foot{column-span:all}
+  #v-info>.card{break-inside:avoid;margin:0 0 16px;display:block}
+  .clear{margin-left:0!important}
+  /* drink sheet and other sheets: a centred card instead of a bottom sheet */
+  .veil{align-items:center;padding:24px}
+  .sheet{width:min(100%,520px);border-radius:28px;max-height:calc(100dvh - 48px);padding-bottom:22px;transform:translateY(30px) scale(.96);opacity:0;transition:transform .35s cubic-bezier(.2,1,.3,1),opacity .25s}
+  .veil.open .sheet{transform:none;opacity:1}
+}
+@media(min-width:1024px) and (max-width:1180px){.tab{padding:0 10px 0 6px;font-size:13.5px}.top .status{font-size:12px}}
 </style>
 </head>
 <body>
@@ -494,12 +560,13 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
         <p>Jom pilih air kegemaran dulu.</p>
         <button class="big" type="button" data-go="menu" style="max-width:240px;margin:0 auto">Tengok menu</button>
       </div>
-      <div id="full">
+      <div id="full"><div class="cL">
         <div class="editbar" id="editBar" hidden><span id="editTxt"></span><button type="button" id="editX">Batal tukar</button></div>
         <div class="items" id="items"></div>
         <div class="deal"><div class="dh"><span id="dealFox"></span><div><b id="dealT"></b><p id="dealS"></p></div></div><div class="bar" id="dealBar"></div></div>
         <div class="code" id="codeT" role="switch" aria-checked="false" tabindex="0" hidden><div><b id="codeV"></b><span id="codeS"></span></div><span class="sw"></span></div>
         <button class="gamecard" type="button" id="gameCard" hidden><span><b>Nak diskaun 10%?</b><span id="gameSub">Kejar cawan Amber dengan musang. Satu peluang sehari.</span></span><em>Main</em></button>
+        </div><div class="cR">
         <div class="step">
           <h3><i>1</i>Nak ambil atau kami hantar?</h3>
           <div class="seg fill" id="mode"><button class="chip" type="button" data-m="0">Ambil sendiri</button><button class="chip" type="button" data-m="1">Hantar ke kolej</button></div>
@@ -538,7 +605,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
           <button class="big ghost" type="button" id="copyBtn">Salin mesej order</button>
           <p class="sub" id="sendHint" style="text-align:center;margin:0;font-size:13px" data-en="WhatsApp will open with your order message. Tap send in WhatsApp, and we&#39;ll reply to confirm. Pay first, then we make your drink. Your receipt is saved in the Order tab. By sending an order you agree to our &lt;a href=&quot;../privasi.html#terma&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;Terms &amp;amp; Privacy&lt;/a&gt;.">WhatsApp akan terbuka dengan mesej order. Tekan butang hantar dalam WhatsApp, dan kami akan balas untuk sahkan. Bayar dulu, baru air dibuat. Resit disimpan dalam tab Order. Dengan menghantar order, anda setuju dengan <a href="../privasi.html#terma" target="_blank" rel="noopener">Terma & Privasi</a> kami.</p>
         </div>
-      </div>
+      </div></div>
     </section>
 
     <section class="view" id="v-order" hidden>

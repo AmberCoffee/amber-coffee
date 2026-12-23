@@ -252,6 +252,9 @@ window.AMBER_R = [
   [/^Paling dekat anda: (\d+)%$/, "Your closest: $1%"],
   [/^(\d+) minit$/, "$1 minutes"],
   [/^(\d+) cawan$/, (_, n) => `${n} cup${n === "1" ? "" : "s"}`],
+  [/^(\d+) cawan · UiTM (.+?) · anggaran (RM[\d.]+) sebelum promo$/, (_, n, b, r) => `${n} cup${n === "1" ? "" : "s"} · UiTM ${b} · about ${r} before promo`],
+  [/^Masuk bakul · (RM[\d.]+)$/, "Add to cart · $1"],
+  [/^(RM[\d.]+) · ([^·]+) · (.+)$/, (_, r, t, d) => `${r} · ${amberTr(t)} · ${amberTr(d)}`],
   [/^(\d+) cawan · (.+)$/, (_, n, b) => `${n} cup${n === "1" ? "" : "s"} · ${b}`],
   [/^Kurang (.+)$/, "Less $1"], [/^Tambah (.+)$/, "Add $1"], [/^Kuantiti (.+)$/, "Quantity of $1"]
 ];
