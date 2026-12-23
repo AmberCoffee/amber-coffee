@@ -145,6 +145,46 @@ function matchProduct(items, name, flav, env) {
   return flav ? items.find(p => norm(p.base) === norm(name) || norm(p.base) === norm(`Flavoured ${last}`)) : null;
 }
 
+// ---------- orders sent while the POS was closed ----------
+// They wait as Sales quotations. As soon as that branch opens its POS register they are moved into the POS
+// (same order number) and the quotation is cancelled. Runs at most once a minute, on app traffic and on the
+// Cloudflare cron trigger (Settings > Triggers > Cron, every minute) if one is set.
+let lastFlush = 0;
+async function flushPending(env, ctx, force) {
+  if (env.ORDER_TARGET === "sale" || (!force && Date.now() - lastFlush < 60000)) return { moved: 0 };
+  lastFlush = Date.now();
+  const quotes = await searchRead(env, "sale.order", [["origin", "=", "App Amber"], ["state", "in", ["draft", "sent"]], ["client_order_ref", "=like", "AMB-%"]],
+    ["id", "name", "client_order_ref", "partner_id", "note"], 50).catch(() => []);
+  if (!quotes.length) return { moved: 0 };
+  const products = await menu(env, ctx), byId = new Map(products.map(p => [p.id, p]));
+  let moved = 0;
+  for (const q of quotes) {
+    try {
+      const note = String(q.note || "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").trim();
+      const branch = BRANCHES.findIndex(b => note.includes(`Cawangan: ${b}`));
+      if (branch < 0) continue;
+      const lines = await searchRead(env, "sale.order.line", [["order_id", "=", q.id]], ["product_id", "product_uom_qty", "discount", "name", "display_type"]);
+      const pos = [], missing = [];
+      for (const l of lines) {
+        if (l.display_type) { missing.push(l.name); continue; }
+        const p = byId.get(Array.isArray(l.product_id) ? l.product_id[0] : l.product_id);
+        if (!p) { missing.push(`${l.product_uom_qty}x ${l.name}`); continue; }
+        pos.push({ p, qty: l.product_uom_qty, name: String(l.name || p.name).split("\n")[0].slice(0, 120), discount: l.discount >= 100 ? 100 : 0 });
+      }
+      if (!pos.length) continue;
+      const o = { ref: q.client_order_ref, branch, delivery: /Hantar ke:/.test(note), name: (q.partner_id && q.partner_id[1]) || "Pelanggan app", digits: "", edit: false,
+        partnerId: Array.isArray(q.partner_id) ? q.partner_id[0] : q.partner_id };
+      const r = await toPos(env, o, { pos, missing: [], note: `${note}\nDari quotation ${q.name} (dihantar masa POS tutup)` });
+      if (!r) continue; // that branch's POS is still closed
+      await odoo(env, "sale.order", "action_cancel", { ids: [q.id] }).catch(() => {});
+      await odoo(env, "sale.order", "message_post", { ids: [q.id], kwargs: { body: `Dipindah ke POS: ${r.ref}` } }).catch(() => {});
+      moved++;
+      ctx.waitUntil(notify(env, `<p><b>🛎️ Order app masuk POS bila register dibuka: ${esc(o.ref)}</b> (${esc(r.ref)})</p><p>${esc(BRANCHES[branch])} · ${esc(o.name)}</p>`));
+    } catch (e) { console.log("flush", q.name, String(e.message || e)); }
+  }
+  return { moved };
+}
+
 // ---------- order ----------
 const str = (v, max) => String(v == null ? "" : v).replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max);
 
@@ -274,7 +314,7 @@ async function toPos(env, o, built) {
   }]);
   const total = built.pos.reduce((a, l) => a + (l.discount ? 0 : l.p.price * l.qty), 0);
   const order = {
-    uuid, session_id: sess.id, state: "draft", partner_id: await findOrCreatePartner(env, o),
+    uuid, session_id: sess.id, state: "draft", partner_id: o.partnerId || await findOrCreatePartner(env, o),
     amount_total: total, amount_tax: 0, amount_paid: 0, amount_return: 0,
     floating_order_name: `APP ${o.ref} ${o.name}`.slice(0, 60), lines,
   };
@@ -460,6 +500,7 @@ function cors(env, req) {
 }
 
 export default {
+  async scheduled(event, env, ctx) { if (env.ODOO_URL && env.ODOO_API_KEY) await flushPending(env, ctx, true); },
   async fetch(req, env, ctx) {
     const h = cors(env, req), path = new URL(req.url).pathname.replace(/\/+$/, "") || "/";
     const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...h, "Content-Type": "application/json" } });
@@ -470,7 +511,9 @@ export default {
         await searchRead(env, "res.partner", [["id", "=", 1]], ["id"], 1);
         return json({ ok: true, api: modeCache });
       }
+      if (req.method === "GET" && path === "/flush") return json({ ok: true, ...(await flushPending(env, ctx, true)) });
       if (req.method === "GET" && path === "/menu") {
+        ctx.waitUntil(flushPending(env, ctx).catch(() => {}));
         const items = await menu(env, ctx);
         aliasOf(env, ""); // load the alias table
         const back = Object.fromEntries(Object.entries(aliasEnv).map(([app, o]) => [norm(o), app]));
@@ -487,6 +530,7 @@ export default {
         if (origin && h["Access-Control-Allow-Origin"] !== origin) return json({ ok: false, error: "Not allowed" }, 403);
         if (tooMany(req.headers.get("CF-Connecting-IP") || "x")) return json({ ok: false, error: "Terlalu banyak order, cuba sebentar lagi" }, 429);
         const body = await req.json().catch(() => null);
+        if (path === "/order") ctx.waitUntil(flushPending(env, ctx).catch(() => {}));
         return json(path === "/order" ? await placeOrder(env, ctx, body) : await cancelOrder(env, body));
       }
       return json({ ok: false, error: "Not found" }, 404);
