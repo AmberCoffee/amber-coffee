@@ -180,7 +180,7 @@ async function flushPending(env, ctx, force) {
       await odoo(env, "sale.order", "action_cancel", { ids: [q.id] }).catch(() => {});
       await odoo(env, "sale.order", "message_post", { ids: [q.id], kwargs: { body: `Dipindah ke POS: ${r.ref}` } }).catch(() => {});
       moved++;
-      ctx.waitUntil(notify(env, `<p><b>🛎️ Order app masuk POS bila register dibuka: ${esc(o.ref)}</b> (${esc(r.ref)})</p><p>${esc(BRANCHES[branch])} · ${esc(o.name)}</p>`));
+      ctx.waitUntil(notify(env, `<p><b>🛎️ Order app masuk POS bila register dibuka: ${esc(o.ref)}</b> (${esc(r.ref)})</p><p>${esc(BRANCHES[branch])} · ${esc(o.name)}</p>`, branch));
     } catch (e) { console.log("flush", q.name, String(e.message || e)); }
   }
   return { moved };
@@ -237,7 +237,7 @@ const samePhone = async (env, partner, digits) => {
 };
 
 // ---------- notification in Odoo Discuss ----------
-let channelId = null, botId;
+const channelIds = {}; let botId;
 // Post as OdooBot and tag every member of the channel: Odoo only rings (sound + phone push from the Odoo app)
 // for messages written by someone else, and a channel only notifies on mentions unless set to "All Messages".
 async function pingAs(env, model, channel) {
@@ -250,21 +250,24 @@ async function pingAs(env, model, channel) {
   const partners = [...new Set(members.map(m => Array.isArray(m.partner_id) ? m.partner_id[0] : m.partner_id).filter(id => id && id !== botId))];
   return { ...(botId ? { author_id: botId } : {}), ...(partners.length ? { partner_ids: partners } : {}) };
 }
-async function notify(env, html) {
-  const name = env.NOTIFY_CHANNEL || "Order App Amber";
-  if (name === "off") return;
+// branch given -> that branch's own channel ("Order App Amber - Tapah"), so each shop only hears its own orders
+async function notify(env, html, branch) {
+  const base = env.NOTIFY_CHANNEL || "Order App Amber";
+  if (base === "off") return;
+  const name = branch == null ? base : `${base} - ${BRANCHES[branch].replace("UiTM ", "")}`;
+  let channelId = channelIds[name];
   for (const model of ["discuss.channel", "mail.channel"]) { // Odoo 17+ / Odoo 16
     try {
       if (!channelId) {
         const [c] = await searchRead(env, model, [["name", "=", name]], ["id"], 1);
-        channelId = c ? c.id : await create(env, model, { name, description: "Order baru dari app Amber (dicipta automatik)" });
+        channelId = channelIds[name] = c ? c.id : await create(env, model, { name, description: "Order baru dari app Amber (dicipta automatik)" });
       }
       const kw = { body: html, message_type: "comment", subtype_xmlid: "mail.mt_comment", ...(await pingAs(env, model, channelId)) };
       // body_is_html (Odoo 17.2+) keeps the bold text and line breaks; older versions don't know it
       await odoo(env, model, "message_post", { ids: [channelId], kwargs: { ...kw, body_is_html: true } })
         .catch(e => /body_is_html/.test(String(e.message)) ? odoo(env, model, "message_post", { ids: [channelId], kwargs: kw }) : Promise.reject(e));
       return;
-    } catch (e) { channelId = null; console.log("notify", model, String(e.message || e)); }
+    } catch (e) { channelId = channelIds[name] = null; console.log("notify", model, String(e.message || e)); }
   }
 }
 const orderHtml = (o, r) => `<p><b>🛎️ Order baru dari app: ${esc(o.ref)}</b>${r && r.ref ? ` (${esc(r.ref)}${r.pos ? ", dalam POS" : ", Sales quotation"})` : ""}</p>` +
@@ -281,7 +284,7 @@ async function uuidFor(ref) {
   return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20)}`;
 }
 
-let posConfigs = null, presets = null;
+let posConfigs = null, posConfigsAt = 0, presets = null;
 // Odoo 19 POS "presets" (Dine In / Takeaway / Delivery): app orders are never dine-in
 async function presetFor(env, delivery) {
   try {
@@ -295,10 +298,17 @@ async function posConfigFor(env, branch) {
   let map = {};
   try { map = JSON.parse(env.POS_CONFIGS || "{}"); } catch {}
   if (map[branch]) return Number(map[branch]);
-  if (!posConfigs) posConfigs = await searchRead(env, "pos.config", [["active", "=", true]], ["id", "name"]);
+  if (!posConfigs || Date.now() - posConfigsAt > 300000) { // re-read every 5 min so a newly made POS is picked up
+    posConfigs = await searchRead(env, "pos.config", [["active", "=", true]], ["id", "name"]);
+    posConfigsAt = Date.now();
+  }
   const key = [/shah\s*alam|delima/i, /tapah/i, /puncak/i][branch];
   const hit = posConfigs.find(c => key.test(c.name));
-  return hit ? hit.id : posConfigs.length === 1 ? posConfigs[0].id : null;
+  if (hit) return hit.id;
+  // A lone POS with another name counts as Shah Alam's only. Tapah / Puncak Alam orders never go to another branch's POS:
+  // without their own POS they wait as a Sales quotation and move in once a POS with their name is opened.
+  const named = posConfigs.filter(c => /shah\s*alam|delima|tapah|puncak/i.test(c.name));
+  return branch === 0 && !named.length && posConfigs.length === 1 ? posConfigs[0].id : null;
 }
 
 // tags shown on the POS order: "Order App", the branch (so a shared POS still shows where it belongs), and a warning if a drink wasn't matched
@@ -371,7 +381,7 @@ async function placeOrder(env, ctx, body) {
   const o = cleanOrder(body);
   const built = await buildOrder(env, ctx, o);
   const r = (env.ORDER_TARGET !== "sale" && !o.bulk && await toPos(env, o, built)) || await toSale(env, o, built);
-  if (!r.again) ctx.waitUntil(notify(env, orderHtml(o, r))); // ping staff in Odoo; a repeat of the same order stays quiet
+  if (!r.again) ctx.waitUntil(notify(env, orderHtml(o, r), o.branch)); // ping staff in Odoo; a repeat of the same order stays quiet
   return r;
 }
 
