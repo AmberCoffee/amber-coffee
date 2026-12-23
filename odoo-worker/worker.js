@@ -237,7 +237,19 @@ const samePhone = async (env, partner, digits) => {
 };
 
 // ---------- notification in Odoo Discuss ----------
-let channelId = null;
+let channelId = null, botId;
+// Post as OdooBot and tag every member of the channel: Odoo only rings (sound + phone push from the Odoo app)
+// for messages written by someone else, and a channel only notifies on mentions unless set to "All Messages".
+async function pingAs(env, model, channel) {
+  if (model !== "discuss.channel") return {};
+  if (botId === undefined) {
+    const [d] = await searchRead(env, "ir.model.data", [["module", "=", "base"], ["name", "=", "partner_root"]], ["res_id"], 1).catch(() => []);
+    botId = d ? d.res_id : null;
+  }
+  const members = await searchRead(env, "discuss.channel.member", [["channel_id", "=", channel]], ["partner_id"], 50).catch(() => []);
+  const partners = [...new Set(members.map(m => Array.isArray(m.partner_id) ? m.partner_id[0] : m.partner_id).filter(id => id && id !== botId))];
+  return { ...(botId ? { author_id: botId } : {}), ...(partners.length ? { partner_ids: partners } : {}) };
+}
 async function notify(env, html) {
   const name = env.NOTIFY_CHANNEL || "Order App Amber";
   if (name === "off") return;
@@ -247,7 +259,7 @@ async function notify(env, html) {
         const [c] = await searchRead(env, model, [["name", "=", name]], ["id"], 1);
         channelId = c ? c.id : await create(env, model, { name, description: "Order baru dari app Amber (dicipta automatik)" });
       }
-      const kw = { body: html, message_type: "comment", subtype_xmlid: "mail.mt_comment" };
+      const kw = { body: html, message_type: "comment", subtype_xmlid: "mail.mt_comment", ...(await pingAs(env, model, channelId)) };
       // body_is_html (Odoo 17.2+) keeps the bold text and line breaks; older versions don't know it
       await odoo(env, model, "message_post", { ids: [channelId], kwargs: { ...kw, body_is_html: true } })
         .catch(e => /body_is_html/.test(String(e.message)) ? odoo(env, model, "message_post", { ids: [channelId], kwargs: kw }) : Promise.reject(e));
@@ -346,6 +358,9 @@ async function toPos(env, o, built) {
     if (!/internal_note|general_customer_note|Invalid field/i.test(String(e.message))) throw e;
     await odoo(env, "pos.order", "sync_from_ui", { args: { orders: [{ ...order, general_note: note }] } }); // Odoo 18
   }
+  // tell the open POS screens of this shop to fetch the new order now (no reload needed)
+  await odoo(env, "pos.config", "notify_synchronisation", { ids: [configId], args: { session_id: sess.id, device_identifier: "amber-app", records: {} } })
+    .catch(e => console.log("possync", String(e.message || e)));
   const { x } = await posOrderOf(env, o.ref);
   return { ok: true, ref: x ? posRef(x) : "POS", pos: true, edited: !!ex, missing: built.missing.length };
 }
