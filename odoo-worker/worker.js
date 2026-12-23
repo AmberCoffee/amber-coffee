@@ -151,8 +151,8 @@ const str = (v, max) => String(v == null ? "" : v).replace(/[\u0000-\u001f]/g, "
 function cleanOrder(b) {
   if (!b || typeof b !== "object") throw new Error("Order kosong");
   const items = (Array.isArray(b.items) ? b.items : []).slice(0, MAX_LINES).map(it => ({
-    name: str(it.name, 80), flavour: str(it.flavour, 40), note: str(it.note, 80), shots: Math.max(0, Math.min(9, Math.floor(Number(it.shots) || 0))), qty: Math.floor(Number(it.qty)),
-  })).filter(it => it.name && it.qty >= 1 && it.qty <= MAX_QTY);
+    name: str(it.name, 80), flavour: str(it.flavour, 40), note: str(it.note, 80), shots: Math.max(0, Math.min(9, Math.floor(Number(it.shots) || 0))), qty: Math.floor(Number(it.qty)), free: Math.max(0, Math.floor(Number(it.free) || 0)),
+  })).filter(it => it.name && it.qty >= 1 && it.qty <= MAX_QTY).map(it => ({ ...it, free: Math.min(it.free, it.qty) }));
   const total = items.reduce((a, it) => a + it.qty, 0);
   if (!items.length) throw new Error("Tiada air dalam order");
   if (total > MAX_TOTAL) throw new Error("Order terlalu besar, sila hubungi kami terus");
@@ -216,7 +216,7 @@ async function notify(env, html) {
 }
 const orderHtml = (o, r) => `<p><b>🛎️ Order baru dari app: ${esc(o.ref)}</b>${r && r.ref ? ` (${esc(r.ref)}${r.pos ? ", dalam POS" : ", Sales quotation"})` : ""}</p>` +
   `<p>${esc(BRANCHES[o.branch])} · ${o.delivery ? `Hantar ke ${esc(o.where)}` : "Ambil sendiri"} · ${esc(o.time || "Secepat mungkin")}${o.pre ? " · <b>PRA-ORDER</b>" : ""}${o.bulk ? ` · <b>ORDER PUKAL</b> ${esc(o.event)}` : ""}${o.edit ? " · <b>DITUKAR</b>" : ""}</p>` +
-  `<p>${o.items.map(it => `${it.qty}x ${esc(it.flavour && it.name.includes("/") ? `${it.flavour} ${it.name.split(" ").pop()}` : it.name)}${[it.name.includes("/") ? "" : it.flavour, it.note].filter(Boolean).length ? ` (${esc([it.name.includes("/") ? "" : it.flavour, it.note].filter(Boolean).join(", "))})` : ""}${it.shots ? ` <b>+${it.shots} extra shot</b>` : ""}`).join("<br>")}</p>` +
+  `<p>${o.items.map(it => `${it.qty}x ${esc(it.flavour && it.name.includes("/") ? `${it.flavour} ${it.name.split(" ").pop()}` : it.name)}${[it.name.includes("/") ? "" : it.flavour, it.note].filter(Boolean).length ? ` (${esc([it.name.includes("/") ? "" : it.flavour, it.note].filter(Boolean).join(", "))})` : ""}${it.shots ? ` <b>+${it.shots} extra shot</b>` : ""}${it.free ? ` <b>(${it.free} percuma)</b>` : ""}`).join("<br>")}</p>` +
   `<p>${esc(o.name)} · ${esc(o.phone)} · ${esc(o.pay)}</p>`;
 
 // ---------- POS ----------
@@ -268,11 +268,11 @@ async function toPos(env, o, built) {
   if (ex) await odoo(env, "pos.order", "write", { ids: [ex.id], args: { vals: { lines: [[5, 0, 0]] } } }); // change: drop the old lines
 
   const lines = built.pos.map(l => [0, 0, {
-    product_id: l.p.id, qty: l.qty, price_unit: l.p.price, discount: 0,
-    price_subtotal: l.p.price * l.qty, price_subtotal_incl: l.p.price * l.qty,
+    product_id: l.p.id, qty: l.qty, price_unit: l.p.price, discount: l.discount || 0,
+    price_subtotal: l.discount ? 0 : l.p.price * l.qty, price_subtotal_incl: l.discount ? 0 : l.p.price * l.qty,
     tax_ids: [[6, 0, l.p.taxes || []]], full_product_name: l.name, customer_note: l.note || "",
   }]);
-  const total = built.pos.reduce((a, l) => a + l.p.price * l.qty, 0);
+  const total = built.pos.reduce((a, l) => a + (l.discount ? 0 : l.p.price * l.qty), 0);
   const order = {
     uuid, session_id: sess.id, state: "draft", partner_id: await findOrCreatePartner(env, o),
     amount_total: total, amount_tax: 0, amount_paid: 0, amount_return: 0,
@@ -309,8 +309,16 @@ async function buildOrder(env, ctx, o) {
     const label = opts ? `${base} (${opts})` : base;
     const rename = it.note || (it.flavour && !norm(p ? p.name : "").includes(norm(it.flavour))) || (p && merged && norm(p.name) !== norm(base));
     if (p) {
-      lines.push([0, 0, { product_id: p.id, product_uom_qty: it.qty, ...(rename ? { name: label } : {}) }]);
-      pos.push({ p, qty: it.qty, name: merged || (it.flavour && !norm(p.name).includes(norm(it.flavour))) ? (merged ? base : `${it.name} (${it.flavour})`) : p.name, note: it.note });
+      // buy 3 free 1: the free cups get a line of their own at 100% discount, so the Odoo total matches the app
+      const paid = it.qty - it.free, posName = merged || (it.flavour && !norm(p.name).includes(norm(it.flavour))) ? (merged ? base : `${it.name} (${it.flavour})`) : p.name;
+      if (paid) {
+        lines.push([0, 0, { product_id: p.id, product_uom_qty: paid, ...(rename ? { name: label } : {}) }]);
+        pos.push({ p, qty: paid, name: posName, note: it.note });
+      }
+      if (it.free) {
+        lines.push([0, 0, { product_id: p.id, product_uom_qty: it.free, discount: 100, name: `${label} - PERCUMA (beli 3 percuma 1)` }]);
+        pos.push({ p, qty: it.free, name: `${posName} (PERCUMA)`, note: [it.note, "Percuma: beli 3 percuma 1"].filter(Boolean).join(", "), discount: 100 });
+      }
     } else missing.push(`${it.qty}x ${label}`);
     if (it.shots) { // extra espresso shots: an add-on line of their own, so the price is right
       const sp = products.find(x => /^extra( espresso)? shots?$/.test(norm(x.base)));
