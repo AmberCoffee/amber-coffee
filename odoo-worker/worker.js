@@ -301,7 +301,9 @@ async function posConfigFor(env, branch) {
   return hit ? hit.id : posConfigs.length === 1 ? posConfigs[0].id : null;
 }
 
-const appTags = (missing) => JSON.stringify([{ text: "Order App", colorIndex: 0 }, ...(missing ? [{ text: "Semak produk", colorIndex: 1 }] : [])]);
+// tags shown on the POS order: "Order App", the branch (so a shared POS still shows where it belongs), and a warning if a drink wasn't matched
+const appTags = (missing, branch) => JSON.stringify([{ text: "Order App", colorIndex: 0 }, ...(branch != null ? [{ text: BRANCHES[branch].replace("UiTM ", ""), colorIndex: 2 + branch }] : []),
+  ...(missing ? [{ text: "Semak produk", colorIndex: 1 }] : [])]);
 
 // Orders sent before this fix kept plain text in internal_note, which blanks the POS screen. Move it once.
 let notesFixed = false;
@@ -346,14 +348,14 @@ async function toPos(env, o, built) {
   const order = {
     uuid, session_id: sess.id, state: "draft", partner_id: o.partnerId || await findOrCreatePartner(env, o),
     amount_total: total, amount_tax: 0, amount_paid: 0, amount_return: 0,
-    floating_order_name: `APP ${o.ref} ${o.name}`.slice(0, 60), lines,
+    floating_order_name: `APP ${o.ref} ${BRANCHES[o.branch].replace("UiTM ", "")} ${o.name}`.slice(0, 60), lines,
   };
   const preset = await presetFor(env, o.delivery);
   if (preset) order.preset_id = preset;
   const note = built.missing.length ? `${built.note}\nTiada dalam Odoo (semak nama produk): ${built.missing.join(", ")}` : built.note;
   // Odoo 19: internal_note must be a JSON list of tags (the POS screen JSON.parses it and goes blank on plain text);
   // the full text goes in general_customer_note, which the POS shows line by line.
-  try { await odoo(env, "pos.order", "sync_from_ui", { args: { orders: [{ ...order, general_customer_note: note, internal_note: appTags(built.missing.length) }] } }); } // Odoo 19
+  try { await odoo(env, "pos.order", "sync_from_ui", { args: { orders: [{ ...order, general_customer_note: note, internal_note: appTags(built.missing.length, o.branch) }] } }); } // Odoo 19
   catch (e) {
     if (!/internal_note|general_customer_note|Invalid field/i.test(String(e.message))) throw e;
     await odoo(env, "pos.order", "sync_from_ui", { args: { orders: [{ ...order, general_note: note }] } }); // Odoo 18
