@@ -153,6 +153,7 @@ let lastFlush = 0;
 async function flushPending(env, ctx, force) {
   if (env.ORDER_TARGET === "sale" || (!force && Date.now() - lastFlush < 60000)) return { moved: 0 };
   lastFlush = Date.now();
+  await fixOldNotes(env).catch(() => {});
   const quotes = await searchRead(env, "sale.order", [["origin", "=", "App Amber"], ["state", "in", ["draft", "sent"]], ["client_order_ref", "=like", "AMB-%"]],
     ["id", "name", "client_order_ref", "partner_id", "note"], 50).catch(() => []);
   if (!quotes.length) return { moved: 0 };
@@ -288,6 +289,23 @@ async function posConfigFor(env, branch) {
   return hit ? hit.id : posConfigs.length === 1 ? posConfigs[0].id : null;
 }
 
+const appTags = (missing) => JSON.stringify([{ text: "Order App", colorIndex: 0 }, ...(missing ? [{ text: "Semak produk", colorIndex: 1 }] : [])]);
+
+// Orders sent before this fix kept plain text in internal_note, which blanks the POS screen. Move it once.
+let notesFixed = false;
+async function fixOldNotes(env) {
+  if (notesFixed) return;
+  notesFixed = true;
+  const rows = await searchRead(env, "pos.order", [["floating_order_name", "=like", "APP %"], ["state", "=", "draft"], ["internal_note", "!=", false]],
+    ["id", "internal_note", "general_customer_note"], 200).catch(() => []);
+  for (const r of rows) {
+    const n = String(r.internal_note || "").trim();
+    if (!n || n.startsWith("[")) continue;
+    await odoo(env, "pos.order", "write", { ids: [r.id], args: { vals: { internal_note: appTags(false), general_customer_note: r.general_customer_note ? `${r.general_customer_note}\n${n}` : n } } })
+      .catch(e => console.log("fixnote", r.id, String(e.message || e)));
+  }
+}
+
 const posRef = (x) => x.tracking_number ? `POS #${x.tracking_number}` : x.pos_reference || x.name;
 const posOrderOf = async (env, ref) => {
   const uuid = await uuidFor(ref);
@@ -321,9 +339,11 @@ async function toPos(env, o, built) {
   const preset = await presetFor(env, o.delivery);
   if (preset) order.preset_id = preset;
   const note = built.missing.length ? `${built.note}\nTiada dalam Odoo (semak nama produk): ${built.missing.join(", ")}` : built.note;
-  try { await odoo(env, "pos.order", "sync_from_ui", { args: { orders: [{ ...order, internal_note: note }] } }); } // Odoo 19
+  // Odoo 19: internal_note must be a JSON list of tags (the POS screen JSON.parses it and goes blank on plain text);
+  // the full text goes in general_customer_note, which the POS shows line by line.
+  try { await odoo(env, "pos.order", "sync_from_ui", { args: { orders: [{ ...order, general_customer_note: note, internal_note: appTags(built.missing.length) }] } }); } // Odoo 19
   catch (e) {
-    if (!/internal_note|Invalid field/i.test(String(e.message))) throw e;
+    if (!/internal_note|general_customer_note|Invalid field/i.test(String(e.message))) throw e;
     await odoo(env, "pos.order", "sync_from_ui", { args: { orders: [{ ...order, general_note: note }] } }); // Odoo 18
   }
   const { x } = await posOrderOf(env, o.ref);
