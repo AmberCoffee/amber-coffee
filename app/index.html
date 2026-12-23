@@ -462,7 +462,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
         <button class="promo p1" type="button" id="promo1">
           <span class="free">PERCUMA</span>
           <h3 id="p1T">Beli 3, percuma 1</h3>
-          <p id="p1S">Setiap cawan = 1 cop. Kumpul 3 cop, air ke-4 kami belanja.</p>
+          <p id="p1S">Beli 3 air dalam satu order, air ke-4 kami belanja.</p>
           <span class="cta"><span>Pilih air</span></span>
           <span class="cups"><img src="img/mocha.webp" alt=""><img src="img/honey-matcha-latte.webp" alt=""><img src="img/chocolate.webp" alt=""><img src="img/signature-amber-latte.webp" alt=""></span>
         </button>
@@ -782,7 +782,12 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     if (!ODOO_API) return;
     const body = { id: o.id, edit: !!edit, pre: !!o.pre, branch: o.branch, mode: o.mode, where: o.mode ? `${o.college}, ${o.addr}` : "", time: o.time, pay: o.pay, name: o.name, phone: o.phone,
       promos: [...promoLines(o.cart, o.cute, o.code), ...(o.paid ? [`SUDAH BAYAR${typeof o.amount === "number" ? ` ${rm(o.amount)}` : ""}${o.payRef ? ` (rujukan ${o.payRef})` : ""}`] : []), ...(o.proofUrl ? [`Bukti bayaran: ${o.proofUrl}`] : [])],
-      items: Object.entries(o.cart).map(([k, q]) => { const [i, f, sw, ic, sh] = parse(k); return { name: MENU[i][1], flavour: f, note: [sw, ic].filter(Boolean).join(", "), shots: sh, qty: q }; }) };
+      items: Object.entries(o.cart).map(([k, q]) => { const [i, f, sw, ic, sh] = parse(k); return { name: MENU[i][1], flavour: f, note: [sw, ic].filter(Boolean).join(", "), shots: sh, qty: q, free: 0 }; }) };
+    // buy 3 free 1 (owner 23 Dec): mark which cups are free (the cheapest), so Odoo can put them at 100% discount; free cups' extra shots stay paid
+    let nFree = freeOf(sumOf(o.cart));
+    [...body.items].map((it, j) => [j, priceOf(parse(Object.keys(o.cart)[j])[0]) ?? 1e9]).sort((x, y) => x[1] - y[1])
+      .forEach(([j]) => { const t = Math.min(nFree, body.items[j].qty); body.items[j].free = t; nFree -= t; });
+    body.freeCups = freeOf(sumOf(o.cart));
     fetch(`${ODOO_API}/order`, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
       .then(r => r.json()).then(d => { const h = findO(o.id); if (d && d.ok && h) { h.odoo = d.ref; save(); } }).catch(() => {});
   };
@@ -801,7 +806,9 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   // ---- kad cop musang by phone (owner 21 Dec, replaces per-order buy 3 free 1): every paid cup = 1 stamp, 10 stamps = 1 free drink.
   // Staff add stamps and redeem in the staff portal (Kedai > Kad cop). Firebase /amber/loyalty/<sha256 of phone, 24 hex> = { s: stamps ever, r: free drinks redeemed }.
   // promo settings live from Amber Admin > Promo (owner 21 Dec: buy 3 free 1, game removed): /amber/promo = { on, n, title, text }
-  const PDEF = { on: true, n: 3, title: "Beli 3, percuma 1", text: "Setiap cawan = 1 cop. Kumpul 3 cop, air ke-4 kami belanja." };
+  // owner 23 Dec: buy 3 free 1 is counted inside ONE order (every n+1 cups, the cheapest is free), no staff stamping. The stamp card code below stays but is off (LOY_ON).
+  const LOY_ON = false;
+  const PDEF = { on: true, n: 3, title: "Beli 3, percuma 1", text: "Beli 3 air dalam satu order, air ke-4 kami belanja." };
   let PROMO = PDEF; try { PROMO = Object.assign({}, PDEF, JSON.parse(localStorage.getItem("amberPromo1") || "null") || {}); } catch {}
   const loyN = () => Math.max(1, Math.min(20, +PROMO.n || 3)), promoOn = () => PROMO.on !== false;
   let LOY = null; try { LOY = JSON.parse(localStorage.getItem("amberLoy1") || "null"); } catch {}
@@ -809,7 +816,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const loyKey = async (p) => { const d = phoneDigits(p); if (!d || !window.crypto?.subtle) return ""; const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("amber-loy|" + d)); return [...new Uint8Array(h)].slice(0, 12).map(b => b.toString(16).padStart(2, "0")).join(""); };
   const loyBal = () => LOY ? Math.max(0, (LOY.s || 0) - loyN() * (LOY.r || 0)) : 0;
   const loyFree = () => Math.floor(loyBal() / loyN());
-  const freeOf = (n) => n && promoOn() && S.redeem && loyFree() ? 1 : 0; // one free drink per order, only when the customer taps "Guna"
+  const freeOf = (n) => n && promoOn() ? Math.floor(n / (loyN() + 1)) : 0; // every n+1 cups in one order = 1 free (the cheapest)
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
   const GAME_ON = false; // Musang Kejar switched off for now (owner 21 Dis); codes already won still work. true = game back
   const gLocked = () => S.gameDay === today() && S.wonDay !== today(); // one try a day for every phone (owner 17 Dis): pressing Start uses it, closing mid-game counts; only a win today allows replays
@@ -1024,7 +1031,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const freePop = (fr) => {
     $("fpT").textContent = fr.n > 1 ? `Tahniah! ${fr.n} air percuma` : "Tahniah! 1 air percuma";
     $("fpD").innerHTML = fr.known ? `Air percuma anda: <b>${esc(freeTxt(fr))}</b>` : `Air percuma ialah <b>air paling murah</b> dalam order anda.`;
-    $("fpS").textContent = "Dari kad cop musang anda: air paling murah dalam order ni percuma. Staf tebus di kaunter.";
+    $("fpS").textContent = `Promo beli ${loyN()} percuma 1: air paling murah dalam order ni percuma. Dah ditolak dalam jumlah.`;
     openSheet($("fv"));
   };
   const changed = (before) => { // celebrate when a free cup is unlocked
@@ -1116,7 +1123,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
       return `<div class="it"><img src="img/${MENU[i][0]}.webp" alt=""><div>${esc(MENU[i][1])}${unitOf(i, sh) !== null ? `<span class="ipr">${rm(unitOf(i, sh) * q)}${q > 1 ? `<i>${q} × ${rm(unitOf(i, sh))}</i>` : ""}</span>` : ""}<div class="opts">${f ? sel("Perisa", FLAVS.map(x => [x, x]), f) : ""}${sel("Manis", SWEET.map(([v, t]) => [v, v ? v : "Manis biasa"]), sw)}${iced(i) ? sel("Ais", ICE.map(([v, t]) => [v, v ? v : "Ais biasa"]), ic) : ""}${shotOk(i) ? `<span class="shot"><span>Extra shot</span><button type="button" data-sk="${k}" data-sd="-1" aria-label="Kurang shot">−</button><b>${sh}</b><button type="button" data-sk="${k}" data-sd="1" aria-label="Tambah shot">+</button><small>RM2 satu</small></span>` : ""}</div></div><div class="qty"><button type="button" data-k="${k}" data-d="-1" aria-label="Kurang">−</button><output>${q}</output><button type="button" data-k="${k}" data-d="1" aria-label="Tambah">+</button></div></div>`; }).join("");
   };
   const whereOf = (o) => o.mode ? `Hantar ke: ${o.college}, ${o.addr.trim() || "(blok/bilik belum diisi)"}, UiTM ${BR[o.branch][0]}` : `Ambil sendiri di: Amber Coffee UiTM ${BR[o.branch][0]}`;
-  const promoLines = (c, cute, code) => { const n = sumOf(c); return [freeOf(n) ? `Kad cop musang: ${freeOf(n)} air percuma (${freeTxt(freeOfCart(c))})` : "", cute ? "Promo Muka Comel: tuntut diskaun 10%" : "", code ? `Kod game Musang Kejar: ${code} (diskaun 10%)` : ""].filter(Boolean) };
+  const promoLines = (c, cute, code) => { const n = sumOf(c); return [freeOf(n) ? `Promo beli ${loyN()} percuma 1: ${freeOf(n)} air percuma (${freeTxt(freeOfCart(c))})` : "", cute ? "Promo Muka Comel: tuntut diskaun 10%" : "", code ? `Kod game Musang Kejar: ${code} (diskaun 10%)` : ""].filter(Boolean) };
   // one promo per order: a free stamp cup wins (it is worth more), the 10% code stays saved for another order
   const rm = (v) => `RM${v.toFixed(2)}`;
   const totalOf = (c, code) => { // drinks minus the free cheapest cups, then 10% code; null if any price is missing
@@ -1137,7 +1144,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     const tag = S.edit ? `✏️ *TUKAR ORDER* · ganti order ${S.edit}` : !openNow() ? `⏰ *PRA-ORDER* · sila proses bila kedai buka (${nextOpen()})` : "";
     return rcpt(
       [`☕ *AMBER COFFEE*`, `_Order ${S.pid || "baru"}_`, tag],
-      [`🧾 *PESANAN*`, ...itemLines(S.cart), "", `*Jumlah: ${n} cawan*`, fr.n ? `🎁 Percuma: ${freeTxt(fr)} _(kad cop ${loyN()}/${loyN()}, staf tebus)_` : "", promoOn() && phoneDigits(S.phone) && n - fr.n > 0 ? `🐾 Kad cop: tambah ${n - fr.n} cop selepas bayar` : "", code ? `🏷️ Kod 10%: ${code} _(harga air sahaja)_` : ""],
+      [`🧾 *PESANAN*`, ...itemLines(S.cart), "", `*Jumlah: ${n} cawan*`, fr.n ? `🎁 Percuma: ${freeTxt(fr)} _(promo beli ${loyN()} percuma 1)_` : "", code ? `🏷️ Kod 10%: ${code} _(harga air sahaja)_` : ""],
       [`📍 *${S.mode ? "HANTAR" : "AMBIL SENDIRI"}*`, `Cawangan: UiTM ${BR[S.branch][0]}`, S.mode ? `Hantar ke: ${S.college}, ${S.addr.trim() || "(blok/bilik belum diisi)"}` : "", S.mode ? `Caj hantar: ${FEE}` : "", `Masa: ${timeTxt()}`],
       [`💳 *BAYARAN*`, S.pay === "QR" ? (proofUrl ? `QR · *SUDAH BAYAR*\nBukti bayaran: ${proofUrl}` : "QR · *SUDAH BAYAR* (screenshot dilampirkan)") : S.pay === "Online" ? PAYLINE : "Tunai · bayar dulu sebelum air dibuat", (() => { const T = totalOf(S.cart, codeOn()); return T ? `*Jumlah bayar: ${rm(T.total + (S.mode ? DFEE : 0))}*${S.mode ? ` _(termasuk caj hantar ${FEE})_` : ""}` : ""; })()],
       [`👤 *PELANGGAN*`, `Nama: ${S.name.trim()}`, `Telefon: ${S.phone.trim()}`],
@@ -1148,22 +1155,24 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
   const CUPI = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity:1"><path d="M5 8h14l-1.6 12H6.6Z"/><path d="M4 8h16"/><path d="M9 4l1 4M13 3v5"/></svg>`;
   let dealN = -1, dealK = "";
   let loyT;
-  const loadLoy = () => { clearTimeout(loyT); loyT = setTimeout(async () => {
+  const loadLoy = () => { if (!LOY_ON) return; clearTimeout(loyT); loyT = setTimeout(async () => {
     const k = await loyKey(S.phone);
     if (!k) { if (LOY) { LOY = null; S.redeem = false; localStorage.removeItem("amberLoy1"); refresh(); } return; }
     try { const r = await fetch(`${FB_DB}/amber/loyalty/${k}.json`, { cache: "no-store" }); if (!r.ok) return; const v = (await r.json()) || {};
       LOY = { k, s: +v.s || 0, r: +v.r || 0 }; localStorage.setItem("amberLoy1", JSON.stringify(LOY)); if (!loyFree()) S.redeem = false; refresh(); } catch {}
   }, 500); };
-  const drawDeal = (n) => {
+  const drawDeal = (n) => { // buy N free 1 inside this order: N cup slots + the free cup
     const N = loyN(), on = promoOn(), card = $("dealBar").closest(".deal"); card.hidden = !on; if (!on) { dealK = ""; return; }
-    const has = !!phoneDigits(S.phone), bal = has ? loyBal() : 0, free = has ? loyFree() : 0, r = bal % N;
-    const key = JSON.stringify([bal, S.redeem, has, n, S.cart, N, PROMO.title]); if (key === dealK) return; dealK = key;
-    const up = dealN >= 0 && bal > dealN; dealN = bal;
-    $("dealT").textContent = !has ? `Kad cop: ${PROMO.title}` : free ? (free > 1 ? `Tahniah! ${free} air percuma menunggu` : "Tahniah! 1 air percuma menunggu") : `Kad cop: ${r}/${N} cop`;
-    $("dealS").textContent = !has ? "Isi nombor telefon dalam borang di bawah untuk kumpul cop. Setiap cawan yang dibayar = 1 cop." : free ? (S.redeem ? (n ? `Percuma dalam order ni: ${freeTxt(freeOfCart(S.cart))}. Staf tebus di kaunter.` : "Tambah air, yang paling murah kami belanja.") : "Tekan Guna untuk jadikan air paling murah dalam order ni percuma.") : `${N - r} cop lagi untuk air percuma. Staf tambah cop bila anda dah bayar.`;
-    const filled = free ? N : r;
+    const free = freeOf(n), r = n % (N + 1), full = free > 0 && r === 0;
+    const key = JSON.stringify([n, S.cart, N, PROMO.title]); if (key === dealK) return; dealK = key;
+    const up = dealN >= 0 && n > dealN; dealN = n;
+    $("dealT").textContent = free ? (free > 1 ? `Tahniah! ${free} air percuma` : "Tahniah! 1 air percuma") : `${PROMO.title || PDEF.title}: ${r}/${N}`;
+    $("dealS").textContent = !n ? `Beli ${N} air dalam satu order, air ke-${N + 1} kami belanja (yang paling murah).`
+      : full ? `Percuma dalam order ni: ${freeTxt(freeOfCart(S.cart))}. Dah ditolak dalam jumlah.`
+      : r === N ? "Tambah 1 air lagi, kami belanja!" : `Tambah ${N - r} air lagi untuk air percuma.`;
+    const filled = full ? N : Math.min(r, N);
     $("dealBar").className = N > 4 ? "bar ten" : "bar";
-    $("dealBar").innerHTML = Array.from({ length: N }, (_, j) => `<i class="${j < filled ? "f" : ""}${up && j === filled - 1 ? " new" : ""}">${PAW}${N <= 4 ? `<em>Cop ${j + 1}</em>` : ""}</i>`).join("") + `<i class="free${free ? " g" + (up ? " new" : "") : ""}">${free ? CUPI : "FREE"}${N <= 4 ? "<em>Percuma</em>" : ""}</i>` + (free ? `<button type="button" class="loy-use${S.redeem ? " on" : ""}" id="loyUse" aria-pressed="${!!S.redeem}">${S.redeem ? "✓ Air percuma digunakan" : "Guna air percuma"}</button>` : "");
+    $("dealBar").innerHTML = Array.from({ length: N }, (_, j) => `<i class="${j < filled ? "f" : ""}${up && j === filled - 1 ? " new" : ""}">${PAW}${N <= 4 ? `<em>Air ${j + 1}</em>` : ""}</i>`).join("") + `<i class="free${full ? " g" + (up ? " new" : "") : ""}">${full ? CUPI : "FREE"}${N <= 4 ? "<em>Percuma</em>" : ""}</i>`;
   };
   const refresh = (bump) => {
     const n = count();
@@ -1184,7 +1193,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     }
     $("editBar").hidden = !S.edit; if (S.edit) $("editTxt").textContent = `Anda sedang tukar order ${S.edit}. Hantar semula untuk ganti order lama.`;
     $("preNote").hidden = openNow(); if (!openNow()) $("preNote").textContent = `Kedai tutup sekarang. Order ni jadi pra-order: hantar sekarang, kami proses bila kedai buka (${nextOpen()}).`;
-    const freeHere = !!freeOf(count()); // stamp-card free drink is redeemed at the counter, so no online bill for it
+    const freeHere = !!freeOf(count()); // online bill has no free-cup rule yet, so orders with a free cup pay by QR or cash
     $("payOnline").hidden = !PAY_API || freeHere; if ((!PAY_API || freeHere) && S.pay === "Online") S.pay = "QR";
     $("payHint").hidden = !(PAY_API && freeHere);
     drawContacts(); setSeg($("mode"), "m", S.mode); setSeg($("pay"), "p", S.pay); setSeg($("contact"), "c", S.contact);
@@ -1490,9 +1499,9 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     ["Macam mana saya tahu order dah diterima?", () => "Staf akan balas mesej WhatsApp anda. Semua order anda ada dalam tab Order, lengkap dengan resit. Bila dah dapat air, tekan \"Dah dapat air\"."],
     ["Nak batal atau tukar order?", () => "Boleh, sebelum bayar. Buka tab Order dan tekan Tukar (ubah air dan hantar semula) atau Batal (app sediakan mesej batal dalam WhatsApp). Kalau dah bayar, WhatsApp staf yang sama secepat mungkin."],
     ["Boleh order masa kedai tutup?", () => `Boleh. Order yang dihantar masa kedai tutup ditanda PRA-ORDER dan masuk terus dalam WhatsApp kami. Kami proses sebaik sahaja kedai buka pukul ${fmt(OPEN)}. Anda boleh pilih masa ambil atau hantar selepas kedai buka.`],
-    ["Kad cop musang macam mana?", () => `Setiap cawan yang dibayar = 1 cop, disimpan ikut nombor telefon anda (tukar telefon pun tak hilang). Staf tambah cop bila anda dah bayar. Cukup ${loyN()} cop, tekan Guna dalam bakul dan air paling murah dalam order itu percuma. Staf tebus di kaunter.`],
+    ["Promo beli 3 percuma 1 macam mana?", () => `Beli ${loyN()} air dalam satu order, air ke-${loyN() + 1} percuma. Setiap ${loyN() + 1} cawan dalam satu order = 1 percuma, dan yang percuma ialah air paling murah. App kira sendiri dan tolak dalam jumlah. Extra shot tetap dibayar.`],
     ["Kod diskaun 10% macam mana nak guna?", () => "Menang game Musang Kejar untuk dapat kod. Kod masuk sendiri dalam mesej order bila suis kod dihidupkan dalam bakul. Diskaun 10% ditolak daripada harga air sahaja, tidak termasuk caj hantar. Satu kod untuk satu telefon, sekali guna."],
-    ["Boleh guna kod 10% dengan cawan percuma?", () => "Tidak. Satu order hanya boleh guna satu promosi. Kalau anda guna air percuma dari kad cop, kod 10% tak digunakan dan disimpan untuk order lain."],
+    ["Boleh guna kod 10% dengan cawan percuma?", () => "Tidak. Satu order hanya boleh guna satu promosi. Kalau order anda dapat air percuma, kod 10% tak digunakan dan disimpan untuk order lain."],
     ["Air mana yang ada madu?", () => "Signature Amber Latte, Honey Matcha Latte dan Sparkling Honey Yuzu. Kalau anda ada alahan atau perlu elak susu atau kafein, tanya staf kami sebelum order."],
     ["Boleh pilih kurang manis atau kurang ais?", () => "Boleh. Tekan gambar air untuk pilih tahap manis dan ais, atau tukar terus dalam bakul. Frappe tiada pilihan ais sebab dikisar."],
     ["Boleh order banyak untuk event?", () => `Boleh. Guna Order pukal / event (dalam menu atau tab Info) untuk pilih air dan kuantiti, ${BULK_MIN} cawan ke atas. Untuk jumlah yang sangat besar (${BULK_BIG}+ cawan), order terus kepada owner di WhatsApp: ${CONTACTS[OWNER][0]} ${CONTACTS[OWNER][2]}.`],

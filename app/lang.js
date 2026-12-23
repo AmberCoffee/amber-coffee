@@ -23,7 +23,7 @@ window.AMBER_T = {
   "Order untuk event?": "Ordering for an event?", "Order pukal 10 cawan ke atas": "Bulk orders of 10 cups or more", "Buka": "Open",
   "Letak Amber kat skrin telefon": "Put Amber on your phone's home screen", "Buka laju macam app biasa": "Opens fast like a normal app", "Pasang": "Install",
   "Tutup": "Close", "Promosi": "Promotions", "Tertakluk kepada pengesahan staf": "Subject to staff confirmation", "PERCUMA": "FREE",
-  "Beli 3, percuma 1": "Buy 3, get 1 free", "Setiap 4 cawan dalam satu order, air paling murah kami belanja.": "For every 4 cups in one order, the cheapest drink is on us.",
+  "Tambah 1 air lagi, kami belanja!": "Add 1 more drink, it's on us!", "Beli 3, percuma 1": "Buy 3, get 1 free", "Setiap 4 cawan dalam satu order, air paling murah kami belanja.": "For every 4 cups in one order, the cheapest drink is on us.",
   "Pilih air": "Choose drinks", "Main Musang Kejar": "Play Fox Chase",
   "Cawan Amber dah lari! Bantu musang kejar sampai dapat. Satu peluang sehari.": "The Amber cup ran away! Help the fox catch it. One try a day.",
   "Main sekarang": "Play now", "Paling laku": "Best sellers", "Pilihan ramai": "Crowd favourites", "Menu utama": "Main menu",
@@ -136,8 +136,8 @@ window.AMBER_T = {
   "Menang game Musang Kejar untuk dapat kod. Kod masuk sendiri dalam mesej order bila suis kod dihidupkan dalam bakul. Diskaun 10% ditolak daripada harga air sahaja, tidak termasuk caj hantar. Satu kod untuk satu telefon, sekali guna.":
     "Win the Fox Chase game to get a code. The code goes into your order message by itself when the code switch is on in the cart. The 10% comes off the drinks only, not the delivery fee. One code per phone, one use.",
   "Boleh guna kod 10% dengan cawan percuma?": "Can I use the 10% code with a free cup?",
-  "Tidak. Satu order hanya boleh guna satu promosi. Kalau anda guna air percuma dari kad cop, kod 10% tak digunakan dan disimpan untuk order lain.":
-    "No. Each order can use only one promotion. If you use a free drink from your stamp card, the 10% code isn't used and is saved for another order.",
+  "Tidak. Satu order hanya boleh guna satu promosi. Kalau order anda dapat air percuma, kod 10% tak digunakan dan disimpan untuk order lain.":
+    "No. Each order can use only one promotion. If your order gets a free drink, the 10% code isn't used and is saved for another order.",
   "Air mana yang ada madu?": "Which drinks have honey?",
   "Signature Amber Latte, Honey Matcha Latte dan Sparkling Honey Yuzu. Kalau anda ada alahan atau perlu elak susu atau kafein, tanya staf kami sebelum order.":
     "Signature Amber Latte, Honey Matcha Latte and Sparkling Honey Yuzu. If you have allergies or need to avoid milk or caffeine, ask our staff before ordering.",
@@ -187,8 +187,16 @@ const amberMon = { Jan: "Jan", Feb: "Feb", Mac: "Mar", Apr: "Apr", Mei: "May", J
 const amberOpts = (s) => s.replace(/Kurang manis/g, "Less sugar").replace(/Lebih manis/g, "More sugar").replace(/Tanpa ais/g, "No ice").replace(/Kurang ais/g, "Less ice").replace(/Lebih ais/g, "More ice");
 const amberTr = (s) => (window.AmberLang ? window.AmberLang.t(s) : s);
 window.AMBER_R = [
+  [/^Beli (\d+) air dalam satu order, air ke-(\d+) kami belanja \(yang paling murah\)\.$/, "Buy $1 drinks in one order and drink no. $2 is on us (the cheapest one)."],
+  [/^Beli (\d+) air dalam satu order, air ke-(\d+) kami belanja\.$/, "Buy $1 drinks in one order and drink no. $2 is on us."],
+  [/^Tambah (\d+) air lagi untuk air percuma\.$/, "Add $1 more drinks for a free one."],
+  [/^Percuma dalam order ni: (.+)\. Dah ditolak dalam jumlah\.$/, "Free in this order: $1. Already taken off the total."],
+  [/^Promo beli (\d+) percuma 1: air paling murah dalam order ni percuma\. Dah ditolak dalam jumlah\.$/, "Buy $1 get 1 free: the cheapest drink in this order is free. Already taken off the total."],
+  [/^Air (\d+)$/, "Drink $1"],
+  [/^Beli (\d+) air dalam satu order, air ke-(\d+) percuma\. Setiap (\d+) cawan dalam satu order = 1 percuma, dan yang percuma ialah air paling murah\. App kira sendiri dan tolak dalam jumlah\. Extra shot tetap dibayar\.$/, "Buy $1 drinks in one order and drink no. $2 is free. Every $3 cups in one order = 1 free, and the free one is the cheapest drink. The app counts it and takes it off the total. Extra shots are still paid."],
   [/^Kad cop: (\d+)\/(\d+) cop$/, "Stamp card: $1/$2 stamps"],
   [/^Kad cop: Beli (\d+), percuma 1$/, "Stamp card: buy $1, get 1 free"],
+  [/^Beli (\d+), percuma 1: (\d+)\/(\d+)$/, "Buy $1, get 1 free: $2/$3"],
   [/^Beli (\d+), percuma 1$/, "Buy $1, get 1 free"],
   [/^Setiap cawan = 1 cop\. Kumpul (\d+) cop, air ke-(\d+) kami belanja\.$/, "Every cup = 1 stamp. Collect $1 stamps and drink no. $2 is on us."],
   [/^Setiap cawan yang dibayar = 1 cop, disimpan ikut nombor telefon anda \(tukar telefon pun tak hilang\)\. Staf tambah cop bila anda dah bayar\. Cukup (\d+) cop, tekan Guna dalam bakul dan air paling murah dalam order itu percuma\. Staf tebus di kaunter\.$/, "Every paid cup = 1 stamp, saved under your phone number (it stays even if you change phones). Staff add stamps once you've paid. At $1 stamps, tap Use in the bag and the cheapest drink in that order is free. Staff redeem it at the counter."],
