@@ -6,6 +6,7 @@
 //                   when that POS has an open session; otherwise (shop closed, bulk/event order) it is saved as a
 //                   Sales quotation, so nothing is lost;
 //                   "edit": true with the same order id replaces the lines of that quotation (same phone only)
+//   POST /status -> { orders: [{id, phone}] } -> per order: received / paid (staff took payment in POS) / done / cancel
 //   POST /cancel -> cancels the quotation of an app order (same phone only, not once it is confirmed)
 //   POST /apply  -> a job application from the website (multipart form) saved in Odoo Recruitment, CV attached
 //   GET  /health -> checks that the Odoo login works (no data returned)
@@ -32,8 +33,27 @@ const MAX_LINES = 40, MAX_QTY = 500, MAX_TOTAL = 2000;
 // ---------- Odoo access (works with Odoo 19+ /json/2 and older /jsonrpc) ----------
 let uidCache = null, modeCache = null;
 
-async function odoo(env, model, method, { ids, args, kwargs } = {}) {
+// Amber's Odoo has several companies (e.g. "Amber Coffee - Tapah"). An API call only sees the user's current company
+// unless allowed_company_ids lists the others, so every call carries all of the API user's companies.
+let companyIds = null, companiesP = null;
+async function loadCompanies(env) {
+  const searchRead = (env, model, domain, fields, limit) => odoo(env, model, "search_read", { kwargs: { domain, fields, limit }, raw: true });
+  try {
+    // res.users.settings is readable only for one's own user, so it tells us who the API key belongs to
+    const [st] = await searchRead(env, "res.users.settings", [], ["user_id"], 1);
+    const uid = st && (Array.isArray(st.user_id) ? st.user_id[0] : st.user_id);
+    const [u] = uid ? await searchRead(env, "res.users", [["id", "=", uid]], ["company_id", "company_ids"], 1) : [];
+    if (u && Array.isArray(u.company_ids) && u.company_ids.length > 1) {
+      const main = Array.isArray(u.company_id) ? u.company_id[0] : u.company_id;
+      companyIds = [main, ...u.company_ids.filter(id => id !== main)];
+    }
+  } catch (e) { console.log("companies", String(e.message || e)); }
+}
+
+async function odoo(env, model, method, { ids, args, kwargs, raw } = {}) {
   const url = env.ODOO_URL.replace(/\/+$/, "");
+  if (!raw) await (companiesP ||= loadCompanies(env));
+  if (companyIds) kwargs = { ...(kwargs || {}), context: { ...((kwargs && kwargs.context) || {}), allowed_company_ids: companyIds } };
   if (modeCache !== "rpc") {
     const body = { ...(kwargs || {}) };
     if (ids) body.ids = ids;
@@ -83,7 +103,7 @@ const create = async (env, model, vals) => {
 async function loadProducts(env) {
   const domain = [["sale_ok", "=", true]];
   try {
-    return await searchRead(env, "product.product", domain, ["id", "name", "display_name", "list_price", "taxes_id", "qty_available", "is_storable", "type"]);
+    return await searchRead(env, "product.product", domain, ["id", "name", "display_name", "list_price", "taxes_id", "qty_available", "is_storable", "type", "company_id"]);
   } catch {
     // older Odoo (no is_storable) or no Inventory app (no qty_available)
     try { return await searchRead(env, "product.product", domain, ["id", "name", "display_name", "list_price", "taxes_id", "qty_available", "type"]); }
@@ -108,6 +128,7 @@ async function menu(env, ctx) {
     price: p.list_price,
     taxes: Array.isArray(p.taxes_id) ? p.taxes_id : [],
     soldOut: tracked(p) && typeof p.qty_available === "number" && p.qty_available <= 0,
+    company: Array.isArray(p.company_id) ? p.company_id[0] : p.company_id || false,
   }));
   const res = new Response(JSON.stringify(items), { headers: { "Cache-Control": `max-age=${MENU_TTL}` } });
   ctx.waitUntil(cache.put(key, res).catch(() => {}));
@@ -145,14 +166,55 @@ function matchProduct(items, name, flav, env) {
   return flav ? items.find(p => norm(p.base) === norm(name) || norm(p.base) === norm(`Flavoured ${last}`)) : null;
 }
 
+// ---------- orders sent while the POS was closed ----------
+// They wait as Sales quotations. As soon as that branch opens its POS register they are moved into the POS
+// (same order number) and the quotation is cancelled. Runs at most once a minute, on app traffic and on the
+// Cloudflare cron trigger (Settings > Triggers > Cron, every minute) if one is set.
+let lastFlush = 0;
+async function flushPending(env, ctx, force) {
+  if (env.ORDER_TARGET === "sale" || (!force && Date.now() - lastFlush < 60000)) return { moved: 0 };
+  lastFlush = Date.now();
+  await fixOldNotes(env).catch(() => {});
+  const quotes = await searchRead(env, "sale.order", [["origin", "=", "App Amber"], ["state", "in", ["draft", "sent"]], ["client_order_ref", "=like", "AMB-%"]],
+    ["id", "name", "client_order_ref", "partner_id", "note"], 50).catch(() => []);
+  if (!quotes.length) return { moved: 0 };
+  const products = await menu(env, ctx), byId = new Map(products.map(p => [p.id, p]));
+  let moved = 0;
+  for (const q of quotes) {
+    try {
+      const note = String(q.note || "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").trim();
+      const branch = BRANCHES.findIndex(b => note.includes(`Cawangan: ${b}`));
+      if (branch < 0) continue;
+      const lines = await searchRead(env, "sale.order.line", [["order_id", "=", q.id]], ["product_id", "product_uom_qty", "discount", "name", "display_type"]);
+      const pos = [], missing = [];
+      for (const l of lines) {
+        if (l.display_type) { missing.push(l.name); continue; }
+        const p = byId.get(Array.isArray(l.product_id) ? l.product_id[0] : l.product_id);
+        if (!p) { missing.push(`${l.product_uom_qty}x ${l.name}`); continue; }
+        pos.push({ p, qty: l.product_uom_qty, name: String(l.name || p.name).split("\n")[0].slice(0, 120), discount: l.discount >= 100 ? 100 : 0 });
+      }
+      if (!pos.length) continue;
+      const o = { ref: q.client_order_ref, branch, delivery: /Hantar ke:/.test(note), name: (q.partner_id && q.partner_id[1]) || "Pelanggan app", digits: "", edit: false,
+        partnerId: Array.isArray(q.partner_id) ? q.partner_id[0] : q.partner_id };
+      const r = await toPos(env, o, { pos, missing: [], note: `${note}\nDari quotation ${q.name} (dihantar masa POS tutup)` });
+      if (!r) continue; // that branch's POS is still closed
+      await odoo(env, "sale.order", "action_cancel", { ids: [q.id] }).catch(() => {});
+      await odoo(env, "sale.order", "message_post", { ids: [q.id], kwargs: { body: `Dipindah ke POS: ${r.ref}` } }).catch(() => {});
+      moved++;
+      ctx.waitUntil(notify(env, `<p><b>🛎️ Order app masuk POS bila register dibuka: ${esc(o.ref)}</b> (${esc(r.ref)})</p><p>${esc(BRANCHES[branch])} · ${esc(o.name)}</p>`, branch));
+    } catch (e) { console.log("flush", q.name, String(e.message || e)); }
+  }
+  return { moved };
+}
+
 // ---------- order ----------
 const str = (v, max) => String(v == null ? "" : v).replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max);
 
 function cleanOrder(b) {
   if (!b || typeof b !== "object") throw new Error("Order kosong");
   const items = (Array.isArray(b.items) ? b.items : []).slice(0, MAX_LINES).map(it => ({
-    name: str(it.name, 80), flavour: str(it.flavour, 40), note: str(it.note, 80), shots: Math.max(0, Math.min(9, Math.floor(Number(it.shots) || 0))), qty: Math.floor(Number(it.qty)),
-  })).filter(it => it.name && it.qty >= 1 && it.qty <= MAX_QTY);
+    name: str(it.name, 80), flavour: str(it.flavour, 40), note: str(it.note, 80), shots: Math.max(0, Math.min(9, Math.floor(Number(it.shots) || 0))), qty: Math.floor(Number(it.qty)), free: Math.max(0, Math.floor(Number(it.free) || 0)),
+  })).filter(it => it.name && it.qty >= 1 && it.qty <= MAX_QTY).map(it => ({ ...it, free: Math.min(it.free, it.qty) }));
   const total = items.reduce((a, it) => a + it.qty, 0);
   if (!items.length) throw new Error("Tiada air dalam order");
   if (total > MAX_TOTAL) throw new Error("Order terlalu besar, sila hubungi kami terus");
@@ -196,27 +258,42 @@ const samePhone = async (env, partner, digits) => {
 };
 
 // ---------- notification in Odoo Discuss ----------
-let channelId = null;
-async function notify(env, html) {
-  const name = env.NOTIFY_CHANNEL || "Order App Amber";
-  if (name === "off") return;
+const channelIds = {}; let botId;
+// Post as OdooBot and tag every member of the channel: Odoo only rings (sound + phone push from the Odoo app)
+// for messages written by someone else, and a channel only notifies on mentions unless set to "All Messages".
+async function pingAs(env, model, channel) {
+  if (model !== "discuss.channel") return {};
+  if (botId === undefined) {
+    const [d] = await searchRead(env, "ir.model.data", [["module", "=", "base"], ["name", "=", "partner_root"]], ["res_id"], 1).catch(() => []);
+    botId = d ? d.res_id : null;
+  }
+  const members = await searchRead(env, "discuss.channel.member", [["channel_id", "=", channel]], ["partner_id"], 50).catch(() => []);
+  const partners = [...new Set(members.map(m => Array.isArray(m.partner_id) ? m.partner_id[0] : m.partner_id).filter(id => id && id !== botId))];
+  return { ...(botId ? { author_id: botId } : {}), ...(partners.length ? { partner_ids: partners } : {}) };
+}
+// branch given -> that branch's own channel ("Order App Amber - Tapah"), so each shop only hears its own orders
+async function notify(env, html, branch) {
+  const base = env.NOTIFY_CHANNEL || "Order App Amber";
+  if (base === "off") return;
+  const name = branch == null ? base : `${base} - ${BRANCHES[branch].replace("UiTM ", "")}`;
+  let channelId = channelIds[name];
   for (const model of ["discuss.channel", "mail.channel"]) { // Odoo 17+ / Odoo 16
     try {
       if (!channelId) {
         const [c] = await searchRead(env, model, [["name", "=", name]], ["id"], 1);
-        channelId = c ? c.id : await create(env, model, { name, description: "Order baru dari app Amber (dicipta automatik)" });
+        channelId = channelIds[name] = c ? c.id : await create(env, model, { name, description: "Order baru dari app Amber (dicipta automatik)" });
       }
-      const kw = { body: html, message_type: "comment", subtype_xmlid: "mail.mt_comment" };
+      const kw = { body: html, message_type: "comment", subtype_xmlid: "mail.mt_comment", ...(await pingAs(env, model, channelId)) };
       // body_is_html (Odoo 17.2+) keeps the bold text and line breaks; older versions don't know it
       await odoo(env, model, "message_post", { ids: [channelId], kwargs: { ...kw, body_is_html: true } })
         .catch(e => /body_is_html/.test(String(e.message)) ? odoo(env, model, "message_post", { ids: [channelId], kwargs: kw }) : Promise.reject(e));
       return;
-    } catch (e) { channelId = null; console.log("notify", model, String(e.message || e)); }
+    } catch (e) { channelId = channelIds[name] = null; console.log("notify", model, String(e.message || e)); }
   }
 }
 const orderHtml = (o, r) => `<p><b>🛎️ Order baru dari app: ${esc(o.ref)}</b>${r && r.ref ? ` (${esc(r.ref)}${r.pos ? ", dalam POS" : ", Sales quotation"})` : ""}</p>` +
   `<p>${esc(BRANCHES[o.branch])} · ${o.delivery ? `Hantar ke ${esc(o.where)}` : "Ambil sendiri"} · ${esc(o.time || "Secepat mungkin")}${o.pre ? " · <b>PRA-ORDER</b>" : ""}${o.bulk ? ` · <b>ORDER PUKAL</b> ${esc(o.event)}` : ""}${o.edit ? " · <b>DITUKAR</b>" : ""}</p>` +
-  `<p>${o.items.map(it => `${it.qty}x ${esc(it.flavour && it.name.includes("/") ? `${it.flavour} ${it.name.split(" ").pop()}` : it.name)}${[it.name.includes("/") ? "" : it.flavour, it.note].filter(Boolean).length ? ` (${esc([it.name.includes("/") ? "" : it.flavour, it.note].filter(Boolean).join(", "))})` : ""}${it.shots ? ` <b>+${it.shots} extra shot</b>` : ""}`).join("<br>")}</p>` +
+  `<p>${o.items.map(it => `${it.qty}x ${esc(it.flavour && it.name.includes("/") ? `${it.flavour} ${it.name.split(" ").pop()}` : it.name)}${[it.name.includes("/") ? "" : it.flavour, it.note].filter(Boolean).length ? ` (${esc([it.name.includes("/") ? "" : it.flavour, it.note].filter(Boolean).join(", "))})` : ""}${it.shots ? ` <b>+${it.shots} extra shot</b>` : ""}${it.free ? ` <b>(${it.free} percuma)</b>` : ""}`).join("<br>")}</p>` +
   `<p>${esc(o.name)} · ${esc(o.phone)} · ${esc(o.pay)}</p>`;
 
 // ---------- POS ----------
@@ -228,15 +305,54 @@ async function uuidFor(ref) {
   return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20)}`;
 }
 
-let posConfigs = null;
+let posConfigs = null, posConfigsAt = 0, presets = null;
+// Odoo 19 POS "presets" (Dine In / Takeaway / Delivery): app orders are never dine-in
+async function presetFor(env, delivery) {
+  try {
+    if (!presets) presets = await searchRead(env, "pos.preset", [], ["id", "name"]);
+    const want = delivery ? /deliver|hantar/i : /take\s*away|bungkus|pick\s*up|ambil/i;
+    const hit = presets.find(p => want.test(p.name));
+    return hit ? hit.id : null;
+  } catch { presets = []; return null; } // older Odoo: no presets
+}
 async function posConfigFor(env, branch) {
   let map = {};
   try { map = JSON.parse(env.POS_CONFIGS || "{}"); } catch {}
   if (map[branch]) return Number(map[branch]);
-  if (!posConfigs) posConfigs = await searchRead(env, "pos.config", [["active", "=", true]], ["id", "name"]);
-  const key = [/shah\s*alam|delima/i, /tapah/i, /puncak/i][branch];
-  const hit = posConfigs.find(c => key.test(c.name));
-  return hit ? hit.id : posConfigs.length === 1 ? posConfigs[0].id : null;
+  if (!posConfigs || Date.now() - posConfigsAt > 300000) { // re-read every 5 min so a newly made POS is picked up
+    posConfigs = await searchRead(env, "pos.config", [["active", "=", true]], ["id", "name", "company_id"]);
+    posConfigsAt = Date.now();
+  }
+  // Each branch may be its own company ("Amber Coffee - Tapah", "Amber Coffee - SA"): a POS in the branch's company wins,
+  // then a POS named after the branch. The Event POS never takes app orders.
+  const key = [/shah\s*alam|delima|\bSA\b/i, /tapah/i, /puncak|palam|\bPA\b/i][branch];
+  const coName = (c) => Array.isArray(c.company_id) ? String(c.company_id[1] || "") : "";
+  const score = (c) => /event/i.test(c.name) ? 0 : (key.test(coName(c)) ? 2 : 0) + (key.test(c.name) ? 1 : 0);
+  const best = posConfigs.map(c => [score(c), c]).filter(([n]) => n > 0).sort((a, b) => b[0] - a[0])[0];
+  if (best) return best[1].id;
+  // A lone POS with another name counts as Shah Alam's only. Tapah / Puncak Alam orders never go to another branch's POS:
+  // without their own POS they wait as a Sales quotation and move in once a POS with their name is opened.
+  const named = posConfigs.filter(c => /shah\s*alam|delima|tapah|puncak/i.test(c.name));
+  return branch === 0 && !named.length && posConfigs.length === 1 ? posConfigs[0].id : null;
+}
+
+// tags shown on the POS order: "Order App", the branch (so a shared POS still shows where it belongs), and a warning if a drink wasn't matched
+const appTags = (missing, branch) => JSON.stringify([{ text: "Order App", colorIndex: 0 }, ...(branch != null ? [{ text: BRANCHES[branch].replace("UiTM ", ""), colorIndex: 2 + branch }] : []),
+  ...(missing ? [{ text: "Semak produk", colorIndex: 1 }] : [])]);
+
+// Orders sent before this fix kept plain text in internal_note, which blanks the POS screen. Move it once.
+let notesFixed = false;
+async function fixOldNotes(env) {
+  if (notesFixed) return;
+  notesFixed = true;
+  const rows = await searchRead(env, "pos.order", [["floating_order_name", "=like", "APP %"], ["state", "=", "draft"], ["internal_note", "!=", false]],
+    ["id", "internal_note", "general_customer_note"], 200).catch(() => []);
+  for (const r of rows) {
+    const n = String(r.internal_note || "").trim();
+    if (!n || n.startsWith("[")) continue;
+    await odoo(env, "pos.order", "write", { ids: [r.id], args: { vals: { internal_note: appTags(false), general_customer_note: r.general_customer_note ? `${r.general_customer_note}\n${n}` : n } } })
+      .catch(e => console.log("fixnote", r.id, String(e.message || e)));
+  }
 }
 
 const posRef = (x) => x.tracking_number ? `POS #${x.tracking_number}` : x.pos_reference || x.name;
@@ -258,23 +374,39 @@ async function toPos(env, o, built) {
   if (!sess) return null;
   if (ex) await odoo(env, "pos.order", "write", { ids: [ex.id], args: { vals: { lines: [[5, 0, 0]] } } }); // change: drop the old lines
 
+  // a product owned by another company can't go on this shop's order: use the same drink from this shop's company
+  const cfg = (posConfigs || []).find(c => c.id === configId), co = cfg && (Array.isArray(cfg.company_id) ? cfg.company_id[0] : cfg.company_id);
+  if (co) {
+    const all = await menu(env, { waitUntil() {} });
+    for (const l of built.pos) if (l.p.company && l.p.company !== co) {
+      const alt = all.find(p => p.name === l.p.name && (!p.company || p.company === co));
+      if (alt) l.p = alt;
+    }
+  }
   const lines = built.pos.map(l => [0, 0, {
-    product_id: l.p.id, qty: l.qty, price_unit: l.p.price, discount: 0,
-    price_subtotal: l.p.price * l.qty, price_subtotal_incl: l.p.price * l.qty,
+    product_id: l.p.id, qty: l.qty, price_unit: l.p.price, discount: l.discount || 0,
+    price_subtotal: l.discount ? 0 : l.p.price * l.qty, price_subtotal_incl: l.discount ? 0 : l.p.price * l.qty,
     tax_ids: [[6, 0, l.p.taxes || []]], full_product_name: l.name, customer_note: l.note || "",
   }]);
-  const total = built.pos.reduce((a, l) => a + l.p.price * l.qty, 0);
+  const total = built.pos.reduce((a, l) => a + (l.discount ? 0 : l.p.price * l.qty), 0);
   const order = {
-    uuid, session_id: sess.id, state: "draft", partner_id: await findOrCreatePartner(env, o),
+    uuid, session_id: sess.id, state: "draft", partner_id: o.partnerId || await findOrCreatePartner(env, o),
     amount_total: total, amount_tax: 0, amount_paid: 0, amount_return: 0,
-    floating_order_name: `APP ${o.ref} ${o.name}`.slice(0, 60), lines,
+    floating_order_name: `APP ${o.ref} ${BRANCHES[o.branch].replace("UiTM ", "")} ${o.name}`.slice(0, 60), lines,
   };
+  const preset = await presetFor(env, o.delivery);
+  if (preset) order.preset_id = preset;
   const note = built.missing.length ? `${built.note}\nTiada dalam Odoo (semak nama produk): ${built.missing.join(", ")}` : built.note;
-  try { await odoo(env, "pos.order", "sync_from_ui", { args: { orders: [{ ...order, internal_note: note }] } }); } // Odoo 19
+  // Odoo 19: internal_note must be a JSON list of tags (the POS screen JSON.parses it and goes blank on plain text);
+  // the full text goes in general_customer_note, which the POS shows line by line.
+  try { await odoo(env, "pos.order", "sync_from_ui", { args: { orders: [{ ...order, general_customer_note: note, internal_note: appTags(built.missing.length, o.branch) }] } }); } // Odoo 19
   catch (e) {
-    if (!/internal_note|Invalid field/i.test(String(e.message))) throw e;
+    if (!/internal_note|general_customer_note|Invalid field/i.test(String(e.message))) throw e;
     await odoo(env, "pos.order", "sync_from_ui", { args: { orders: [{ ...order, general_note: note }] } }); // Odoo 18
   }
+  // tell the open POS screens of this shop to fetch the new order now (no reload needed)
+  await odoo(env, "pos.config", "notify_synchronisation", { ids: [configId], args: { session_id: sess.id, device_identifier: "amber-app", records: {} } })
+    .catch(e => console.log("possync", String(e.message || e)));
   const { x } = await posOrderOf(env, o.ref);
   return { ok: true, ref: x ? posRef(x) : "POS", pos: true, edited: !!ex, missing: built.missing.length };
 }
@@ -283,7 +415,7 @@ async function placeOrder(env, ctx, body) {
   const o = cleanOrder(body);
   const built = await buildOrder(env, ctx, o);
   const r = (env.ORDER_TARGET !== "sale" && !o.bulk && await toPos(env, o, built)) || await toSale(env, o, built);
-  if (!r.again) ctx.waitUntil(notify(env, orderHtml(o, r))); // ping staff in Odoo; a repeat of the same order stays quiet
+  if (!r.again) ctx.waitUntil(notify(env, orderHtml(o, r), o.branch)); // ping staff in Odoo; a repeat of the same order stays quiet
   return r;
 }
 
@@ -298,8 +430,16 @@ async function buildOrder(env, ctx, o) {
     const label = opts ? `${base} (${opts})` : base;
     const rename = it.note || (it.flavour && !norm(p ? p.name : "").includes(norm(it.flavour))) || (p && merged && norm(p.name) !== norm(base));
     if (p) {
-      lines.push([0, 0, { product_id: p.id, product_uom_qty: it.qty, ...(rename ? { name: label } : {}) }]);
-      pos.push({ p, qty: it.qty, name: merged || (it.flavour && !norm(p.name).includes(norm(it.flavour))) ? (merged ? base : `${it.name} (${it.flavour})`) : p.name, note: it.note });
+      // buy 3 free 1: the free cups get a line of their own at 100% discount, so the Odoo total matches the app
+      const paid = it.qty - it.free, posName = merged || (it.flavour && !norm(p.name).includes(norm(it.flavour))) ? (merged ? base : `${it.name} (${it.flavour})`) : p.name;
+      if (paid) {
+        lines.push([0, 0, { product_id: p.id, product_uom_qty: paid, ...(rename ? { name: label } : {}) }]);
+        pos.push({ p, qty: paid, name: posName, note: it.note });
+      }
+      if (it.free) {
+        lines.push([0, 0, { product_id: p.id, product_uom_qty: it.free, discount: 100, name: `${label} - PERCUMA (beli 3 percuma 1)` }]);
+        pos.push({ p, qty: it.free, name: `${posName} (PERCUMA)`, note: [it.note, "Percuma: beli 3 percuma 1"].filter(Boolean).join(", "), discount: 100 });
+      }
     } else missing.push(`${it.qty}x ${label}`);
     if (it.shots) { // extra espresso shots: an add-on line of their own, so the price is right
       const sp = products.find(x => /^extra( espresso)? shots?$/.test(norm(x.base)));
@@ -380,6 +520,28 @@ async function cancelOrder(env, body) {
   return { ok: true, ref: so.name, cancelled: true };
 }
 
+// ---------- order status for the app (POST /status) ----------
+// The app asks about its own open orders (id + the phone used to order). Staff taking payment in the POS marks the
+// order paid in the app; once the POS session is closed (order posted) it counts as done.
+async function orderStatus(env, body) {
+  const list = (Array.isArray(body && body.orders) ? body.orders : []).slice(0, 10);
+  const out = {};
+  for (const it of list) {
+    const ref = str(it && it.id, 30), digits = str(it && it.phone, 30).replace(/\D/g, "");
+    if (!ref || digits.length < 9) continue;
+    const { x: po } = await posOrderOf(env, ref);
+    if (po) {
+      if (!(await samePhone(env, po.partner_id, digits))) continue;
+      out[ref] = po.state === "cancel" ? { cancel: true } : po.state === "draft" ? { received: true }
+        : { received: true, paid: true, done: ["done", "invoiced"].includes(po.state) };
+      continue;
+    }
+    const [so] = await searchRead(env, "sale.order", [["client_order_ref", "=", ref]], ["state", "partner_id"], 1).catch(() => []);
+    if (so && (await samePhone(env, so.partner_id, digits))) out[ref] = so.state === "cancel" ? { cancel: true } : { received: true };
+  }
+  return { ok: true, orders: out };
+}
+
 // ---------- job applications (website #kerjaya) ----------
 const CV_TYPES = /^(application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document|image\/(png|jpe?g|webp|heic))$/i;
 const MAX_CV = 5 * 1024 * 1024;
@@ -441,6 +603,7 @@ function cors(env, req) {
 }
 
 export default {
+  async scheduled(event, env, ctx) { if (env.ODOO_URL && env.ODOO_API_KEY) await flushPending(env, ctx, true); },
   async fetch(req, env, ctx) {
     const h = cors(env, req), path = new URL(req.url).pathname.replace(/\/+$/, "") || "/";
     const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...h, "Content-Type": "application/json" } });
@@ -451,7 +614,9 @@ export default {
         await searchRead(env, "res.partner", [["id", "=", 1]], ["id"], 1);
         return json({ ok: true, api: modeCache });
       }
+      if (req.method === "GET" && path === "/flush") return json({ ok: true, ...(await flushPending(env, ctx, true)) });
       if (req.method === "GET" && path === "/menu") {
+        ctx.waitUntil(flushPending(env, ctx).catch(() => {}));
         const items = await menu(env, ctx);
         aliasOf(env, ""); // load the alias table
         const back = Object.fromEntries(Object.entries(aliasEnv).map(([app, o]) => [norm(o), app]));
@@ -463,11 +628,18 @@ export default {
         if (tooMany(`apply:${req.headers.get("CF-Connecting-IP") || "x"}`)) return json({ ok: false, error: "Terlalu banyak cubaan, cuba sebentar lagi" }, 429);
         return json(await apply(env, req, ctx));
       }
+      if (req.method === "POST" && path === "/status") {
+        const origin = req.headers.get("Origin") || "";
+        if (origin && h["Access-Control-Allow-Origin"] !== origin) return json({ ok: false, error: "Not allowed" }, 403);
+        if (tooMany(`st:${req.headers.get("CF-Connecting-IP") || "x"}`)) return json({ ok: false, error: "Terlalu kerap" }, 429);
+        return json(await orderStatus(env, await req.json().catch(() => null)));
+      }
       if (req.method === "POST" && (path === "/order" || path === "/cancel")) {
         const origin = req.headers.get("Origin") || "";
         if (origin && h["Access-Control-Allow-Origin"] !== origin) return json({ ok: false, error: "Not allowed" }, 403);
         if (tooMany(req.headers.get("CF-Connecting-IP") || "x")) return json({ ok: false, error: "Terlalu banyak order, cuba sebentar lagi" }, 429);
         const body = await req.json().catch(() => null);
+        if (path === "/order") ctx.waitUntil(flushPending(env, ctx).catch(() => {}));
         return json(path === "/order" ? await placeOrder(env, ctx, body) : await cancelOrder(env, body));
       }
       return json({ ok: false, error: "Not found" }, 404);
