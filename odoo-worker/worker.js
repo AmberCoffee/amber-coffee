@@ -6,6 +6,7 @@
 //                   when that POS has an open session; otherwise (shop closed, bulk/event order) it is saved as a
 //                   Sales quotation, so nothing is lost;
 //                   "edit": true with the same order id replaces the lines of that quotation (same phone only)
+//   POST /status -> { orders: [{id, phone}] } -> per order: received / paid (staff took payment in POS) / done / cancel
 //   POST /cancel -> cancels the quotation of an app order (same phone only, not once it is confirmed)
 //   POST /apply  -> a job application from the website (multipart form) saved in Odoo Recruitment, CV attached
 //   GET  /health -> checks that the Odoo login works (no data returned)
@@ -519,6 +520,28 @@ async function cancelOrder(env, body) {
   return { ok: true, ref: so.name, cancelled: true };
 }
 
+// ---------- order status for the app (POST /status) ----------
+// The app asks about its own open orders (id + the phone used to order). Staff taking payment in the POS marks the
+// order paid in the app; once the POS session is closed (order posted) it counts as done.
+async function orderStatus(env, body) {
+  const list = (Array.isArray(body && body.orders) ? body.orders : []).slice(0, 10);
+  const out = {};
+  for (const it of list) {
+    const ref = str(it && it.id, 30), digits = str(it && it.phone, 30).replace(/\D/g, "");
+    if (!ref || digits.length < 9) continue;
+    const { x: po } = await posOrderOf(env, ref);
+    if (po) {
+      if (!(await samePhone(env, po.partner_id, digits))) continue;
+      out[ref] = po.state === "cancel" ? { cancel: true } : po.state === "draft" ? { received: true }
+        : { received: true, paid: true, done: ["done", "invoiced"].includes(po.state) };
+      continue;
+    }
+    const [so] = await searchRead(env, "sale.order", [["client_order_ref", "=", ref]], ["state", "partner_id"], 1).catch(() => []);
+    if (so && (await samePhone(env, so.partner_id, digits))) out[ref] = so.state === "cancel" ? { cancel: true } : { received: true };
+  }
+  return { ok: true, orders: out };
+}
+
 // ---------- job applications (website #kerjaya) ----------
 const CV_TYPES = /^(application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document|image\/(png|jpe?g|webp|heic))$/i;
 const MAX_CV = 5 * 1024 * 1024;
@@ -604,6 +627,12 @@ export default {
         if (origin && h["Access-Control-Allow-Origin"] !== origin) return json({ ok: false, error: "Not allowed" }, 403);
         if (tooMany(`apply:${req.headers.get("CF-Connecting-IP") || "x"}`)) return json({ ok: false, error: "Terlalu banyak cubaan, cuba sebentar lagi" }, 429);
         return json(await apply(env, req, ctx));
+      }
+      if (req.method === "POST" && path === "/status") {
+        const origin = req.headers.get("Origin") || "";
+        if (origin && h["Access-Control-Allow-Origin"] !== origin) return json({ ok: false, error: "Not allowed" }, 403);
+        if (tooMany(`st:${req.headers.get("CF-Connecting-IP") || "x"}`)) return json({ ok: false, error: "Terlalu kerap" }, 429);
+        return json(await orderStatus(env, await req.json().catch(() => null)));
       }
       if (req.method === "POST" && (path === "/order" || path === "/cancel")) {
         const origin = req.headers.get("Origin") || "";

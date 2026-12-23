@@ -930,7 +930,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     VIEWS.forEach(x => { $("v-" + x).hidden = x !== v; });
     document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-current", t.dataset.go === v ? "page" : "false"));
     barOn(v === "bakul" ? false : !!count());
-    if (v === "order") drawHistory();
+    if (v === "order") { drawHistory(); setTimeout(() => syncOdoo(), 0); }
     scrollTo(0, 0);
   };
   const go = (v) => { if (location.hash === "#" + v) show(v); else location.hash = v; };
@@ -1363,6 +1363,27 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     S.cart = { ...o.cart }; S.pid = o.id; S.edit = o.id; S.branch = o.branch; S.mode = o.mode; S.pay = o.pay; S.contact = o.contact; S.contactBranch = o.branch; save();
     drawBranch && drawBranch(); fillColleges(); drawGrid(); refresh(true); go("bakul"); toast("Tukar air dalam bakul, kemudian hantar semula");
   };
+  // ask Odoo about open orders: staff taking payment in the POS marks it paid here, a closed POS day marks it done
+  let lastSync = 0;
+  const syncOdoo = async () => {
+    if (!ODOO_API || document.hidden || Date.now() - lastSync < 30000) return;
+    const open = S.history.filter(o => !o.done && !o.cancel && o.phone && Date.now() - o.ts < 3 * 864e5).slice(0, 10);
+    if (!open.length) return;
+    lastSync = Date.now();
+    try {
+      const d = await (await fetch(`${ODOO_API}/status`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orders: open.map(o => ({ id: o.id, phone: o.phone })) }) })).json();
+      let changed = false;
+      for (const o of open) {
+        const st = d && d.orders && d.orders[o.id]; if (!st) continue;
+        if (st.cancel && !o.cancel) { o.cancel = true; changed = true; }
+        if (st.paid && !o.paid) { o.paid = true; changed = true; }
+        if (st.done && !o.done) { o.done = o.paid = true; changed = true; }
+      }
+      if (changed) { save(); if (location.hash === "#order") drawHistory(); }
+    } catch {}
+  };
+  setInterval(() => { if (location.hash === "#order") syncOdoo(); }, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && location.hash === "#order") syncOdoo(); });
   const drawHistory = () => {
     const H = S.history;
     $("hEmpty").hidden = !!H.length; $("hClear").hidden = !H.length;
