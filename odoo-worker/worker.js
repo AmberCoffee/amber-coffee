@@ -1,3 +1,24 @@
+// =====================================================================================================
+// PANDUAN RINGKAS (BM) - baca ni dulu
+// Fail ni "orang tengah" antara app Amber (telefon pelanggan) dan Odoo (sistem kedai).
+// App tak boleh cakap terus dengan Odoo sebab kunci API Odoo tak boleh diletak dalam app (sesiapa boleh curi).
+// Jadi app hantar ke worker ni, worker pegang kunci (dalam Cloudflare sebagai Secret) dan cakap dengan Odoo.
+//
+// Susunan fail ni, dari atas ke bawah:
+//   BAHAGIAN 1  Sambungan ke Odoo        - fungsi asas untuk hantar arahan ke Odoo
+//   BAHAGIAN 2  Menu                     - tarik nama air, harga dan "habis stok" dari Odoo
+//   BAHAGIAN 3  Padankan nama air        - nama dalam app vs nama dalam Odoo (contoh Cappuccino = Cappucino)
+//   BAHAGIAN 4  Order masa POS tutup     - order disimpan sebagai quotation, dipindah ke POS bila register buka
+//   BAHAGIAN 5  Semak order dari app     - pastikan data order betul (nombor telefon, bilangan air)
+//   BAHAGIAN 6  Notifikasi Discuss       - mesej + bunyi dalam Odoo bila order baru masuk
+//   BAHAGIAN 7  POS                      - cari POS cawangan yang betul dan masukkan order ke situ
+//   BAHAGIAN 8  Bina order               - tukar troli app jadi baris order Odoo (termasuk air percuma, extra shot)
+//   BAHAGIAN 9  Quotation (Sales)        - simpan order sebagai quotation bila POS tutup / order pukal
+//   BAHAGIAN 10 Batal & status order     - pelanggan batal, dan app tanya "dah bayar ke belum"
+//   BAHAGIAN 11 Permohonan kerja         - borang kerjaya di website masuk ke Odoo Recruitment
+//   BAHAGIAN 12 Kawalan & pintu masuk    - had spam, siapa boleh guna, dan alamat (/menu, /order, ...)
+// Baris yang mula dengan // ialah nota (komen). Komputer tak baca nota, ia untuk manusia je.
+// =====================================================================================================
 // Amber Coffee <-> Odoo bridge (Cloudflare Worker).
 // The app on GitHub Pages is public, so the Odoo API key can never live there.
 // This small server holds the key as a Cloudflare secret and only exposes two safe actions:
@@ -30,6 +51,9 @@ const BRANCHES = ["UiTM Shah Alam", "UiTM Tapah", "UiTM Puncak Alam"];
 const MENU_TTL = 60; // seconds the menu is cached, so Odoo is not asked on every app open
 const MAX_LINES = 40, MAX_QTY = 500, MAX_TOTAL = 2000;
 
+// ===== BAHAGIAN 1: SAMBUNGAN KE ODOO =====
+// odoo() = fungsi utama. Semua bahagian lain guna fungsi ni untuk minta Odoo buat sesuatu
+// (cari produk, buat order, hantar mesej). Ia letak kunci API dan pilih cara sambungan ikut versi Odoo.
 // ---------- Odoo access (works with Odoo 19+ /json/2 and older /jsonrpc) ----------
 let uidCache = null, modeCache = null;
 
@@ -99,6 +123,8 @@ const create = async (env, model, vals) => {
   return Array.isArray(res) ? res[0] : res;
 };
 
+// ===== BAHAGIAN 2: MENU =====
+// Tarik senarai produk dari Odoo (nama, harga, stok). Disimpan 60 saat supaya Odoo tak ditanya setiap kali app dibuka.
 // ---------- menu ----------
 async function loadProducts(env) {
   const domain = [["sale_ok", "=", true]];
@@ -136,6 +162,9 @@ async function menu(env, ctx) {
   return items;
 }
 
+// ===== BAHAGIAN 3: PADANKAN NAMA AIR =====
+// ALIAS = senarai nama app -> nama Odoo bila ejaan lain. Nak tambah? Tambah satu baris "Nama app": "Nama Odoo".
+// matchProduct() cari produk Odoo untuk satu air dalam troli (pilih versi (Iced) dulu).
 // find the Odoo product for "Flavoured Latte" + "Caramel" (tries variants and common spellings)
 // app name -> name in Amber's Odoo, where they differ (checked against the live product list, 21 Dec 2026).
 // More can be added without code: Cloudflare variable ALIASES = {"App name":"Odoo name"}.
@@ -166,6 +195,9 @@ function matchProduct(items, name, flav, env) {
   return flav ? items.find(p => norm(p.base) === norm(name) || norm(p.base) === norm(`Flavoured ${last}`)) : null;
 }
 
+// ===== BAHAGIAN 4: ORDER MASA POS TUTUP =====
+// flushPending() jalan setiap minit (cron). Ia cari quotation dari app, dan kalau register cawangan tu dah buka,
+// pindahkan order ke POS dan batalkan quotation tu.
 // ---------- orders sent while the POS was closed ----------
 // They wait as Sales quotations. As soon as that branch opens its POS register they are moved into the POS
 // (same order number) and the quotation is cancelled. Runs at most once a minute, on app traffic and on the
@@ -207,6 +239,9 @@ async function flushPending(env, ctx, force) {
   return { moved };
 }
 
+// ===== BAHAGIAN 5: SEMAK ORDER DARI APP =====
+// cleanOrder() bersihkan data dari app (potong teks panjang, tolak nombor telefon tak sah, had bilangan air).
+// findOrCreatePartner() cari pelanggan ikut nombor telefon dalam Odoo, atau buat baru.
 // ---------- order ----------
 const str = (v, max) => String(v == null ? "" : v).replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max);
 
@@ -257,6 +292,8 @@ const samePhone = async (env, partner, digits) => {
   return !!p && String(p.phone || "").replace(/\D/g, "").endsWith(digits.slice(-9));
 };
 
+// ===== BAHAGIAN 6: NOTIFIKASI DISCUSS =====
+// Hantar mesej ke channel "Order App Amber - <cawangan>" sebagai OdooBot dan tag semua ahli, supaya Odoo berbunyi.
 // ---------- notification in Odoo Discuss ----------
 const channelIds = {}; let botId;
 // Post as OdooBot and tag every member of the channel: Odoo only rings (sound + phone push from the Odoo app)
@@ -296,6 +333,9 @@ const orderHtml = (o, r) => `<p><b>🛎️ Order baru dari app: ${esc(o.ref)}</b
   `<p>${o.items.map(it => `${it.qty}x ${esc(it.flavour && it.name.includes("/") ? `${it.flavour} ${it.name.split(" ").pop()}` : it.name)}${[it.name.includes("/") ? "" : it.flavour, it.note].filter(Boolean).length ? ` (${esc([it.name.includes("/") ? "" : it.flavour, it.note].filter(Boolean).join(", "))})` : ""}${it.shots ? ` <b>+${it.shots} extra shot</b>` : ""}${it.free ? ` <b>(${it.free} percuma)</b>` : ""}`).join("<br>")}</p>` +
   `<p>${esc(o.name)} · ${esc(o.phone)} · ${esc(o.pay)}</p>`;
 
+// ===== BAHAGIAN 7: POS =====
+// posConfigFor() pilih POS cawangan (ikut company dulu: SA / Tapah / Palam, kemudian nama POS).
+// toPos() masukkan order ke POS yang register dia tengah buka. Kalau tutup, pulangkan null (jadi quotation).
 // ---------- POS ----------
 // one fixed uuid per app order, so a resend or a change updates the same POS order
 async function uuidFor(ref) {
@@ -411,6 +451,9 @@ async function toPos(env, o, built) {
   return { ok: true, ref: x ? posRef(x) : "POS", pos: true, edited: !!ex, missing: built.missing.length };
 }
 
+// ===== BAHAGIAN 8: BINA ORDER =====
+// placeOrder() = apa yang jadi bila pelanggan hantar order: semak -> bina baris -> POS atau quotation -> notifikasi.
+// buildOrder() tukar troli jadi baris: air berbayar, air PERCUMA (diskaun 100%), extra shot, dan nota untuk staf.
 async function placeOrder(env, ctx, body) {
   const o = cleanOrder(body);
   const built = await buildOrder(env, ctx, o);
@@ -472,6 +515,8 @@ async function buildOrder(env, ctx, o) {
   return { lines, missing, pos, note };
 }
 
+// ===== BAHAGIAN 9: QUOTATION (SALES) =====
+// Simpan order sebagai Sales quotation. Kalau order sama dihantar dua kali, yang pertama je disimpan.
 async function toSale(env, o, { lines, missing, note }) {
   const dup = await searchRead(env, "sale.order", [["client_order_ref", "=", o.ref]], ["id", "name", "state", "partner_id"], 1);
   // same app order sent twice (bad signal, double tap): return the first one
@@ -501,6 +546,9 @@ async function toSale(env, o, { lines, missing, note }) {
   return { ok: true, ref: so.name, total: so.amount_total, missing: missing.length };
 }
 
+// ===== BAHAGIAN 10: BATAL & STATUS ORDER =====
+// cancelOrder(): pelanggan tekan Batal dalam app (nombor telefon mesti sama, dan belum bayar).
+// orderStatus(): app tanya status order (dah bayar / selesai / batal) ikut keadaan dalam POS.
 async function cancelOrder(env, body) {
   const ref = str(body && body.id, 30), digits = str(body && body.phone, 30).replace(/\D/g, "");
   if (!ref || digits.length < 9) throw new Error("Order tak dijumpai");
@@ -542,6 +590,8 @@ async function orderStatus(env, body) {
   return { ok: true, orders: out };
 }
 
+// ===== BAHAGIAN 11: PERMOHONAN KERJA =====
+// Borang "Mohon sekarang" di website. Buat rekod pemohon dalam Odoo Recruitment dan lampirkan resume.
 // ---------- job applications (website #kerjaya) ----------
 const CV_TYPES = /^(application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document|image\/(png|jpe?g|webp|heic))$/i;
 const MAX_CV = 5 * 1024 * 1024;
@@ -581,6 +631,13 @@ async function apply(env, req, ctx) {
   return { ok: true, id };
 }
 
+// ===== BAHAGIAN 12: KAWALAN & PINTU MASUK =====
+// tooMany(): had 10 permintaan seminit untuk satu alamat internet (elak spam).
+// cors(): hanya website/app Amber (ambercoffee.github.io) boleh hantar order.
+// fetch(): "pintu masuk" worker. Ia tengok alamat yang diminta dan panggil bahagian yang betul:
+//   /health = test sambungan, /menu = menu, /order = order baru, /cancel = batal, /status = status order,
+//   /flush = pindah order tertunggak ke POS, /apply = permohonan kerja.
+// scheduled(): dijalankan oleh cron Cloudflare setiap minit (untuk BAHAGIAN 4).
 // ---------- tiny abuse guard: max 10 orders a minute from one address ----------
 const hits = new Map();
 function tooMany(ip) {
