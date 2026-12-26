@@ -16,7 +16,8 @@
 //   BAHAGIAN 9  Quotation (Sales)        - simpan order sebagai quotation bila POS tutup / order pukal
 //   BAHAGIAN 10 Batal & status order     - pelanggan batal, dan app tanya "dah bayar ke belum"
 //   BAHAGIAN 11 Permohonan kerja         - borang kerjaya di website masuk ke Odoo Recruitment
-//   BAHAGIAN 12 Kawalan & pintu masuk    - had spam, siapa boleh guna, dan alamat (/menu, /order, ...)
+//   BAHAGIAN 12 Semak cawangan (/check)   - banding setting POS Shah Alam, Tapah dan Palam
+//   BAHAGIAN 13 Kawalan & pintu masuk    - had spam, siapa boleh guna, dan alamat (/menu, /order, ...)
 // Baris yang mula dengan // ialah nota (komen). Komputer tak baca nota, ia untuk manusia je.
 // =====================================================================================================
 // Amber Coffee <-> Odoo bridge (Cloudflare Worker).
@@ -31,6 +32,8 @@
 //   POST /cancel -> cancels the quotation of an app order (same phone only, not once it is confirmed)
 //   POST /apply  -> a job application from the website (multipart form) saved in Odoo Recruitment, CV attached
 //   GET  /health -> checks that the Odoo login works (no data returned)
+//   GET  /check  -> compares the 3 branches: which POS each one uses, register open or not, Takeaway/Delivery presets,
+//                   payment methods, and app drinks with no Odoo product (no customer or sales data)
 //
 // Settings (Cloudflare dashboard > Workers > this worker > Settings > Variables):
 //   ODOO_URL         e.g. https://amber.odoo.com           (plain variable)
@@ -44,7 +47,9 @@
 //   ORDER_TARGET     "pos" (default) or "sale" (always Sales quotations)
 //   NOTIFY_CHANNEL   Discuss channel that gets a message for every new order / application (default "Order App Amber";
 //                    "off" = none). Staff who join it get Odoo's bell / phone notification.
-//   SHOT_PRICE       RM per extra espresso shot (default 2). Shots use the Odoo product named "Extra Shot" when it exists.
+//   SHOT_PRICE       RM per extra espresso shot (default 2). Shots use the Odoo product named "Extra Shot" when it exists,
+//                    otherwise "Extra Double Shot" at this price.
+//   DELIVERY_FEE     RM per delivery (default 2, same as the app). Goes on the order as a line of its own.
 //   POS_CONFIGS      optional JSON, POS id per branch: {"0":1,"1":2,"2":3}. Empty = found by name (Shah Alam / Tapah / Puncak Alam)
 
 const BRANCHES = ["UiTM Shah Alam", "UiTM Tapah", "UiTM Puncak Alam"];
@@ -207,7 +212,9 @@ async function flushPending(env, ctx, force) {
   if (env.ORDER_TARGET === "sale" || (!force && Date.now() - lastFlush < 60000)) return { moved: 0 };
   lastFlush = Date.now();
   await fixOldNotes(env).catch(() => {});
-  const quotes = await searchRead(env, "sale.order", [["origin", "=", "App Amber"], ["state", "in", ["draft", "sent"]], ["client_order_ref", "=like", "AMB-%"]],
+  const quotes = await searchRead(env, "sale.order", [["origin", "=", "App Amber"], ["state", "in", ["draft", "sent"]], ["client_order_ref", "=like", "AMB-%"],
+    // an order nobody could take for 2 days stays a quotation: it must not pop up in the POS as if it were new
+    ["create_date", ">=", new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 19).replace("T", " ")]],
     ["id", "name", "client_order_ref", "partner_id", "note"], 50).catch(() => []);
   if (!quotes.length) return { moved: 0 };
   const products = await menu(env, ctx), byId = new Map(products.map(p => [p.id, p]));
@@ -217,18 +224,18 @@ async function flushPending(env, ctx, force) {
       const note = String(q.note || "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").trim();
       const branch = BRANCHES.findIndex(b => note.includes(`Cawangan: ${b}`));
       if (branch < 0) continue;
-      const lines = await searchRead(env, "sale.order.line", [["order_id", "=", q.id]], ["product_id", "product_uom_qty", "discount", "name", "display_type"]);
+      const lines = await searchRead(env, "sale.order.line", [["order_id", "=", q.id]], ["product_id", "product_uom_qty", "price_unit", "discount", "name", "display_type"]);
       const pos = [], missing = [];
       for (const l of lines) {
         if (l.display_type) { missing.push(l.name); continue; }
         const p = byId.get(Array.isArray(l.product_id) ? l.product_id[0] : l.product_id);
         if (!p) { missing.push(`${l.product_uom_qty}x ${l.name}`); continue; }
-        pos.push({ p, qty: l.product_uom_qty, name: String(l.name || p.name).split("\n")[0].slice(0, 120), discount: l.discount >= 100 ? 100 : 0 });
+        pos.push({ p, qty: l.product_uom_qty, price: l.price_unit, name: String(l.name || p.name).split("\n")[0].slice(0, 120), discount: l.discount >= 100 ? 100 : 0 });
       }
       if (!pos.length) continue;
       const o = { ref: q.client_order_ref, branch, delivery: /Hantar ke:/.test(note), name: (q.partner_id && q.partner_id[1]) || "Pelanggan app", digits: "", edit: false,
         partnerId: Array.isArray(q.partner_id) ? q.partner_id[0] : q.partner_id };
-      const r = await toPos(env, o, { pos, missing: [], note: `${note}\nDari quotation ${q.name} (dihantar masa POS tutup)` });
+      const r = await toPos(env, o, { pos, missing: missing.map(m => String(m).replace(/^Tiada dalam Odoo \(semak nama produk\): /, "")), note: `${note}\nDari quotation ${q.name} (dihantar masa POS tutup)` });
       if (!r) continue; // that branch's POS is still closed
       await odoo(env, "sale.order", "action_cancel", { ids: [q.id] }).catch(() => {});
       await odoo(env, "sale.order", "message_post", { ids: [q.id], kwargs: { body: `Dipindah ke POS: ${r.ref}` } }).catch(() => {});
@@ -347,20 +354,38 @@ async function uuidFor(ref) {
 
 let posConfigs = null, posConfigsAt = 0, presets = null;
 // Odoo 19 POS "presets" (Dine In / Takeaway / Delivery): app orders are never dine-in
-async function presetFor(env, delivery) {
+// Each POS only knows the presets ticked in its own settings, so one that is off for this branch is never sent.
+const cfgPresets = (cfg) => !cfg || !("use_presets" in cfg) ? null : cfg.use_presets ? [...(cfg.available_preset_ids || []), ...(Array.isArray(cfg.default_preset_id) ? [cfg.default_preset_id[0]] : [])] : [];
+async function presetFor(env, delivery, cfg) {
   try {
     if (!presets) presets = await searchRead(env, "pos.preset", [], ["id", "name"]);
-    const want = delivery ? /deliver|hantar/i : /take\s*away|bungkus|pick\s*up|ambil/i;
-    const hit = presets.find(p => want.test(p.name));
+    const want = delivery ? /deliver|hantar/i : /take\s*(away|out)|bungkus|pick\s*up|ambil/i, ok = cfgPresets(cfg);
+    const hit = presets.find(p => want.test(p.name) && (!ok || ok.includes(p.id)));
     return hit ? hit.id : null;
-  } catch { presets = []; return null; } // older Odoo: no presets
+  } catch { return null; } // older Odoo: no presets
+}
+// A shared product carries the taxes of every company. Only the taxes of the POS's own company (or its parent) may go on its orders.
+let taxInfo = null;
+async function taxesFor(env, p, co) {
+  const all = p.taxes || [];
+  if (!co || !all.length) return all;
+  try {
+    const id1 = (v) => Array.isArray(v) ? v[0] : v;
+    if (!taxInfo) {
+      const [taxes, cos] = await Promise.all([searchRead(env, "account.tax", [], ["id", "company_id"]), searchRead(env, "res.company", [], ["id", "parent_id"])]);
+      taxInfo = { co: new Map(taxes.map(t => [t.id, id1(t.company_id)])), up: new Map(cos.map(c => [c.id, id1(c.parent_id)])) };
+    }
+    const own = new Set(); for (let c = co; c && !own.has(c); c = taxInfo.up.get(c)) own.add(c);
+    return all.filter(id => !taxInfo.co.has(id) || own.has(taxInfo.co.get(id)));
+  } catch { taxInfo = null; return all; }
 }
 async function posConfigFor(env, branch) {
   let map = {};
   try { map = JSON.parse(env.POS_CONFIGS || "{}"); } catch {}
   if (map[branch]) return Number(map[branch]);
   if (!posConfigs || Date.now() - posConfigsAt > 300000) { // re-read every 5 min so a newly made POS is picked up
-    posConfigs = await searchRead(env, "pos.config", [["active", "=", true]], ["id", "name", "company_id"]);
+    posConfigs = await searchRead(env, "pos.config", [["active", "=", true]], ["id", "name", "company_id", "use_presets", "available_preset_ids", "default_preset_id"])
+      .catch(() => searchRead(env, "pos.config", [["active", "=", true]], ["id", "name", "company_id"])); // Odoo 18 or older: no presets
     posConfigsAt = Date.now();
   }
   // Each branch may be its own company ("Amber Coffee - Tapah", "Amber Coffee - SA"): a POS in the branch's company wins,
@@ -368,8 +393,13 @@ async function posConfigFor(env, branch) {
   const key = [/shah\s*alam|delima|\bSA\b/i, /tapah/i, /puncak|palam|\bPA\b/i][branch];
   const coName = (c) => Array.isArray(c.company_id) ? String(c.company_id[1] || "") : "";
   const score = (c) => /event/i.test(c.name) ? 0 : (key.test(coName(c)) ? 2 : 0) + (key.test(c.name) ? 1 : 0);
-  const best = posConfigs.map(c => [score(c), c]).filter(([n]) => n > 0).sort((a, b) => b[0] - a[0])[0];
-  if (best) return best[1].id;
+  const ranked = posConfigs.map(c => [score(c), c]).filter(([n]) => n > 0).sort((a, b) => b[0] - a[0]);
+  const tops = ranked.filter(([n]) => n === ranked[0][0]).map(([, c]) => c.id);
+  if (tops.length > 1) { // two equally good POS for this branch: use the one whose register is open
+    const [s] = await searchRead(env, "pos.session", [["config_id", "in", tops], ["state", "=", "opened"]], ["config_id"], 1).catch(() => []);
+    if (s) return Array.isArray(s.config_id) ? s.config_id[0] : s.config_id;
+  }
+  if (tops.length) return tops[0];
   // A lone POS with another name counts as Shah Alam's only. Tapah / Puncak Alam orders never go to another branch's POS:
   // without their own POS they wait as a Sales quotation and move in once a POS with their name is opened.
   const named = posConfigs.filter(c => /shah\s*alam|delima|tapah|puncak/i.test(c.name));
@@ -407,7 +437,11 @@ async function toPos(env, o, built) {
   const configId = await posConfigFor(env, o.branch).catch(() => null);
   if (!configId) return null;
   const { uuid, x: ex } = await posOrderOf(env, o.ref);
-  if (ex && !o.edit) return { ok: true, ref: posRef(ex), again: true, pos: true };
+  if (ex && !o.edit) {
+    if (!o.digits || await samePhone(env, ex.partner_id, o.digits)) return { ok: true, ref: posRef(ex), again: true, pos: true };
+    o.ref = `${o.ref}-${o.digits.slice(-4)}`; // two customers got the same order number: keep both orders
+    return toPos(env, o, built);
+  }
   if (ex && (ex.state !== "draft" || !(await samePhone(env, ex.partner_id, o.digits))))
     throw new Error("Order ini tak boleh ditukar lagi, sila WhatsApp staf");
   const [sess] = await searchRead(env, "pos.session", [["config_id", "=", configId], ["state", "=", "opened"]], ["id"], 1);
@@ -423,18 +457,20 @@ async function toPos(env, o, built) {
       if (alt) l.p = alt;
     }
   }
-  const lines = built.pos.map(l => [0, 0, {
-    product_id: l.p.id, qty: l.qty, price_unit: l.p.price, discount: l.discount || 0,
-    price_subtotal: l.discount ? 0 : l.p.price * l.qty, price_subtotal_incl: l.discount ? 0 : l.p.price * l.qty,
-    tax_ids: [[6, 0, l.p.taxes || []]], full_product_name: l.name, customer_note: l.note || "",
+  const priceOf = (l) => typeof l.price === "number" ? l.price : l.p.price;
+  const lines = [];
+  for (const l of built.pos) lines.push([0, 0, {
+    product_id: l.p.id, qty: l.qty, price_unit: priceOf(l), discount: l.discount || 0,
+    price_subtotal: l.discount ? 0 : priceOf(l) * l.qty, price_subtotal_incl: l.discount ? 0 : priceOf(l) * l.qty,
+    tax_ids: [[6, 0, await taxesFor(env, l.p, co)]], full_product_name: l.name, customer_note: l.note || "",
   }]);
-  const total = built.pos.reduce((a, l) => a + (l.discount ? 0 : l.p.price * l.qty), 0);
+  const total = built.pos.reduce((a, l) => a + (l.discount ? 0 : priceOf(l) * l.qty), 0);
   const order = {
     uuid, session_id: sess.id, state: "draft", partner_id: o.partnerId || await findOrCreatePartner(env, o),
     amount_total: total, amount_tax: 0, amount_paid: 0, amount_return: 0,
     floating_order_name: `APP ${o.ref} ${BRANCHES[o.branch].replace("UiTM ", "")} ${o.name}`.slice(0, 60), lines,
   };
-  const preset = await presetFor(env, o.delivery);
+  const preset = await presetFor(env, o.delivery, cfg);
   if (preset) order.preset_id = preset;
   const note = built.missing.length ? `${built.note}\nTiada dalam Odoo (semak nama produk): ${built.missing.join(", ")}` : built.note;
   // Odoo 19: internal_note must be a JSON list of tags (the POS screen JSON.parses it and goes blank on plain text);
@@ -485,16 +521,25 @@ async function buildOrder(env, ctx, o) {
       }
     } else missing.push(`${it.qty}x ${label}`);
     if (it.shots) { // extra espresso shots: an add-on line of their own, so the price is right
-      const sp = products.find(x => /^extra( espresso)? shots?$/.test(norm(x.base)));
+      const single = products.find(x => /^extra( espresso)? shots?$/.test(norm(x.base)));
+      const sp = single || products.find(x => norm(x.base) === "extra double shot"); // no single-shot product: same add-on, at the single-shot price
       const qty = it.shots * it.qty, shotName = `Extra shot untuk ${base}`;
-      const price = sp ? sp.price : Number(env.SHOT_PRICE || 2);
+      const price = single ? single.price : Number(env.SHOT_PRICE || 2);
       if (sp) {
-        lines.push([0, 0, { product_id: sp.id, product_uom_qty: qty, name: shotName }]);
-        pos.push({ p: sp, qty, name: shotName });
+        lines.push([0, 0, { product_id: sp.id, product_uom_qty: qty, price_unit: price, name: shotName }]);
+        pos.push({ p: sp, qty, price, name: shotName });
       } else {
         missing.push(`${qty}x extra shot (${base}) @ RM${price.toFixed(2)}`);
       }
     }
+  }
+  const fee = Number(env.DELIVERY_FEE || 2);
+  if (o.delivery && !o.bulk && fee > 0) { // the app adds this fee to the customer's total, so the POS total must have it too
+    const fp = products.find(x => /^(delivery fee|delivery|delivery charges?|caj hantar)( self order)?$/.test(norm(x.base)));
+    if (fp) {
+      lines.push([0, 0, { product_id: fp.id, product_uom_qty: 1, price_unit: fee, name: "Caj hantar" }]);
+      pos.push({ p: fp, qty: 1, price: fee, name: "Caj hantar" });
+    } else missing.push(`caj hantar RM${fee.toFixed(2)}`);
   }
   // drinks not found in Odoo are kept as note lines, so nothing in the order is lost
   if (missing.length) lines.push([0, 0, { display_type: "line_note", name: `Tiada dalam Odoo (semak nama produk): ${missing.join(", ")}` }]);
@@ -505,7 +550,7 @@ async function buildOrder(env, ctx, o) {
     `Order dari app Amber: ${o.ref}`,
     `Cawangan: ${BRANCHES[o.branch]}`,
     o.delivery ? `Hantar ke: ${o.where}` : "Ambil sendiri di kaunter",
-    ...(o.delivery ? ["Caj hantar: RM1 atau RM2 ikut jarak kolej"] : []),
+    ...(o.delivery ? [o.bulk ? "Caj hantar: sahkan dengan pelanggan" : `Caj hantar: RM${fee.toFixed(2)}`] : []),
     `Masa: ${o.time || "Secepat mungkin"}`,
     `Bayaran: ${o.pay}`,
     `Jumlah: ${o.total} cawan`,
@@ -520,7 +565,11 @@ async function buildOrder(env, ctx, o) {
 async function toSale(env, o, { lines, missing, note }) {
   const dup = await searchRead(env, "sale.order", [["client_order_ref", "=", o.ref]], ["id", "name", "state", "partner_id"], 1);
   // same app order sent twice (bad signal, double tap): return the first one
-  if (dup.length && !o.edit) return { ok: true, ref: dup[0].name, again: true };
+  if (dup.length && !o.edit) {
+    if (await samePhone(env, dup[0].partner_id, o.digits)) return { ok: true, ref: dup[0].name, again: true };
+    o.ref = `${o.ref}-${o.digits.slice(-4)}`; // two customers got the same order number: keep both orders
+    return toSale(env, o, { lines, missing, note });
+  }
   if (dup.length && (!["draft", "sent"].includes(dup[0].state) || !(await samePhone(env, dup[0].partner_id, o.digits))))
     throw new Error("Order ini tak boleh ditukar lagi, sila WhatsApp staf");
 
@@ -572,20 +621,29 @@ async function cancelOrder(env, body) {
 // The app asks about its own open orders (id + the phone used to order). Staff taking payment in the POS marks the
 // order paid in the app; once the POS session is closed (order posted) it counts as done.
 async function orderStatus(env, body) {
-  const list = (Array.isArray(body && body.orders) ? body.orders : []).slice(0, 10);
+  const list = (Array.isArray(body && body.orders) ? body.orders : []).slice(0, 10)
+    .map(it => ({ ref: str(it && it.id, 30), digits: str(it && it.phone, 30).replace(/\D/g, "") })).filter(it => it.ref && it.digits.length >= 9);
   const out = {};
+  if (!list.length) return { ok: true, orders: out };
+  // all orders in a few calls (it used to be up to 3 calls per order, one after another)
+  for (const it of list) it.uuid = await uuidFor(it.ref);
+  const [pos, sales] = await Promise.all([
+    searchRead(env, "pos.order", [["uuid", "in", list.map(it => it.uuid)]], ["uuid", "state", "partner_id"]).catch(() => []),
+    searchRead(env, "sale.order", [["client_order_ref", "in", list.map(it => it.ref)]], ["client_order_ref", "state", "partner_id"]).catch(() => []),
+  ]);
+  const pid = (x) => Array.isArray(x.partner_id) ? x.partner_id[0] : x.partner_id;
+  const ids = [...new Set([...pos, ...sales].map(pid).filter(Boolean))];
+  const phones = new Map((ids.length ? await searchRead(env, "res.partner", [["id", "in", ids]], ["phone"]) : []).map(p => [p.id, String(p.phone || "").replace(/\D/g, "")]));
+  const mine = (x, it) => (phones.get(pid(x)) || "").endsWith(it.digits.slice(-9));
   for (const it of list) {
-    const ref = str(it && it.id, 30), digits = str(it && it.phone, 30).replace(/\D/g, "");
-    if (!ref || digits.length < 9) continue;
-    const { x: po } = await posOrderOf(env, ref);
+    const po = pos.find(x => x.uuid === it.uuid);
     if (po) {
-      if (!(await samePhone(env, po.partner_id, digits))) continue;
-      out[ref] = po.state === "cancel" ? { cancel: true } : po.state === "draft" ? { received: true }
+      if (mine(po, it)) out[it.ref] = po.state === "cancel" ? { cancel: true } : po.state === "draft" ? { received: true }
         : { received: true, paid: true, done: ["done", "invoiced"].includes(po.state) };
       continue;
     }
-    const [so] = await searchRead(env, "sale.order", [["client_order_ref", "=", ref]], ["state", "partner_id"], 1).catch(() => []);
-    if (so && (await samePhone(env, so.partner_id, digits))) out[ref] = so.state === "cancel" ? { cancel: true } : { received: true };
+    const so = sales.find(x => x.client_order_ref === it.ref && mine(x, it));
+    if (so) out[it.ref] = so.state === "cancel" ? { cancel: true } : { received: true };
   }
   return { ok: true, orders: out };
 }
@@ -631,20 +689,58 @@ async function apply(env, req, ctx) {
   return { ok: true, id };
 }
 
-// ===== BAHAGIAN 12: KAWALAN & PINTU MASUK =====
-// tooMany(): had 10 permintaan seminit untuk satu alamat internet (elak spam).
+// ===== BAHAGIAN 12: SEMAK CAWANGAN =====
+// branchCheck(): buka /check dalam browser untuk banding 3 cawangan. "ok": true = cawangan tu sedia terima order app.
+const APP_DRINKS = ["Signature Amber Latte", "Caramel Latte", "Hazelnut Latte", "Vanilla Latte", "Mocha", "Mocha Frappe", "Honey Matcha Latte", "Matcha Frappe",
+  "Signature Chocolate", "Hazelnut Chocolate", "Caramel Chocolate", "Vanilla Chocolate", "Blackforest Chocolate", "Hazelnut Choc Frappe", "Cappuccino", "Spanish Latte",
+  "Cafe Latte", "Salted Caramel Macchiato", "Americano", "Matcha Latte", "Strawberry Matcha Latte", "Australian Chocolate", "Strawberry Chocolate", "Strawberry Chocolate Frappe",
+  "Double Chocolate Frappe", "Strawberry Matcha Frappe", "Sparkling Honey Yuzu", "Sparkling Mango", "Sparkling Peach", "Sparkling Strawberry Lychee", "Sparkling Kiwi"];
+let checkMem = null;
+async function branchCheck(env, ctx) {
+  if (checkMem && Date.now() - checkMem.at < 30000) return checkMem.out; // at most one round of questions to Odoo every 30 s
+  const items = await menu(env, ctx), out = [];
+  for (let b = 0; b < BRANCHES.length; b++) {
+    const r = { branch: BRANCHES[b], ok: false, problems: [] };
+    out.push(r);
+    const id = await posConfigFor(env, b), cfg = (posConfigs || []).find(c => c.id === id);
+    if (!id) { r.problems.push("Tiada POS untuk cawangan ni (order disimpan sebagai quotation)"); continue; }
+    const [full] = await searchRead(env, "pos.config", [["id", "=", id]], ["name", "company_id", "payment_method_ids"], 1);
+    const co = Array.isArray(full.company_id) ? full.company_id[0] : full.company_id;
+    r.pos = full.name; r.company = Array.isArray(full.company_id) ? full.company_id[1] : "";
+    const [sess] = await searchRead(env, "pos.session", [["config_id", "=", id], ["state", "=", "opened"]], ["id"], 1);
+    r.registerOpen = !!sess;
+    r.presets = { takeaway: !!(await presetFor(env, false, cfg)), delivery: !!(await presetFor(env, true, cfg)) };
+    if (!r.presets.takeaway) r.problems.push("Preset Takeaway belum dihidupkan dalam POS ni");
+    if (!r.presets.delivery) r.problems.push("Preset Delivery belum dihidupkan dalam POS ni");
+    r.payments = (full.payment_method_ids || []).length ? (await searchRead(env, "pos.payment.method", [["id", "in", full.payment_method_ids]], ["name"])).map(m => m.name) : [];
+    if (!r.payments.length) r.problems.push("Tiada cara bayaran dalam POS ni");
+    const usable = items.filter(p => !p.company || p.company === co), found = APP_DRINKS.map(n => [n, matchProduct(usable, n, "", env)]);
+    r.drinks = found.filter(([, p]) => p).length + "/" + APP_DRINKS.length;
+    r.missingDrinks = found.filter(([, p]) => !p).map(([n]) => n);
+    r.prices = Object.fromEntries(found.filter(([, p]) => p).map(([n, p]) => [n, p.price]));
+    if (r.missingDrinks.length) r.problems.push(`${r.missingDrinks.length} air app tak jumpa dalam company ni`);
+    r.ok = !r.problems.length;
+  }
+  const base = out[0].prices || {}; // Shah Alam is the reference
+  for (const r of out) { r.priceDiff = Object.entries(r.prices || {}).filter(([n, v]) => base[n] !== undefined && base[n] !== v).map(([n, v]) => `${n}: RM${v} (Shah Alam RM${base[n]})`); if (r.priceDiff.length) { r.problems.push("Harga tak sama dengan Shah Alam"); r.ok = false; } delete r.prices; }
+  checkMem = { at: Date.now(), out: { ok: out.every(r => r.ok), branches: out } };
+  return checkMem.out;
+}
+
+// ===== BAHAGIAN 13: KAWALAN & PINTU MASUK =====
+// tooMany(): had permintaan seminit untuk satu alamat internet (elak spam). Satu WiFi kolej = satu alamat, jadi had dia longgar.
 // cors(): hanya website/app Amber (ambercoffee.github.io) boleh hantar order.
 // fetch(): "pintu masuk" worker. Ia tengok alamat yang diminta dan panggil bahagian yang betul:
-//   /health = test sambungan, /menu = menu, /order = order baru, /cancel = batal, /status = status order,
+//   /health = test sambungan, /check = banding 3 cawangan, /menu = menu, /order = order baru, /cancel = batal, /status = status order,
 //   /flush = pindah order tertunggak ke POS, /apply = permohonan kerja.
 // scheduled(): dijalankan oleh cron Cloudflare setiap minit (untuk BAHAGIAN 4).
-// ---------- tiny abuse guard: max 10 orders a minute from one address ----------
+// ---------- tiny abuse guard: requests a minute from one address (a whole college WiFi shares one address) ----------
 const hits = new Map();
-function tooMany(ip) {
+function tooMany(ip, max = 10) {
   const now = Date.now(), list = (hits.get(ip) || []).filter(t => now - t < 60000);
   list.push(now); hits.set(ip, list);
   if (hits.size > 5000) hits.clear();
-  return list.length > 10;
+  return list.length > max;
 }
 
 // ---------- HTTP ----------
@@ -671,6 +767,7 @@ export default {
         await searchRead(env, "res.partner", [["id", "=", 1]], ["id"], 1);
         return json({ ok: true, api: modeCache });
       }
+      if (req.method === "GET" && path === "/check") return json(await branchCheck(env, ctx));
       if (req.method === "GET" && path === "/flush") return json({ ok: true, ...(await flushPending(env, ctx, true)) });
       if (req.method === "GET" && path === "/menu") {
         ctx.waitUntil(flushPending(env, ctx).catch(() => {}));
@@ -688,13 +785,13 @@ export default {
       if (req.method === "POST" && path === "/status") {
         const origin = req.headers.get("Origin") || "";
         if (origin && h["Access-Control-Allow-Origin"] !== origin) return json({ ok: false, error: "Not allowed" }, 403);
-        if (tooMany(`st:${req.headers.get("CF-Connecting-IP") || "x"}`)) return json({ ok: false, error: "Terlalu kerap" }, 429);
+        if (tooMany(`st:${req.headers.get("CF-Connecting-IP") || "x"}`, 120)) return json({ ok: false, error: "Terlalu kerap" }, 429);
         return json(await orderStatus(env, await req.json().catch(() => null)));
       }
       if (req.method === "POST" && (path === "/order" || path === "/cancel")) {
         const origin = req.headers.get("Origin") || "";
         if (origin && h["Access-Control-Allow-Origin"] !== origin) return json({ ok: false, error: "Not allowed" }, 403);
-        if (tooMany(req.headers.get("CF-Connecting-IP") || "x")) return json({ ok: false, error: "Terlalu banyak order, cuba sebentar lagi" }, 429);
+        if (tooMany(req.headers.get("CF-Connecting-IP") || "x", 40)) return json({ ok: false, error: "Terlalu banyak order, cuba sebentar lagi" }, 429);
         const body = await req.json().catch(() => null);
         if (path === "/order") ctx.waitUntil(flushPending(env, ctx).catch(() => {}));
         return json(path === "/order" ? await placeOrder(env, ctx, body) : await cancelOrder(env, body));
