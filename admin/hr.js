@@ -22,7 +22,8 @@ window.AMBER_HR = (() => {
   // ---------- dates (Malaysia time, as UTC dates) ----------
   const today = () => { const n = D.myNow(); return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate())); };
   const addDays = (d, n) => new Date(d.getTime() + n * 864e5);
-  const iso = (d) => d.toISOString().slice(0, 10);
+  const isoM = new Map(); // toISOString is slow and the roster asks for the same days thousands of times
+  const iso = (d) => { const t = d.getTime(); let v = isoM.get(t); if (!v) { if (isoM.size > 2000) isoM.clear(); isoM.set(t, v = d.toISOString().slice(0, 10)); } return v; };
   const fromIso = (s) => new Date(s + "T00:00:00Z");
   const weekStart = (d) => addDays(d, -((d.getUTCDay() + 6) % 7)); // Monday
   const weekDays = (ws) => [0, 1, 2, 3, 4, 5, 6].map(i => addDays(ws, i));
@@ -187,8 +188,22 @@ window.AMBER_HR = (() => {
   // another tab / the picker changed the store: read it again (live view)
   const reload = () => { try { const n = JSON.parse(localStorage.getItem(KEY) || "null"); if (n && n.v === 5) H = n; } catch {} return H; };
 
+  // shared between phones (26 Dec): swap requests and check-in/out. Class times, exam weeks and leave / MC stay on the phone, because
+  // the database has no login yet; leave goes to the supervisor by WhatsApp.
+  const LV = window.AMBER_LIVE, ek = (k) => k.replace(/\|/g, "~"), dk = (k) => k.replace(/~/g, "|");
+  if (LV && LV.on) {
+    if (!H.clean1) { H.swaps = H.swaps.filter(w => w.id !== "w1"); H.leave = H.leave.filter(l => !/^l\d$/.test(l.id)); H.clean1 = 1; save(); } // made-up requests from the demo
+    LV.tree("hr", (t) => {
+      H.swaps = Object.values(t.swaps || {}).filter(w => w && w.id && w.k);
+      Object.entries(t.att || {}).forEach(([k, o]) => { const a = (H.att[dk(k)] ||= {}); Object.entries(o || {}).forEach(([id, v]) => { a[id] = v; }); });
+      save(); document.dispatchEvent(new CustomEvent("amber-sync", { detail: { status: "live" } }));
+    });
+  }
+  const shareSwap = (w) => LV && LV.put(`hr/swaps/${w.id}`, w);
+  const shareAtt = (k, id) => LV && LV.put(`hr/att/${ek(k)}/${id}`, (H.att[k] || {})[id] || null);
+
   // picking window: every Saturday and Sunday for next week (first come first served); the boss can open it early
   const pickWindow = () => { const t = today(); return isWE(t) || !!H.pickOpen; };
   const pickWeek = () => addDays(weekStart(today()), 7);
-  return { get H() { return H; }, save, reset, reload, hasPin, checkPin, setPin, pullPins, KEY, NEED, need, needK, pickWindow, pickWeek, MAXW, POS, isBarista, canTake: (s, d, sid) => canTake(H, s, d, sid), shiftsOf: (id, ws) => shiftsOf(H, id, ws), SLOTS, slotEnd, DAYS, DAYS_EN, DAYS_S, today, addDays, iso, fromIso, weekStart, weekDays, hhmm, key, avail, clash, inExam, onLeave, autoFill: (ws) => autoFill(H, ws), hoursOf: (id, ws) => hoursOf(H, id, ws), lateMin: (k, id) => lateMin(H, k, id), att: (k, id) => ATT_STATE(H, k, id), dayCode };
+  return { get H() { return H; }, shareSwap, shareAtt, save, reset, reload, hasPin, checkPin, setPin, pullPins, KEY, NEED, need, needK, pickWindow, pickWeek, MAXW, POS, isBarista, canTake: (s, d, sid) => canTake(H, s, d, sid), shiftsOf: (id, ws) => shiftsOf(H, id, ws), SLOTS, slotEnd, DAYS, DAYS_EN, DAYS_S, today, addDays, iso, fromIso, weekStart, weekDays, hhmm, key, avail, clash, inExam, onLeave, autoFill: (ws) => autoFill(H, ws), hoursOf: (id, ws) => hoursOf(H, id, ws), lateMin: (k, id) => lateMin(H, k, id), att: (k, id) => ATT_STATE(H, k, id), dayCode };
 })();
