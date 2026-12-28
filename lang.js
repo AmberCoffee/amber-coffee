@@ -223,7 +223,7 @@ window.AMBER_T = {
   "App tak tunjuk perubahan terkini?": "App not showing the latest changes?",
   "Tutup app sepenuhnya, kemudian buka semula. App akan muat versi terbaru dengan sendirinya.": "Close the app completely, then open it again. It will load the newest version by itself.",
   "Ada soalan lain?": "Any other questions?",
-  "WhatsApp kami: Akmal 010-878 6996, Amaan 019-668 6140 atau Amirul 011-1077 0435. Untuk UiTM Tapah, Syazwan 018-258 5268.": "WhatsApp us: Akmal 010-878 6996, Amaan 019-668 6140 or Amirul 011-1077 0435. For UiTM Tapah, Syazwan 018-258 5268.",
+  "WhatsApp kami: Akmal 010-878 6996, Amaan 019-668 6140 atau Amirul 011-1077 0435. Untuk UiTM Tapah, 011-6497 1911.": "WhatsApp us: Akmal 010-878 6996, Amaan 019-668 6140 or Amirul 011-1077 0435. For UiTM Tapah, 011-6497 1911.",
   // contact
   "kami.": "us.", "Tanya apa sahaja tentang Amber Coffee, kelas AMBR Academy, kerjasama atau tempahan event.": "Ask us anything about Amber Coffee, AMBR Academy classes, partnerships or event bookings.",
   "Alamat": "Address", "Buka di Google Maps": "Open in Google Maps", "Telefon": "Phone", "Sosial": "Social",
