@@ -206,7 +206,9 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .qrcard{width:min(220px,100%);margin:0 auto;background:#fff;border-radius:18px;padding:12px 12px 10px;border:3px solid var(--org);position:relative}
 .qrcard .hd{font:900 13px Figtree,sans-serif;color:var(--org);margin-bottom:8px;display:flex;align-items:center;justify-content:center;gap:6px}
 .qrcard .hd img{width:20px}
-.qrcard svg{width:100%;display:block}
+.qrcard svg,.qrcard .qri{width:100%;height:auto;display:block}
+.qrcard .qrn{font-size:12px;color:var(--soft);line-height:1.35}.qrcard .qrn b{display:block;font:800 14px Figtree,sans-serif;color:#1b120d}
+.qrs{display:inline-flex;margin-top:10px;text-decoration:none}
 .qrcard .sample{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%) rotate(-12deg);background:var(--org);color:#fff;font:900 14px Figtree,sans-serif;padding:6px 14px;border-radius:10px;box-shadow:0 4px 10px rgba(0,0,0,.2);white-space:nowrap}
 .qrbox p{font-size:13px;color:var(--soft);margin-top:10px}
 .amt{background:#fff;border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:13.5px;text-align:left}
@@ -779,11 +781,12 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     ["Kolej Angsana", "Kolej Baiduri", "Kolej Casuarina", "Kolej Dahlia", "Kolej Rafflesia", "Kolej Zamrud"]
   ];
   // WhatsApp contacts: name, number with country code, number as shown, branches they serve (index in BR; empty = all)
-  const CONTACTS = [["Akmal", "60108786996", "010-878 6996", []], ["Amaan", "60196686140", "019-668 6140", []], ["Amirul", "601110770435", "011-1077 0435", []], ["Syazwan", "60182585268", "018-258 5268", [1]]];
+  const CONTACTS = [["Akmal", "60108786996", "010-878 6996", []], ["Amaan", "60196686140", "019-668 6140", []], ["Amirul", "601110770435", "011-1077 0435", []], ["Admin Tapah", "601164971911", "011-6497 1911", [1]]];
   const contactsFor = (b) => CONTACTS.map((c, i) => [c, i]).filter(([c]) => !c[3].length || c[3].includes(b)).sort((a, z) => z[0][3].length - a[0][3].length);
   const fixContact = () => { const ok = contactsFor(S.branch).map(([, i]) => i); const own = ok.find(i => CONTACTS[i][3].length); if (!ok.includes(S.contact) || (own !== undefined && S.branch !== S.contactBranch)) S.contact = own !== undefined ? own : ok[0]; S.contactBranch = S.branch; };
-  // Payment QR: put the real QR image here (e.g. "img/qr.png") when it is ready. Empty = sample pattern marked CONTOH.
-  const QR_IMAGE = "";
+  // Payment QR per branch (index as in BR): each QR pays that branch's own account, so never share one between branches.
+  // [image, name the bank shows]. No entry = sample pattern marked CONTOH. New image = new file name (photos stay cached).
+  const QRS = { 1: ["img/qr-tapah.png", "ambercoffeetapah"] };
   // Online payment (toyyibPay, FPX/card) through the amber-pay worker. Empty = off; QR screenshot and cash still work.
   const PAY_API = "";
   // Odoo: address of the Amber Odoo bridge (Cloudflare Worker, see odoo-worker/). Empty = off.
@@ -1195,7 +1198,14 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     const box = (x, y) => `<rect x="${x}" y="${y}" width="7" height="7"/><rect x="${x + 1}" y="${y + 1}" width="5" height="5" fill="#fff"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3"/>`;
     return `<svg viewBox="-1 -1 ${N + 2} ${N + 2}" shape-rendering="crispEdges" fill="#1b120d" aria-label="Contoh kod QR">${r}${box(0, 0)}${box(N - 7, 0)}${box(0, N - 7)}</svg>`;
   };
-  const qrCard = () => `<div class="qrcard"><div class="hd"><img src="img/logo-mark-o.png" alt="">Imbas untuk bayar</div>${QR_IMAGE ? `<img src="${QR_IMAGE}" alt="Kod QR bayaran Amber Coffee">` : qrSvg() + `<span class="sample">CONTOH</span>`}</div>`;
+  const qrCard = (b) => { const q = QRS[b]; return `<div class="qrcard"><div class="hd"><img src="img/logo-mark-o.png" alt="">Imbas untuk bayar</div>${q ? `<img class="qri" src="${q[0]}" width="784" height="784" alt="Kod QR bayaran Amber Coffee"><div class="qrn" translate="no"><b>${q[1]}</b>DuitNow QR · UiTM ${BR[b][0]}</div>` : qrSvg() + `<span class="sample">CONTOH</span>`}</div>` +
+    (q ? `<a class="pill qrs" href="${q[0]}" download="qr-${q[1]}.png">Simpan gambar QR</a><p>Bayar guna telefon yang sama? Simpan gambar QR, kemudian buka dalam app bank anda. Semak nama ${q[1]} sebelum bayar.</p>` : `<p>QR di atas cuma contoh, QR sebenar akan dimasukkan nanti.</p>`); };
+  let qrFor = null; // branch the QR on screen belongs to
+  const drawQr = () => {
+    if (qrFor === S.branch) return;
+    const had = qrFor !== null && !!proofThumb; qrFor = S.branch; $("qrpay").innerHTML = qrCard(S.branch);
+    if (had) { proofFile = null; proofThumb = ""; proofUrl = ""; proofUp = null; $("proofIn").value = ""; drawProof(); toast("Cawangan ditukar. Bayar guna QR cawangan ni dan muat naik screenshot baru."); }
+  };
 
   // ---- cart + order form ----
   const items = $("items"), college = $("college"), addr = $("addr"), time = $("time"), nameEl = $("name"), phoneEl = $("phone");
@@ -1293,7 +1303,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     $("payHint").hidden = !(PAY_API && freeHere);
     drawContacts(); setSeg($("mode"), "m", S.mode); setSeg($("pay"), "p", S.pay); setSeg($("contact"), "c", S.contact);
     $("deliv").hidden = !S.mode;
-    $("qrbox").hidden = S.pay !== "QR";
+    drawQr(); $("qrbox").hidden = S.pay !== "QR";
     const T = totalOf(S.cart, codeOn());
     $("amt").innerHTML = T ? `Jumlah perlu dibayar<b>${rm(T.total + (S.mode ? DFEE : 0))}</b>${T.fr ? `Termasuk air percuma −${rm(T.fr)}. ` : ""}${T.disc ? `Kod 10% −${rm(T.disc)}. ` : ""}${S.mode ? `Termasuk caj hantar ${FEE}.` : ""}` : `Jumlah perlu dibayar<b>Tanya staf</b>Harga belum dimasukkan dalam app lagi.${S.mode ? ` Caj hantar ${FEE}.` : ""}`;
     $("timeLbl").textContent = S.mode ? "Masa nak kami hantar" : "Masa nak ambil";
@@ -1312,7 +1322,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     const L = S.last; $("again").hidden = !L || !!n;
     if (L) $("againTxt").textContent = Object.entries(L).map(([k, q]) => { const [i, f, sw, ic, sh] = parse(k); return `${q}x ${label(i, f, sw, ic, sh)}`; }).join(", ");
   };
-  $("qrbox").innerHTML = `<div class="amt" id="amt"></div>` + qrCard() + (QR_IMAGE ? "" : `<p>QR di atas cuma contoh, QR sebenar akan dimasukkan nanti.</p>`) +
+  $("qrbox").innerHTML = `<div class="amt" id="amt"></div>` + `<div id="qrpay"></div>` +
     `<label class="proof" id="proofBox"><input type="file" accept="image/*" id="proofIn" hidden><span class="ic" id="proofIc">📎</span><span id="proofTxt"></span></label>
     <div class="steps3"><span>1. Imbas QR dan bayar jumlah di atas.</span><span>2. Muat naik screenshot bayaran di sini.</span><span>3. Tekan Hantar order, kemudian lampirkan screenshot yang sama dalam WhatsApp.</span></div>`;
   // payment proof (screenshot): kept on this phone only; a small copy goes into the receipt
