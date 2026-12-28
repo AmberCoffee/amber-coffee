@@ -31,3 +31,12 @@ Kod cawangan: `sa` Shah Alam (Kolej Delima 3), `tp` Tapah, `pa` Puncak Alam.
 - #kira: kiraan buta staf. Cara kira owner: penuh = 1, separuh = 0.5, bawah separuh = 0.
 - #tally: kiraan asas + terima − (jualan × resepi) = jangkaan (dibundar ke bawah ikut 0.5), banding dengan kiraan staf. Tally = beza ≤ 0.5.
 - Jualan untuk tempoh: masukkan dari laporan POS sehingga worker beri `/admin/sold?br=&from=&to=` → { "Nama air": cawan }.
+
+## Data dikongsi antara telefon (26 Dis)
+- `live.js` (`AMBER_LIVE`): SATU sambungan live ke Firebase `/amber` untuk setiap tab, dikongsi `sync.js`, `ops.js`, `hr.js`, `admin.js` dan `staf.js`. Jangan buat `EventSource` lain: browser hadkan 6 sambungan untuk semua tab, lebih dari tu semua laman beku.
+- Tulis guna `AMBER_LIVE.put(path, nilai)`. Kalau tiada internet, ia disimpan dalam telefon dan dihantar bila talian kembali.
+- Dikongsi: jadual syif, tukar syif, check-in, stok dan kiraan, pengumuman, checklist, tunai, sisa, menu, PIN.
+- Cuti, MC dan tuntutan TIDAK dihantar ke database sebab ia tiada login; staf hantar melalui WhatsApp. Jadual kelas dan minggu exam masih dalam telefon masing-masing.
+- Harga dalam halaman Menu & harga datang dari Odoo (`config.js` `WORKER`), ubah harga di Odoo.
+- Bentuk data yang dibenarkan ada dalam `firebase/database.rules.json`. Tambah laluan baru di situ juga. Peraturan ini semak bentuk sahaja, bukan login.
+- Naikkan nombor `?v=` dalam `index.html` dan `staf.html` bila fail `.js` berubah.

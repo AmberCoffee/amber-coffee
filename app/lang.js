@@ -10,7 +10,7 @@ window.AMBER_T = {
   "Kad cop musang macam mana?": "How does the fox stamp card work?",
   "Setiap cawan yang dibayar = 1 cop, disimpan ikut nombor telefon anda (tukar telefon pun tak hilang). Staf tambah cop bila anda dah bayar. Cukup 10 cop, tekan Guna dalam bakul dan air paling murah dalam order itu percuma. Staf tebus di kaunter.": "Every paid cup = 1 stamp, saved under your phone number (it stays even if you change phones). Staff add stamps once you've paid. At 10 stamps, tap Use in the bag and the cheapest drink in that order is free. Staff redeem it at the counter.",
   "Privasi & Terma": "Privacy & Terms", "Data apa yang kami simpan, peraturan order, bayaran dan promo.": "What data we keep, and the rules for orders, payment and promos.",
-  "Habis hari ini": "Sold out today",
+  "Habis hari ini": "Sold out today", "Jumlah bayar": "Total to pay", "Order yang ditukar kekal di cawangan asal. Nak cawangan lain? Batalkan order lama dulu.": "An order you change stays at its branch. Want another branch? Cancel the old order first.",
   "Macam mana air tadi?": "How was your drink?", "Apa yang anda suka? (pilihan)": "What did you like? (optional)", "Apa yang boleh kami baiki? (pilihan)": "What can we do better? (optional)", "Hantar": "Send", "Tak apa": "No thanks", "Terima kasih atas maklum balas!": "Thanks for the feedback!", "Terima kasih! Jumpa lagi 🦊": "Thank you! See you again 🦊", "Terima kasih. Kami akan baiki.": "Thank you. We will do better.",
   // splash + header + home
   "Musang tengah siapkan air anda": "The fox is making your drink", "Tekan untuk masuk": "Tap to enter",
@@ -204,6 +204,7 @@ window.AMBER_R = [
   [/^Tahniah! (\d+) air percuma menunggu$/, "Yay! $1 free drinks waiting"],
   [/^(\d+) cop lagi untuk air percuma\. Staf tambah cop bila anda dah bayar\.$/, "$1 more stamps to a free drink. Staff add stamps once you've paid."],
   [/^Percuma dalam order ni: (.+)\. Staf tebus di kaunter\.$/, "Free in this order: $1. Staff redeem it at the counter."],
+  [/^Dah habis: (.+)\. Buang dari bakul dulu ya\.$/, "Sold out: $1. Please remove it from your basket first."],
   [/^(.+) habis hari ini di UiTM (.+)\. Cuba air lain ya\.$/, "$1 is sold out today at UiTM $2. Try another drink."],
   [/^(\d{1,2}:\d{2}) tgh malam$/, "$1 am"],
   [/^(\d{1,2}:\d{2}) (pagi|ptg|mlm)$/, (_, t, p) => `${t} ${p === "pagi" ? "am" : "pm"}`],

@@ -142,6 +142,23 @@
   const act = (bm, en, k = "") => { S.act.unshift({ t: Date.now(), who: (me() && me().role !== "dev" ? me().name : S.who) || "Akmal", bm, en, k }); S.act = S.act.slice(0, 500); };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
   save();
+  // ---------- shared between phones (26 Dec): stock, stock log, counts, announcements ----------
+  const LV = window.AMBER_LIVE, newKey = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const live = (routes) => { save(); if (typeof V !== "undefined" && routes.includes(V.route) && me() && !document.querySelector("#sheet.on") && !document.activeElement?.matches?.("input,textarea,select")) { const y = window.scrollY; render(); window.scrollTo(0, y); } };
+  if (LV.on) {
+    LV.tree("stock", (t) => {
+      Object.entries(t.q || {}).forEach(([b, o]) => { if (S.stock[b]) Object.entries(o || {}).forEach(([c, q]) => { if (ITEM[c] && typeof q === "number") S.stock[b][c] = q; }); });
+      const add = (list, srv) => { const m = new Map(list.map(x => [x.id || x.t + x.code, x])); Object.values(srv || {}).forEach(x => { if (x && x.id && x.q != null) m.set(x.id, x); }); return [...m.values()]; };
+      S.log = add(S.log, t.log).sort((a, b) => b.t - a.t).slice(0, 200); S.counts = add(S.counts, t.counts);
+      live(["dashboard", "stok", "order", "tally", "kira"]);
+    });
+    LV.tree("ann", (t) => {
+      const demo = (a) => a.title === "Menu baru: Sparkling series" && a.reads && a.reads.Amaan; // made-up example from the first version
+      if (!S.annV) { S.ann.filter(a => !demo(a) && !t[a.id]).forEach(a => { LV.put(`ann/${a.id}`, a); t[a.id] = a; }); S.annV = 1; } // announcements already posted from this device
+      S.ann = Object.values(t).filter(a => a && a.id && a.title).map(a => ({ ...a, br: a.br || [], reads: a.reads || {} }));
+      live(["umum"]);
+    });
+  }
 
   const V = { route: "dashboard", branch: localStorage.getItem("amber-admin-br") || "all", period: 7, filter: "all", q: "", table: false, live: false, err: "" };
   // sign-in + roles (auth.js). Supervisors and staff are locked to their own branch.
@@ -536,7 +553,7 @@
       </div>
       <aside><section class="card"><div class="ch"><div><h3>Pengumuman baru</h3><p>Terus nampak di portal staf</p></div></div><div class="cb" style="display:flex;flex-direction:column;gap:14px">
         <div class="fld"><label for="anT">Tajuk</label><input id="anT" placeholder="contoh Mesyuarat Isnin 3 ptg"></div>
-        <div class="fld"><label for="anB">Mesej</label><textarea id="anB" placeholder="Tulis notis untuk staf..."></textarea></div>
+        <div class="fld"><label for="anB">Mesej</label><textarea id="anB" placeholder="Tulis notis untuk staf..."></textarea><div class="hint">${tn("Semua telefon staf terus nampak. Jangan tulis perkara sulit (gaji, PIN, IC).", "Shows on every staff phone at once. Don't write anything private (pay, PINs, IC numbers).")}</div></div>
         <div class="fld"><label>Hantar ke</label><div class="checks">${D.BRANCHES.map(b => `<label class="ck"><input type="checkbox" value="${b.id}" data-anbr ${V.branch === "all" || V.branch === b.id ? "checked" : ""}><i class="dot" style="--c:${b.color}"></i>${b.name}</label>`).join("")}</div></div>
         <div class="fld"><label>Siapa boleh baca</label><div class="audseg" role="radiogroup"><label><input type="radio" name="anA" value="all" checked><span>${ic("users")}Semua staf</span></label><label><input type="radio" name="anA" value="sv"><span>${ic("lock")}Supervisor sahaja</span></label></div><small class="hint">Supervisor sahaja: untuk hal duit, disiplin atau perkara sulit.</small></div>
         <label class="ck"><input type="checkbox" id="anP">Sematkan di atas</label>
@@ -956,7 +973,9 @@
     if (by) S.who = by;
     const have = S.stock[SH.b][SH.code] ?? 0;
     S.stock[SH.b][SH.code] = SH.kind === "in" ? have + q : q;
-    S.log.unshift({ t: Date.now(), b: SH.b, code: SH.code, kind: SH.kind, q, by, note }); S.log = S.log.slice(0, 200);
+    const le = { id: newKey(), t: Date.now(), b: SH.b, code: SH.code, kind: SH.kind, q, by, note };
+    S.log.unshift(le); S.log = S.log.slice(0, 200);
+    LV.put(`stock/q/${SH.b}/${SH.code}`, S.stock[SH.b][SH.code]); LV.put(`stock/log/${le.id}`, le);
     S.draft = null;
     const bn = BR[SH.b].name, un = window.AMBER_T[it.unit] || it.unit;
     if (SH.kind === "in") act(`Terima +${pk(q)} ${it.unit} ${it.name} (${bn})`, `Received +${pk(q)} ${un} ${it.en} (${bn})`, "stock");
@@ -1189,24 +1208,30 @@
 
   const isBoss = () => ["boss", "dev"].includes(me()?.role);
   // ----- menu: live prices + sold out today (21 Dec) -----
+  // The app and the POS both charge the Odoo price, so where Odoo has one it is shown here and can only be changed in Odoo.
+  let OMENU = null; const nrm = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const pullOdooMenu = () => { if (OMENU || !(window.AMBER_ADMIN || {}).WORKER) return; OMENU = []; fetch(window.AMBER_ADMIN.WORKER + "/menu").then(r => r.ok ? r.json() : Promise.reject()).then(l => { OMENU = Array.isArray(l) ? l : []; if (V.route === "menu") render(); }).catch(() => { setTimeout(() => { OMENU = null; }, 30e3); }); };
+  const odooPrice = (name) => { const last = name.split(" ").pop(), names = (name.includes("/") ? name.slice(0, -last.length).split("/").map(f => `${f.trim()} ${last}`) : [name]).map(nrm);
+    const ps = (OMENU || []).filter(p => names.includes(nrm(p.base)) || names.includes(nrm(p.app))).map(p => +p.price).filter(x => x > 0); return ps.length ? [Math.min(...ps), Math.max(...ps)] : null; };
   const vMenu = () => {
-    const bs = branches(), cat = V.mcat || "all", M = D.APP_MENU.map(m => ({ img: m.img, name: m.name, c: m.cat, price: m.price }));
+    pullOdooMenu();
+    const bs = branches(), cat = V.mcat || "all", M = D.APP_MENU.map(m => { const o = odooPrice(m.name); return { img: m.img, name: m.name, c: m.cat, price: o ? o[0] : m.price, odoo: o }; });
     const cats = [...new Set(M.map(m => m.c))], list = M.filter(m => cat === "all" || m.c === cat);
-    const changed = M.filter(m => OP.mPrice(m.name) != null && OP.mPrice(m.name) !== m.price).length;
+    const changed = M.filter(m => !m.odoo && OP.mPrice(m.name) != null && OP.mPrice(m.name) !== m.price).length;
     const outN = (b) => M.filter(m => OP.isOut(b, m.name)).length;
     const CT = { Kopi: ["Kopi", "Coffee"], Matcha: ["Matcha", "Matcha"], Coklat: ["Coklat", "Chocolate"], Frappe: ["Frappe", "Frappe"], Sparkling: ["Sparkling", "Sparkling"] };
-    return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>${L("Menu & harga", "Menu & prices")}</h2><p class="sub">${L("Tukar di sini, app pelanggan terus ikut dalam beberapa saat.", "Change it here and the customer app follows within seconds.")}</p></div><div class="grow"></div>${opsLive()}</div>
+    return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>${L("Menu & harga", "Menu & prices")}</h2><p class="sub">${L("Tanda air yang habis di sini, app pelanggan terus ikut dalam beberapa saat.", "Mark sold-out drinks here and the customer app follows within seconds.")}</p></div><div class="grow"></div>${opsLive()}</div>
     <div class="kpis tk">
       <div class="card kpi"><span class="kl">${L("Air dalam menu", "Drinks on the menu")}</span><b class="num">${M.length}</b><small>${tn(`${cats.length} kategori`, `${cats.length} categories`)}</small></div>
       <div class="card kpi"><span class="kl">${L("Harga ditukar", "Prices changed")}</span><b class="num">${changed}</b><small>${L("dari harga asal", "from the base price")}</small></div>
       <div class="card kpi"><span class="kl">${L("Habis hari ini", "Sold out today")}</span><b class="num">${bs.reduce((a, b) => a + outN(b.id), 0)}</b><small>${bs.length > 1 ? bs.map(b => `${esc(b.name.replace(/^UiTM /, ""))} ${outN(b.id)}`).join(" · ") : L("pulih sendiri esok", "comes back by itself tomorrow")}</small></div>
-      <div class="card kpi"><span class="kl">${L("Harga purata", "Average price")}</span><b class="num">${rm2(M.reduce((a, m) => a + (OP.mPrice(m.name) ?? m.price), 0) / M.length)}</b><small>${L("satu cawan", "per cup")}</small></div></div>
-    <div class="note">${ic("info")}<span>${isBoss() ? L("<b>Harga:</b> tukar nombor dan tekan Enter. Kosongkan untuk guna harga asal. <b>Habis hari ini:</b> air terus tak boleh dipesan dalam app cawangan itu sampai tengah malam.", "<b>Price:</b> change the number and press Enter. Clear it to use the base price. <b>Sold out today:</b> the drink can't be ordered in that branch's app until midnight.") : L("<b>Habis hari ini:</b> tanda air yang dah habis. Pelanggan tak boleh pesan air itu dalam app sampai tengah malam. Harga hanya boleh ditukar oleh boss.", "<b>Sold out today:</b> mark drinks that have run out. Customers can't order them in the app until midnight. Only the boss can change prices.")}</span></div>
+      <div class="card kpi"><span class="kl">${L("Harga purata", "Average price")}</span><b class="num">${rm2(M.reduce((a, m) => a + (m.odoo ? m.price : OP.mPrice(m.name) ?? m.price), 0) / M.length)}</b><small>${L("satu cawan", "per cup")}</small></div></div>
+    <div class="note">${ic("info")}<span>${isBoss() ? L("<b>Harga:</b> app dan POS ikut harga dalam Odoo. Nak tukar? Odoo > Point of Sale > Products. App ikut dalam masa seminit. <b>Habis hari ini:</b> air terus tak boleh dipesan dalam app cawangan itu sampai tengah malam.", "<b>Price:</b> the app and the POS follow the price in Odoo. To change it: Odoo > Point of Sale > Products. The app follows within a minute. <b>Sold out today:</b> the drink can't be ordered in that branch's app until midnight.") : L("<b>Habis hari ini:</b> tanda air yang dah habis. Pelanggan tak boleh pesan air itu dalam app sampai tengah malam. Harga hanya boleh ditukar oleh boss.", "<b>Sold out today:</b> mark drinks that have run out. Customers can't order them in the app until midnight. Only the boss can change prices.")}</span></div>
     <div class="toolbar" style="margin-top:14px"><div class="seg sm" role="group">${[["all", L("Semua", "All")], ...cats.map(c => [c, tn(...(CT[c] || [c, c]))])].map(([k, t]) => `<button data-mcat="${esc(k)}" aria-pressed="${cat === k}">${t}</button>`).join("")}</div></div>
-    <div class="mn-g">${list.map(m => { const p = OP.mPrice(m.name), diff = p != null && p !== m.price, anyOut = bs.some(b => OP.isOut(b.id, m.name));
+    <div class="mn-g">${list.map(m => { const p = m.odoo ? null : OP.mPrice(m.name), diff = p != null && p !== m.price, anyOut = bs.some(b => OP.isOut(b.id, m.name));
       return `<article class="card mn-c${anyOut ? " out" : ""}"><div class="mn-ph"><img src="../img/sm/${m.img}.webp" alt="" loading="lazy"></div>
         <div class="mn-b"><b translate="no">${esc(m.name)}</b><small class="mute">${tn(...(CT[m.c] || [m.c, m.c]))}</small>
-        <div class="mn-p">${isBoss() ? `<label class="mn-in"><span>RM</span><input type="number" inputmode="decimal" step="0.1" min="0" value="${(p ?? m.price).toFixed(2)}" data-mprice="${esc(m.name)}" aria-label="${esc(L("Harga", "Price"))}"></label>${diff ? `<s class="mute num">${rm2(m.price)}</s><button class="ibtn sm" data-mreset="${esc(m.name)}" title="${esc(L("Guna harga asal", "Use base price"))}" aria-label="${esc(L("Guna harga asal", "Use base price"))}">${ic("x")}</button>` : ""}` : `<b class="num">${rm2(p ?? m.price)}</b>${diff ? ` <s class="mute num">${rm2(m.price)}</s>` : ""}`}</div>
+        <div class="mn-p">${m.odoo ? `<b class="num">${m.odoo[0] === m.odoo[1] ? rm2(m.odoo[0]) : `${rm2(m.odoo[0])} – ${rm2(m.odoo[1])}`}</b> <small class="mute">${tn("harga Odoo", "Odoo price")}</small>` : isBoss() ? `<label class="mn-in"><span>RM</span><input type="number" inputmode="decimal" step="0.1" min="0" value="${(p ?? m.price).toFixed(2)}" data-mprice="${esc(m.name)}" aria-label="${esc(L("Harga", "Price"))}"></label>${diff ? `<s class="mute num">${rm2(m.price)}</s><button class="ibtn sm" data-mreset="${esc(m.name)}" title="${esc(L("Guna harga asal", "Use base price"))}" aria-label="${esc(L("Guna harga asal", "Use base price"))}">${ic("x")}</button>` : ""}` : `<b class="num">${rm2(p ?? m.price)}</b>${diff ? ` <s class="mute num">${rm2(m.price)}</s>` : ""}`}</div>
         <div class="mn-o">${bs.map(b => { const o = OP.isOut(b.id, m.name); return `<button class="mn-t${o ? " on" : ""}" data-mout="${esc(m.name)}" data-b="${b.id}" aria-pressed="${o}"><i class="dot" style="--c:${b.color}"></i><span>${bs.length > 1 ? esc(b.name.replace(/^UiTM /, "")) : L("Habis hari ini", "Sold out today")}</span><span class="tog" aria-hidden="true"><i></i></span></button>`; }).join("")}</div>
         ${bs.length > 1 ? `<small class="mute mn-hl">${L("Tanda = habis hari ini", "On = sold out today")}</small>` : ""}</div></article>`; }).join("")}</div>
     <p class="sub" style="margin-top:14px">${L("Gambar, nama dan air baru masih perlu ditukar oleh developer. Promo ada di halaman Promo & kod.", "Photos, names and new drinks still need the developer. Promos are on the Promo & codes page.")}</p></div>`;
@@ -1291,12 +1316,12 @@
     }
     if (t.matches("[data-resend]")) { const h = S.hist.find(x => String(x.t) === t.dataset.resend); const num = waNum(S.wa); if (!h) return; if (!num) { openWa(); return; } window.open(`https://wa.me/${num}?text=${encodeURIComponent(h.text)}`, "_blank", "noopener"); return; }
     if (t.matches("[data-savesettings]")) { S.wa = $("#wa").value.trim(); S.who = $("#who").value.trim(); act("Simpan tetapan", "Saved settings", "set"); save(); render(); toast(L("Tetapan disimpan", "Settings saved")); return; }
-    if (t.matches("[data-pin]")) { const a = S.ann.find(x => String(x.id) === t.dataset.pin); a.pin = !a.pin; save(); render(); return; }
-    if (t.matches("[data-delann]")) { if (t.dataset.sure) { const a = S.ann.find(x => String(x.id) === t.dataset.delann); S.ann = S.ann.filter(x => x !== a); act(`Padam pengumuman "${a.title}"`, `Deleted announcement "${a.title}"`, "ann"); save(); render(); } else { t.dataset.sure = "1"; t.style.background = "var(--crit-bg)"; t.style.color = "var(--crit)"; toast(L("Tekan sekali lagi untuk padam", "Tap again to delete"), "alert"); } return; }
-    if (t.matches("[data-read]")) { const a = S.ann.find(x => String(x.id) === t.dataset.read), n = t.dataset.n; if (a.reads[n]) delete a.reads[n]; else a.reads[n] = Date.now(); save(); render(); return; }
+    if (t.matches("[data-pin]")) { const a = S.ann.find(x => String(x.id) === t.dataset.pin); a.pin = !a.pin; LV.put(`ann/${a.id}/pin`, a.pin); save(); render(); return; }
+    if (t.matches("[data-delann]")) { if (t.dataset.sure) { const a = S.ann.find(x => String(x.id) === t.dataset.delann); S.ann = S.ann.filter(x => x !== a); LV.put(`ann/${a.id}`, null); act(`Padam pengumuman "${a.title}"`, `Deleted announcement "${a.title}"`, "ann"); save(); render(); } else { t.dataset.sure = "1"; t.style.background = "var(--crit-bg)"; t.style.color = "var(--crit)"; toast(L("Tekan sekali lagi untuk padam", "Tap again to delete"), "alert"); } return; }
+    if (t.matches("[data-read]")) { const a = S.ann.find(x => String(x.id) === t.dataset.read), n = t.dataset.n; if (a.reads[n]) delete a.reads[n]; else a.reads[n] = Date.now(); LV.put(`ann/${a.id}/reads/${n.replace(/[.#$\[\]\/]/g, "_")}`, a.reads[n] || null); save(); render(); return; }
     if (t.matches("[data-postann]")) { const ti = $("#anT").value.trim(), bo = $("#anB").value.trim(), br = $$("[data-anbr]:checked").map(x => x.value);
       if (!ti || !bo) return toast(L("Isi tajuk dan mesej dulu", "Fill in the title and message first"), "alert"); if (!br.length) return toast(L("Pilih sekurang-kurangnya satu cawangan", "Pick at least one branch"), "alert");
-      S.ann.unshift({ id: Date.now(), t: Date.now(), title: ti, body: bo, br, pin: $("#anP").checked, aud: $("[name=anA]:checked")?.value === "sv" ? "sv" : undefined, reads: {} }); act(`Hantar pengumuman "${ti}"`, `Posted announcement "${ti}"`, "ann"); save(); render(); toast(L("Pengumuman dihantar", "Announcement posted")); return; }
+      S.ann.unshift({ id: Date.now(), t: Date.now(), title: ti, body: bo, br, pin: $("#anP").checked, aud: $("[name=anA]:checked")?.value === "sv" ? "sv" : undefined, reads: {} }); LV.put(`ann/${S.ann[0].id}`, S.ann[0]); act(`Hantar pengumuman "${ti}"`, `Posted announcement "${ti}"`, "ann"); save(); render(); toast(L("Pengumuman dihantar", "Announcement posted")); return; }
     if (t.matches("[data-verify]")) { verify(); return; }
     if (t.matches("[data-redeem]")) { const b = V.branch === "all" ? "sa" : V.branch; S.used.unshift({ code: CHK.code, t: Date.now(), b, by: S.who || "Staf" }); const p = S.promos.find(x => x.id === 2); if (p) p.uses++; act(`Guna kod ${CHK.code} (${BR[b].name})`, `Redeemed code ${CHK.code} (${BR[b].name})`, "promo"); CHK = { code: CHK.code, st: "done" }; save(); render(); return; }
     if (t.matches("[data-delpromo]")) { if (t.dataset.sure) { const p = S.promos.find(x => String(x.id) === t.dataset.delpromo); S.promos = S.promos.filter(x => x !== p); act(`Padam promo ${p.name}`, `Deleted promo ${p.name}`, "promo"); save(); render(); toast(L("Promo dipadam", "Promo deleted")); } else { t.dataset.sure = "1"; t.style.background = "var(--crit-bg)"; t.style.color = "var(--crit)"; toast(L("Tekan sekali lagi untuk padam", "Tap again to delete"), "alert"); } return; }
@@ -1319,7 +1344,8 @@
     if (t.matches("[data-ksave]")) { const b = sBr(), d = S.cdraft[b] || {}, list = D.ITEMS.filter(it => V.kam !== false || !it.am), miss = list.filter(it => kVal(d[it.code]) == null);
       if (miss.length) { toast(L(`${miss.length} item belum dikira. Isi 0 kalau habis.`, `${miss.length} items not counted yet. Enter 0 if empty.`), "alert"); const el = $(`[data-kin="${miss[0].code}"]`); el?.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => el?.focus(), 400); return; }
       const by = $("#kby")?.value || S.who || "Staf"; V.kby = by; const q = {}; list.forEach(it => { q[it.code] = kVal(d[it.code]); S.stock[b][it.code] = q[it.code]; });
-      S.counts.push({ id: b + "-" + Date.now(), b, t: Date.now(), by, q }); S.cdraft[b] = {};
+      const cn = { id: b + "-" + Date.now(), b, t: Date.now(), by, q }; S.counts.push(cn); S.cdraft[b] = {};
+      list.forEach(it => LV.put(`stock/q/${b}/${it.code}`, q[it.code])); LV.put(`stock/counts/${cn.id}`, cn);
       act(`Kira stok penuh ${BR[b].name}: ${list.length} item`, `Full stock count ${BR[b].name}: ${list.length} items`, "stock"); save();
       V.tTo = V.tFrom = undefined; location.hash = "#tally"; toast(L("Kiraan disimpan. Ini perbandingan dengan sistem.", "Count saved. Here is the comparison with the system.")); return; }
     if (t.matches("[data-sold]")) { openSold(); return; }
@@ -1352,15 +1378,15 @@
     if (t.matches("[data-autofill]")) { const ws = HR.addDays(HR.weekStart(HR.today()), 7 * (V.wo || 0)); const n = HR.autoFill(ws); HR.save(); window.AMBER_SYNC?.pushKeys(HR.weekDays(ws).flatMap(d => D.BRANCHES.flatMap(b => HR.SLOTS.map(sl => HR.key(b.id, d, sl.id))))); if (n) act(`Isi automatik jadual syif minggu ${dShortBM(ws)} (${n} tempat)`, `Auto-filled shift roster for week of ${dShortBM(ws)} (${n} places)`, "staf"); save(); render(); toast(n ? L(`${n} tempat diisi, ikut jadual kelas`, `${n} places filled around class timetables`) : L("Tiada staf lain yang lapang", "No other staff are free"), n ? "check" : "alert"); return; }
     if (t.matches("[data-sharer]")) { window.open(`https://wa.me/?text=${encodeURIComponent(rosterText())}`, "_blank", "noopener"); return; }
     if (t.matches("[data-swap]")) { const w = HR.H.swaps.find(x => x.id === t.dataset.swap), ok = t.dataset.ok === "1"; w.st = ok ? "lulus" : "tolak";
-      if (ok) { const ids = HR.H.roster[w.k] ||= []; const i = ids.indexOf(w.from); if (i >= 0) ids[i] = w.to; else ids.push(w.to); }
-      HR.save(); act(`${ok ? "Lulus" : "Tolak"} tukar syif ${SN(w.from).name} → ${SN(w.to).name} (${keyLbl(w.k)})`, `${ok ? "Approved" : "Rejected"} shift swap ${SN(w.from).name} → ${SN(w.to).name} (${keyLbl(w.k)})`, "staf"); save(); render(); toast(ok ? L("Diluluskan. Jadual syif dikemas kini.", "Approved. Roster updated.") : L("Ditolak. Syif kekal pada nama asal.", "Rejected. The shift stays with the original person.")); return; }
+      if (ok) { const ids = HR.H.roster[w.k] ||= []; const i = ids.indexOf(w.from); if (i >= 0) ids[i] = w.to; else ids.push(w.to); window.AMBER_SYNC?.setSlot(w.k, ids.slice()); }
+      HR.save(); HR.shareSwap(w); act(`${ok ? "Lulus" : "Tolak"} tukar syif ${SN(w.from).name} → ${SN(w.to).name} (${keyLbl(w.k)})`, `${ok ? "Approved" : "Rejected"} shift swap ${SN(w.from).name} → ${SN(w.to).name} (${keyLbl(w.k)})`, "staf"); save(); render(); toast(ok ? L("Diluluskan. Jadual syif dikemas kini.", "Approved. Roster updated.") : L("Ditolak. Syif kekal pada nama asal.", "Rejected. The shift stays with the original person.")); return; }
     if (t.matches("[data-leave]")) { const l = HR.H.leave.find(x => x.id === t.dataset.leave), ok = t.dataset.ok === "1", s = SN(l.sid); l.st = ok ? "lulus" : "tolak"; let freed = 0;
-      if (ok && l.from) Object.entries(HR.H.roster).forEach(([k, ids]) => { const ds = k.split("|")[1]; if (ds >= l.from && ds <= l.to && ids.includes(l.sid) && ds >= HR.iso(HR.today())) { ids.splice(ids.indexOf(l.sid), 1); freed++; } });
+      if (ok && l.from) Object.entries(HR.H.roster).forEach(([k, ids]) => { const ds = k.split("|")[1]; if (ds >= l.from && ds <= l.to && ids.includes(l.sid) && ds >= HR.iso(HR.today())) { ids.splice(ids.indexOf(l.sid), 1); freed++; window.AMBER_SYNC?.setSlot(k, ids.slice()); } });
       HR.save(); act(`${ok ? "Lulus" : "Tolak"} ${LK[l.kind][0]} ${s.name}`, `${ok ? "Approved" : "Rejected"} ${LK[l.kind][1]} for ${s.name}`, "staf"); save(); render();
       toast(freed ? L(`Diluluskan. ${freed} syif ${s.name} perlu pengganti.`, `Approved. ${freed} of ${s.name}'s shifts need cover.`) : ok ? L("Diluluskan", "Approved") : L("Ditolak", "Rejected"), freed ? "alert" : "check"); return; }
     if (t.matches("[data-printqr]")) { const w = window.open("", "_blank"); if (w) { w.document.write(`<!DOCTYPE html><title>QR check-in</title><body style="font-family:sans-serif;text-align:center;padding:40px"><img src="${new URL("../img/logo-h-o.png", location.href).href}" style="height:60px"><h1>Check-in staf · ${esc(BR[hrBr()].name)}</h1><div style="width:420px;margin:20px auto">${qrSvgOf(portalURL(`?ci=${hrBr()}&k=${HR.dayCode(hrBr())}`))}</div><p style="font-size:20px">Imbas bila sampai di kaunter · ${esc(dLongBM(D.myNow()))}</p><script>onload=()=>print()<\/script></body>`); w.document.close(); } return; }
     if (t.matches("[data-csv]")) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + payCsv()], { type: "text/csv" })); a.download = "gaji-amber.csv"; a.click(); return; }
-    if (t.matches("[data-reset]")) { if (t.dataset.sure) { const wa = S.wa, who = S.who; S = fresh(); S.wa = wa; S.who = who; seedExtras(); HR.reset(); save(); render(); toast(L("Data contoh diset semula", "Sample data reset")); } else { t.dataset.sure = "1"; t.lastChild.textContent = L("Tekan sekali lagi untuk sahkan", "Tap again to confirm"); } return; }
+    if (t.matches("[data-reset]")) { if (t.dataset.sure) { const wa = S.wa, who = S.who; S = fresh(); S.wa = wa; S.who = who; seedExtras(); HR.reset(); save(); render(); toast(L("Data contoh diset semula", "Sample data reset")); setTimeout(() => location.reload(), 900); } else { t.dataset.sure = "1"; t.lastChild.textContent = L("Tekan sekali lagi untuk sahkan", "Tap again to confirm"); } return; }
   });
   const verify = () => { const c = ($("#vc")?.value || "").trim().toUpperCase().replace(/\s+/g, "").replace(/^MUSANG(?!-)/, "MUSANG-"); if (!c) return;
     const u = S.used.find(x => x.code === c); CHK = { code: c, st: !CODE_RE.test(c) ? "bad" : u ? "used" : "ok", u }; render(); };
@@ -1409,7 +1435,7 @@
   window.addEventListener("hashchange", route);
 
   document.addEventListener("amber-mail-ok", () => { toast(L("Pautan emel bos dah hidup.", "Boss email link is on.")); if (V.route === "tetapan") render(); });
-  const boot = () => { applyUser(); buildSample(); route(); loadLive(); pullLocks(); setInterval(pullLocks, 15e3); setInterval(() => { if (V.route === "tetapan" && V.locks.length && !document.activeElement?.matches?.("input")) { const y = window.scrollY; render(); window.scrollTo(0, y); } }, 1000); if (me()) act(`Log masuk (${AU.ROLE[me().role][0]})`, `Signed in (${AU.ROLE[me().role][1]})`, "set"), save(); };
+  const boot = () => { applyUser(); buildSample(); route(); loadLive(); pullLocks(); setInterval(() => { if (!document.hidden) pullLocks(); }, 15e3); setInterval(() => { if (V.route === "tetapan" && V.locks.length && !document.activeElement?.matches?.("input")) { const y = window.scrollY; render(); window.scrollTo(0, y); } }, 1000); if (me()) act(`Log masuk (${AU.ROLE[me().role][0]})`, `Signed in (${AU.ROLE[me().role][1]})`, "set"), save(); };
   if (me()) boot(); else AU.gate(() => boot());
   setInterval(() => { if (!V.live) { buildSample(); if (V.route === "dashboard" && !$("#chart.hov")) render(); } }, 5 * 60e3);
 })();
