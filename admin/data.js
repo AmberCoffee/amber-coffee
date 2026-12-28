@@ -1,6 +1,5 @@
 /* Amber Admin: master data + SAMPLE numbers.
-   Everything marked SAMPLE is made up so the screens can be seen before Odoo is connected.
-   When ODOO_API (config.js) is set, the dashboard and stock read real data from the worker instead. */
+   Everything marked SAMPLE is made up. Sales on the dashboard and in the profit report are real and come from sales.js. */
 (() => {
   // Branches. Colours checked for colour-blind safety (orange / blue / green).
   const BRANCHES = [
@@ -133,18 +132,6 @@
     Sparkling: ["Sparkling Honey Yuzu", "Sparkling Mango", "Sparkling Peach", "Sparkling Strawberry Lychee", "Sparkling Kiwi"] };
   const RW = { "Signature Amber Latte": 15, "Spanish Latte": 11, "Honey Matcha Latte": 9, "Strawberry Chocolate Frappe": 7, "Caramel Latte": 4, "Hazelnut Latte": 3, "Vanilla Latte": 2, "Mocha": 6, "Salted Caramel Macchiato": 6, "Matcha Latte": 6, "Signature Chocolate": 6, "Australian Chocolate": 5, "Sparkling Strawberry Lychee": 4, "Cafe Latte": 4, "Americano": 4, "Strawberry Matcha Latte": 4, "Sparkling Mango": 3, "Mocha Frappe": 3 };
 
-  // Drinks (same names, photos and prices as the app).
-  const DRINKS = [
-    ["signature-amber-latte", "Signature Amber Latte", 11.9, 15], ["spanish-latte", "Spanish Latte", 9.9, 11],
-    ["honey-matcha-latte", "Honey Matcha Latte", 11.9, 9], ["strawberry-chocolate-frappe", "Strawberry Chocolate Frappe", 12.9, 7],
-    ["flavoured-latte", "Caramel / Hazelnut / Vanilla Latte", 10.9, 8], ["mocha", "Mocha", 11.9, 6],
-    ["salted-caramel-macchiato", "Salted Caramel Macchiato", 11.9, 6], ["matcha-latte", "Matcha Latte", 9.9, 6],
-    ["chocolate", "Signature Chocolate", 7.9, 6], ["australian-chocolate", "Australian Chocolate", 6.9, 5],
-    ["sparkling-strawberry-lychee", "Sparkling Strawberry Lychee", 6.9, 4], ["cafe-latte", "Cafe Latte", 8.9, 4],
-    ["americano", "Americano", 5.9, 4], ["strawberry-matcha-latte", "Strawberry Matcha Latte", 11.9, 4],
-    ["sparkling-mango", "Sparkling Mango", 6.9, 3], ["mocha-frappe", "Mocha Frappe", 12.9, 3]
-  ].map(([img, name, price, w]) => ({ img, name, price, w }));
-
   // Pack prices that are market ESTIMATES (owner 19 Dec: "tak pasti, tengok harga market pemborong"):
   // 95mm flat lid ~RM0.10 each (RM99.99 / 1000 online), dome lid ~RM0.14 each, Gold Coin evaporated ~RM3.50 / 390 g tin.
   const EST_COST = { "LID-F": 1, "LID-D": 1, "LID-H": 1 };
@@ -186,14 +173,6 @@
     return { rm: Math.round(cups * avg * 10) / 10, cups, app, appRm: Math.round(app * (avg + 1.6) * 10) / 10 };
   };
 
-  // fraction of today's trading hours already passed
-  const openFrac = (now = myNow()) => {
-    const h = now.getUTCHours() + now.getUTCMinutes() / 60, wd = now.getUTCDay();
-    const close = wd === 0 || wd === 6 ? HOURS.closeWeekend : HOURS.close;
-    if (h < HOURS.open) return 0; if (h >= close) return 1;
-    return (h - HOURS.open) / (close - HOURS.open);
-  };
-
   // REAL counts (owner 21 Dec), in the master's pack units. Shah Alam = handwritten sheet 17/12; Puncak Alam = typed sheet.
   // Owner's rule: full = 1, half = 0.5, below half = 0, so .25/.75 round down to the half. Sheet packs converted where they differ
   // (beans 500 g -> 1 kg master, honey 1 kg -> 500 ml master, hot cup / PET cup 50 pcs -> 1000 pcs master, UHT milk 1 L boxes -> 12 L carton).
@@ -228,22 +207,7 @@
     return Object.fromEntries(names.map((n, i) => [n, Math.round(cups * w[i] / tw)]));
   };
 
-  const NAMES = ["Aina", "Haziq", "Farah", "Danish", "Syafiq", "Nurul", "Irfan", "Balqis", "Hakim", "Sofea", "Amirah", "Luqman"];
-  const sampleAppOrders = (now = myNow()) => {
-    const r = rng(hash("orders" + dayKey(now)));
-    const out = []; let t = now.getTime() - 8 * 3600e3 - 9 * 60e3;
-    for (let i = 0; i < 9; i++) {
-      const b = BRANCHES[Math.floor(r() * 3)], n = 1 + Math.floor(r() * 3), items = [];
-      let total = 0;
-      for (let k = 0; k < n; k++) { const d = DRINKS[Math.floor(r() * 8)], q = 1 + Math.floor(r() * 2); items.push([q, d.name]); total += q * d.price; }
-      const pay = r() < 0.55 ? "Online" : r() < 0.7 ? "QR" : "Tunai";
-      out.push({ id: "AMB-" + (48210 - i * 7 - Math.floor(r() * 5)), name: NAMES[Math.floor(r() * NAMES.length)], branch: b.id, items, total: Math.round((total + 2) * 10) / 10, pay, time: t, status: i < 2 ? "baru" : i < 4 ? "buat" : "siap" });
-      t -= (14 + r() * 50) * 60e3;
-    }
-    return out;
-  };
-
-  window.AMBER_DATA = { REAL, APP_MENU, RPRICE, EST_COST, BRANCHES, ITEMS, GROUPS, CATINFO, RECIPES, FROM_SOP, RCAT, sampleSold, DRINKS, HOURS, myNow, dayKey, daySales, openFrac, sampleStock, sampleAppOrders, rng, hash };
+  window.AMBER_DATA = { REAL, APP_MENU, RPRICE, EST_COST, BRANCHES, ITEMS, GROUPS, CATINFO, RECIPES, FROM_SOP, RCAT, sampleSold, HOURS, myNow, dayKey, daySales, sampleStock, rng, hash };
 
   // English names for item / category / unit words (used by the BM/EN switch)
   const T = window.AMBER_T = window.AMBER_T || {};

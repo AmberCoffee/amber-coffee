@@ -17,7 +17,8 @@
 //   BAHAGIAN 10 Batal & status order     - pelanggan batal, dan app tanya "dah bayar ke belum"
 //   BAHAGIAN 11 Permohonan kerja         - borang kerjaya di website masuk ke Odoo Recruitment
 //   BAHAGIAN 12 Semak cawangan (/check)   - banding setting POS Shah Alam, Tapah dan Palam
-//   BAHAGIAN 13 Kawalan & pintu masuk    - had spam, siapa boleh guna, dan alamat (/menu, /order, ...)
+//   BAHAGIAN 13 Jualan untuk Admin       - angka jualan POS untuk Dashboard dan Untung & kos (perlu kod SALES_KEY)
+//   BAHAGIAN 14 Kawalan & pintu masuk    - had spam, siapa boleh guna, dan alamat (/menu, /order, ...)
 // Baris yang mula dengan // ialah nota (komen). Komputer tak baca nota, ia untuk manusia je.
 // =====================================================================================================
 // Amber Coffee <-> Odoo bridge (Cloudflare Worker).
@@ -34,6 +35,7 @@
 //   GET  /health -> checks that the Odoo login works (no data returned)
 //   GET  /check  -> compares the 3 branches: which POS each one uses, register open or not, Takeaway/Delivery presets,
 //                   payment methods, and app drinks with no Odoo product (no customer or sales data)
+//   GET  /admin/sales, /admin/sold, /admin/codes -> real POS sales for Amber Admin. Only with "Authorization: Bearer <code>"
 //
 // Settings (Cloudflare dashboard > Workers > this worker > Settings > Variables):
 //   ODOO_URL         e.g. https://amber.odoo.com           (plain variable)
@@ -50,6 +52,8 @@
 //   SHOT_PRICE       RM per extra espresso shot (default 2). Shots use the Odoo product named "Extra Shot" when it exists,
 //                    otherwise "Extra Double Shot" at this price.
 //   DELIVERY_FEE     RM per delivery (default 2, same as the app). Goes on the order as a line of its own.
+//   SALES_KEY        the code that opens the /admin/ sales routes, 20+ characters (SECRET, made in Admin > Tetapan).
+//                    Empty = those routes are off. Changing it locks out every device that has the old code.
 //   POS_CONFIGS      optional JSON, POS id per branch: {"0":1,"1":2,"2":3}. Empty = found by name (Shah Alam / Tapah / Puncak Alam)
 
 const BRANCHES = ["UiTM Shah Alam", "UiTM Tapah", "UiTM Puncak Alam"];
@@ -727,12 +731,178 @@ async function branchCheck(env, ctx) {
   return checkMem.out;
 }
 
-// ===== BAHAGIAN 13: KAWALAN & PINTU MASUK =====
+// ===== BAHAGIAN 13: JUALAN UNTUK ADMIN =====
+// Angka jualan sebenar dari POS Odoo untuk Amber Admin. Tiada kod yang betul = tiada angka, walaupun orang tahu alamat worker.
+// Kod bos (SALES_KEY) nampak semua cawangan. Kod cawangan dibuat dari kod bos dan nampak cawangan itu sahaja.
+// Baca sahaja: bahagian ni tak ubah apa-apa dalam Odoo.
+const SALES_BR = ["sa", "tp", "pa"];
+const enc = (t) => new TextEncoder().encode(t);
+const hex = (buf) => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+async function branchCode(env, br) {
+  const k = await crypto.subtle.importKey("raw", enc(env.SALES_KEY), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return `${br}-${hex(await crypto.subtle.sign("HMAC", k, enc(`amber-sales:${br}`))).slice(0, 24)}`;
+}
+// compares hashes, so the time taken says nothing about how much of a guess was right
+async function sameCode(a, b) {
+  const [x, y] = (await Promise.all([a, b].map(t => crypto.subtle.digest("SHA-256", enc(t))))).map(d => new Uint8Array(d));
+  let diff = 0; for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+  return diff === 0;
+}
+// "all" for the boss code, a branch id for a branch code, null for anything else
+async function salesScope(env, req) {
+  const code = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  if (!code || code.length > 200) return null;
+  if (await sameCode(code, env.SALES_KEY)) return "all";
+  for (const br of SALES_BR) if (await sameCode(code, await branchCode(env, br))) return br;
+  return null;
+}
+
+// A shop night runs past midnight on weekends, so a sales day goes from 4 am to 4 am Malaysia time (UTC+8).
+// That is midnight to midnight at UTC+4, which is why Odoo is asked to group days in the Asia/Dubai time zone.
+const DAY_TZ = "Asia/Dubai", DAY_SHIFT = 4 * 3600e3, DAY = 864e5;
+const dayStart = (ms) => Math.floor((ms + DAY_SHIFT) / DAY) * DAY - DAY_SHIFT;
+const dayName = (ms) => new Date(ms + DAY_SHIFT).toISOString().slice(0, 10);
+const odooTime = (ms) => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
+const SOLD = ["state", "in", ["paid", "done"]]; // paid at the counter, or posted after the register closed
+const span = (field, from, to) => [[field, ">=", odooTime(from)], [field, "<", odooTime(to)]];
+const groupBy = (env, model, domain, groupby, aggregates) => odoo(env, model, "formatted_read_group", { kwargs: { domain, groupby, aggregates, context: { tz: DAY_TZ } } });
+const idOf = (v) => Array.isArray(v) ? v[0] : v;
+
+// POS id -> branch. The POS name decides first, then its company. The Event POS and anything unknown belong to no branch.
+let posBranch = null, posBranchAt = 0;
+async function posBranches(env) {
+  if (posBranch && Date.now() - posBranchAt < 300000) return posBranch;
+  // closed-down POS included: their old sales still count
+  const list = await odoo(env, "pos.config", "search_read", { kwargs: { domain: [], fields: ["id", "name", "company_id"], context: { active_test: false } } });
+  const which = (t) => /tapah/i.test(t) ? "tp" : /puncak|palam/i.test(t) ? "pa" : /shah\s*alam|delima|\bSA\b/i.test(t) ? "sa" : "";
+  posBranch = new Map(list.map(c => [c.id, /event/i.test(c.name) ? "" : which(c.name) || which(Array.isArray(c.company_id) ? String(c.company_id[1]) : "")]));
+  posBranchAt = Date.now();
+  return posBranch;
+}
+
+// Odoo product name -> the drink name used in Admin ("Cappucino (Hot)" -> "Cappuccino"). cup = counts as a cup sold.
+const plainName = (t) => String(t || "").replace(/^\[[^\]]*\]\s*/, "").replace(/\s*\((hot|iced)\)\s*$/i, "").trim();
+function drinkOf(env, product) {
+  const name = plainName(product);
+  aliasOf(env, "");
+  const app = APP_DRINKS.find(n => norm(n) === norm(name) || norm(aliasEnv[n] || "") === norm(name));
+  if (app) return { name: app, cup: true };
+  // drinks on the POS that the app does not sell (Gula Aren Latte, Matcha Tarik, ...); never ingredients such as "Matcha Powder (500G)"
+  const cup = /latte|matcha|choc|frappe|mocha|americano|cappuc|macchiato|sparkling/i.test(name) && !/powder|syrup|beans|\d\s*(g|kg|ml|l)\)/i.test(name);
+  return { name, cup };
+}
+
+const money = (n) => Math.round((Number(n) || 0) * 100) / 100;
+// what was sold per branch in one period: { sa: { drinks: { name: [cups, rm] }, other: rm, disc: rm }, ... }
+async function soldIn(env, from, to) {
+  const [map, rows] = await Promise.all([posBranches(env), groupBy(env, "report.pos.order", [SOLD, ...span("date", from, to)], ["config_id", "product_id"], ["product_qty:sum", "price_total:sum"])]);
+  const out = Object.fromEntries(SALES_BR.map(b => [b, { drinks: {}, other: 0, disc: 0 }]));
+  for (const r of rows) {
+    const o = out[map.get(idOf(r.config_id))]; if (!o) continue;
+    const name = Array.isArray(r.product_id) ? r.product_id[1] : "", d = drinkOf(env, name), rm = Number(r["price_total:sum"]) || 0;
+    if (d.cup) { const x = (o.drinks[d.name] ||= [0, 0]); x[0] += Number(r["product_qty:sum"]) || 0; x[1] = money(x[1] + rm); }
+    else if (/^discount/i.test(plainName(name))) o.disc = money(o.disc + rm);
+    else o.other = money(o.other + rm);
+  }
+  return out;
+}
+
+const DAYS_BACK = 61; // today + 60 days, so "30 days" can be compared with the 30 before
+let salesMem = null, salesP = null;
+async function salesData(env) {
+  if (salesMem && Date.now() - salesMem.at < 60000) return salesMem;
+  // several screens opening together share one round of questions to Odoo
+  return (salesP ||= loadSales(env).then(d => (salesMem = d)).finally(() => { salesP = null; }));
+}
+async function loadSales(env) {
+  const now = Date.now(), today = dayStart(now), first = today - (DAYS_BACK - 1) * DAY, end = now + 60000;
+  const APP = ["floating_order_name", "=like", "APP %"];
+  const orders = (from, to, by, ...more) => groupBy(env, "pos.order", [SOLD, ...span("date_order", from, to), ...more], by, ["amount_total:sum", "__count"]);
+  const [map, prods] = await Promise.all([posBranches(env), groupBy(env, "report.pos.order", [SOLD, ...span("date", first, end)], ["product_id"], ["__count"])]);
+  const cupIds = prods.filter(r => Array.isArray(r.product_id) && drinkOf(env, r.product_id[1]).cup).map(r => r.product_id[0]);
+  const cups = (from, to, by) => cupIds.length ? groupBy(env, "report.pos.order", [SOLD, ...span("date", from, to), ["product_id", "in", cupIds]], by, ["product_qty:sum"]) : [];
+  const yest = [today - DAY, now - DAY];
+  const [oDay, aDay, cDay, oY, aY, cY, s1, s7, s30, recent] = await Promise.all([
+    orders(first, end, ["date_order:day", "config_id"]), orders(first, end, ["date_order:day", "config_id"], APP), cups(first, end, ["date:day", "config_id"]),
+    orders(...yest, ["config_id"]), orders(...yest, ["config_id"], APP), cups(...yest, ["config_id"]),
+    soldIn(env, today, end), soldIn(env, today - 7 * DAY, today), soldIn(env, today - 30 * DAY, today),
+    recentAppOrders(env, map),
+  ]);
+  const zero = () => ({ rm: 0, cups: 0, app: 0, appRm: 0 });
+  const days = Array.from({ length: DAYS_BACK }, (_, i) => dayName(first + i * DAY + DAY / 2));
+  const at = new Map(days.map((d, i) => [d, i]));
+  const sales = {}, yNow = {}, others = days.map(() => 0);
+  for (const b of SALES_BR) { sales[b] = days.map(date => ({ date, ...zero() })); yNow[b] = zero(); }
+  const fill = (rows, field, put) => { for (const r of rows) {
+    const i = at.get(dayName(Date.parse(String(idOf(r[field])).replace(" ", "T") + "Z"))); if (i === undefined) continue;
+    const b = map.get(idOf(r.config_id)); put(b ? sales[b][i] : null, r, i);
+  } };
+  const rmOf = (r) => Number(r["amount_total:sum"]) || 0, qtyOf = (r) => Number(r["product_qty:sum"]) || 0;
+  fill(oDay, "date_order:day", (x, r, i) => { if (x) x.rm = money(x.rm + rmOf(r)); else others[i] = money(others[i] + rmOf(r)); });
+  fill(aDay, "date_order:day", (x, r) => { if (x) { x.app += r.__count; x.appRm = money(x.appRm + rmOf(r)); } });
+  fill(cDay, "date:day", (x, r) => { if (x) x.cups += qtyOf(r); });
+  const y = (r) => yNow[map.get(idOf(r.config_id))] || zero();
+  oY.forEach(r => { const x = y(r); x.rm = money(x.rm + rmOf(r)); });
+  aY.forEach(r => { const x = y(r); x.app += r.__count; x.appRm = money(x.appRm + rmOf(r)); });
+  cY.forEach(r => { y(r).cups += qtyOf(r); });
+  const topOf = (s) => Object.fromEntries(SALES_BR.map(b => [b, Object.fromEntries(Object.entries(s[b].drinks).map(([n, v]) => [n, v[0]]))]));
+  return { at: now, sales, yNow, others, top: { 1: topOf(s1), 7: topOf(s7), 30: topOf(s30) }, orders: recent };
+}
+
+// newest app orders on the POS, with the drinks (no phone number, no address)
+async function recentAppOrders(env, map) {
+  const rows = await odoo(env, "pos.order", "search_read", { kwargs: { domain: [["floating_order_name", "=like", "APP %"], ["state", "!=", "cancel"]], fields: ["id", "floating_order_name", "config_id", "amount_total", "state", "date_order", "partner_id"], limit: 30, order: "date_order desc, id desc" } });
+  const list = rows.map(r => ({ r, branch: map.get(idOf(r.config_id)) })).filter(x => x.branch);
+  const lines = list.length ? await searchRead(env, "pos.order.line", [["order_id", "in", list.map(x => x.r.id)]], ["order_id", "full_product_name", "qty"]) : [];
+  return list.map(({ r, branch }) => ({
+    id: (String(r.floating_order_name).match(/AMB-\S+/) || [""])[0], branch,
+    name: Array.isArray(r.partner_id) ? String(r.partner_id[1]).slice(0, 40) : "Pelanggan app",
+    items: lines.filter(l => idOf(l.order_id) === r.id).slice(0, 8).map(l => [l.qty, String(l.full_product_name || "").slice(0, 60)]),
+    total: money(r.amount_total), time: Date.parse(String(r.date_order).replace(" ", "T") + "Z"), status: r.state === "draft" ? "baru" : "siap",
+  }));
+}
+
+const soldMem = new Map(); // "from-to" -> { at, out }
+async function soldRanges(env, q) {
+  const list = String(q || "").split(",").slice(0, 8).map(x => x.split("-").map(Number));
+  if (!list.length || list.some(r => r.length !== 2 || !r.every(Number.isSafeInteger) || r[1] <= r[0] || r[1] - r[0] > 62 * DAY || r[0] < 1.5e12 || r[1] > Date.now() + DAY)) throw new Error("Tempoh tak sah");
+  return Promise.all(list.map(async ([from, to]) => {
+    const k = `${from}-${to}`, hit = soldMem.get(k);
+    if (hit && Date.now() - hit.at < 600000) return hit.out;
+    const out = await soldIn(env, from, to);
+    if (soldMem.size > 60) soldMem.clear();
+    soldMem.set(k, { at: Date.now(), out });
+    return out;
+  }));
+}
+
+async function adminRoute(env, req, path, json) {
+  const send = (d, st) => { const r = json(d, st); r.headers.set("Cache-Control", "no-store"); return r; };
+  if (String(env.SALES_KEY || "").length < 20) return send({ ok: false, error: "no_key" }, 503);
+  const ip = `adm:${req.headers.get("CF-Connecting-IP") || "x"}`;
+  if ((hits.get(ip) || []).filter(t => Date.now() - t < 60000).length >= 10) return send({ ok: false, error: "slow" }, 429);
+  const who = await salesScope(env, req);
+  if (!who) { tooMany(ip); return send({ ok: false, error: "code" }, 401); } // only wrong codes count towards the limit
+  const only = (o) => who === "all" ? o : { [who]: o[who] };
+  if (path === "/admin/codes") {
+    if (who !== "all") return send({ ok: false, error: "code" }, 403);
+    return send({ ok: true, codes: Object.fromEntries(await Promise.all(SALES_BR.map(async b => [b, await branchCode(env, b)]))) });
+  }
+  if (path === "/admin/sales") {
+    const d = await salesData(env);
+    return send({ ok: true, scope: who, at: d.at, sales: only(d.sales), yNow: only(d.yNow), top: { 1: only(d.top[1]), 7: only(d.top[7]), 30: only(d.top[30]) },
+      orders: d.orders.filter(o => who === "all" || o.branch === who).slice(0, 12), ...(who === "all" ? { others: d.others } : {}) });
+  }
+  if (path === "/admin/sold") return send({ ok: true, scope: who, list: (await soldRanges(env, new URL(req.url).searchParams.get("r"))).map(only) });
+  return send({ ok: false, error: "Not found" }, 404);
+}
+
+// ===== BAHAGIAN 14: KAWALAN & PINTU MASUK =====
 // tooMany(): had permintaan seminit untuk satu alamat internet (elak spam). Satu WiFi kolej = satu alamat, jadi had dia longgar.
 // cors(): hanya website/app Amber (ambercoffee.github.io) boleh hantar order.
 // fetch(): "pintu masuk" worker. Ia tengok alamat yang diminta dan panggil bahagian yang betul:
 //   /health = test sambungan, /check = banding 3 cawangan, /menu = menu, /order = order baru, /cancel = batal, /status = status order,
-//   /flush = pindah order tertunggak ke POS, /apply = permohonan kerja.
+//   /admin/... = jualan untuk Admin (perlu kod), /flush = pindah order tertunggak ke POS, /apply = permohonan kerja.
 // scheduled(): dijalankan oleh cron Cloudflare setiap minit (untuk BAHAGIAN 4).
 // ---------- tiny abuse guard: requests a minute from one address (a whole college WiFi shares one address) ----------
 const hits = new Map();
@@ -750,7 +920,7 @@ function cors(env, req) {
   return {
     "Access-Control-Allow-Origin": allowed.includes(origin) ? origin : allowed[0],
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Vary": "Origin",
   };
 }
@@ -767,6 +937,7 @@ export default {
         await searchRead(env, "res.partner", [["id", "=", 1]], ["id"], 1);
         return json({ ok: true, api: modeCache });
       }
+      if (req.method === "GET" && path.startsWith("/admin/")) return await adminRoute(env, req, path, json);
       if (req.method === "GET" && path === "/check") return json(await branchCheck(env, ctx));
       if (req.method === "GET" && path === "/flush") return json({ ok: true, ...(await flushPending(env, ctx, true)) });
       if (req.method === "GET" && path === "/menu") {
@@ -799,7 +970,7 @@ export default {
       return json({ ok: false, error: "Not found" }, 404);
     } catch (e) {
       const msg = String(e && e.message || e);
-      const userErr = /^(Order|Tiada|Nombor|Borang)/.test(msg) && !/^Odoo/.test(msg);
+      const userErr = /^(Order|Tiada|Nombor|Borang|Tempoh)/.test(msg) && !/^Odoo/.test(msg);
       console.log("error", msg);
       return json({ ok: false, error: userErr ? msg : "Sistem order sibuk, cuba lagi" }, userErr ? 400 : 502);
     }
