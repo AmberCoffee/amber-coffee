@@ -557,8 +557,7 @@
         <div class="fld"><label>Hantar ke</label><div class="checks">${D.BRANCHES.map(b => `<label class="ck"><input type="checkbox" value="${b.id}" data-anbr ${V.branch === "all" || V.branch === b.id ? "checked" : ""}><i class="dot" style="--c:${b.color}"></i>${b.name}</label>`).join("")}</div></div>
         <div class="fld"><label>Siapa boleh baca</label><div class="audseg" role="radiogroup"><label><input type="radio" name="anA" value="all" checked><span>${ic("users")}Semua staf</span></label><label><input type="radio" name="anA" value="sv"><span>${ic("lock")}Supervisor sahaja</span></label></div><small class="hint">Supervisor sahaja: untuk hal duit, disiplin atau perkara sulit.</small></div>
         <label class="ck"><input type="checkbox" id="anP">Sematkan di atas</label>
-        <button class="btn pri" data-postann>${ic("send")}Hantar pengumuman</button>
-        <p class="sub">Nama staf ialah contoh sehingga senarai sebenar dimasukkan.</p></div></section></aside>
+        <button class="btn pri" data-postann>${ic("send")}Hantar pengumuman</button></div></section></aside>
     </div></div>`;
   };
 
