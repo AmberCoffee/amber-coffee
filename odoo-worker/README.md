@@ -15,6 +15,7 @@ Apa yang dia buat:
 - **Notifikasi dalam Odoo:** setiap order baru (dan permohonan kerja) dihantar sebagai mesej ke channel Discuss **Order App Amber** (dicipta sendiri kali pertama). Staf yang join channel tu dapat loceng dalam Odoo dan notifikasi telefon dari app Odoo. Mesej dihantar atas nama pemilik API key, jadi pemilik key itu sendiri tak dapat ping (Odoo tak ping penulis mesej). `NOTIFY_CHANNEL=off` untuk matikan.
 - `GET /health`: semak login Odoo berjaya.
 - `GET /check`: banding tetapan 3 cawangan dalam Odoo (company, POS, register buka atau tidak, preset, cara bayar, air yang jumpa, beza harga) dan senaraikan masalah. Baca sahaja, tak ubah apa-apa. Buka lepas setiap kali `worker.js` ditampal semula.
+- `GET /admin/sales`, `/admin/sold`, `/admin/codes`: jualan POS sebenar untuk Amber Admin. Perlu Secret `SALES_KEY` (20+ aksara, dibuat dalam Admin) dan header `Authorization: Bearer <kod>`. Tanpa `SALES_KEY` laluan ni tutup.
 
 Kalau Odoo atau server ni rosak, app terus tawar hantar guna WhatsApp, jadi tiada order hilang.
 
