@@ -142,7 +142,7 @@
     ["chocolate", "Signature Chocolate", 7.9, 6], ["australian-chocolate", "Australian Chocolate", 6.9, 5],
     ["sparkling-strawberry-lychee", "Sparkling Strawberry Lychee", 6.9, 4], ["cafe-latte", "Cafe Latte", 8.9, 4],
     ["americano", "Americano", 5.9, 4], ["strawberry-matcha-latte", "Strawberry Matcha Latte", 11.9, 4],
-    ["sparkling-mango", "Sparkling Mango", 6.9, 3], ["mocha-frappe", "Mocha Frappe", 11.9, 3]
+    ["sparkling-mango", "Sparkling Mango", 6.9, 3], ["mocha-frappe", "Mocha Frappe", 12.9, 3]
   ].map(([img, name, price, w]) => ({ img, name, price, w }));
 
   // Pack prices that are market ESTIMATES (owner 19 Dec: "tak pasti, tengok harga market pemborong"):
@@ -153,14 +153,14 @@
   const APP_MENU = [["signature-amber-latte","Signature Amber Latte","Kopi",11.9],["flavoured-latte","Caramel / Hazelnut / Vanilla Latte","Kopi",10.9],["mocha","Mocha","Kopi",11.9],["salted-caramel-macchiato","Salted Caramel Macchiato","Kopi",11.9],["spanish-latte","Spanish Latte","Kopi",9.9],["cappuccino","Cappuccino","Kopi",8.9],["cafe-latte","Cafe Latte","Kopi",8.9],["americano","Americano","Kopi",5.9],
     ["honey-matcha-latte","Honey Matcha Latte","Matcha",11.9],["strawberry-matcha-latte","Strawberry Matcha Latte","Matcha",11.9],["matcha-latte","Matcha Latte","Matcha",9.9],
     ["black-forest-choc","Blackforest Chocolate","Coklat",11.9],["strawberry-chocolate","Strawberry Chocolate","Coklat",11.9],["flavoured-chocolate","Hazelnut / Caramel / Vanilla Chocolate","Coklat",8.9],["chocolate","Signature Chocolate","Coklat",7.9],["australian-chocolate","Australian Chocolate","Coklat",6.9],
-    ["strawberry-chocolate-frappe","Strawberry Chocolate Frappe","Frappe",12.9],["double-chocolate-frappe","Double Chocolate Frappe","Frappe",11.9],["mocha-frappe","Mocha Frappe","Frappe",11.9],["matcha-frappe","Matcha Frappe","Frappe",11.9],["hazelnut-choc-frappe","Hazelnut Choc Frappe","Frappe",11.9],["strawberry-matcha-frappe","Strawberry Matcha Frappe","Frappe",12.9],
+    ["strawberry-chocolate-frappe","Strawberry Chocolate Frappe","Frappe",12.9],["double-chocolate-frappe","Double Chocolate Frappe","Frappe",11.9],["mocha-frappe","Mocha Frappe","Frappe",12.9],["matcha-frappe","Matcha Frappe","Frappe",11.9],["hazelnut-choc-frappe","Hazelnut Choc Frappe","Frappe",12.9],["strawberry-matcha-frappe","Strawberry Matcha Frappe","Frappe",12.9],
     ["sparkling-honey-yuzu","Sparkling Honey Yuzu","Sparkling",6.9],["sparkling-mango","Sparkling Mango","Sparkling",6.9],["sparkling-peach","Sparkling Peach","Sparkling",6.9],["sparkling-strawberry-lychee","Sparkling Strawberry Lychee","Sparkling",6.9],["sparkling-kiwi","Sparkling Kiwi","Sparkling",6.9]].map(([img, name, cat, price]) => ({ img, name, cat, price }));
 
   // Menu prices per recipe drink (RM, printed menu Dec 2026, same as the app's PRICE map). Used by the profit report.
   const RPRICE = { "Signature Amber Latte": 11.9, "Caramel Latte": 10.9, "Hazelnut Latte": 10.9, "Vanilla Latte": 10.9, "Mocha": 11.9, "Salted Caramel Macchiato": 11.9, "Spanish Latte": 9.9, "Cappuccino": 8.9, "Cafe Latte": 8.9, "Americano": 5.9,
     "Honey Matcha Latte": 11.9, "Matcha Latte": 9.9, "Strawberry Matcha Latte": 11.9,
     "Signature Chocolate": 7.9, "Australian Chocolate": 6.9, "Hazelnut Chocolate": 8.9, "Caramel Chocolate": 8.9, "Vanilla Chocolate": 8.9, "Blackforest Chocolate": 11.9, "Strawberry Chocolate": 11.9,
-    "Mocha Frappe": 11.9, "Matcha Frappe": 11.9, "Hazelnut Choc Frappe": 11.9, "Strawberry Chocolate Frappe": 12.9, "Double Chocolate Frappe": 11.9, "Strawberry Matcha Frappe": 12.9,
+    "Mocha Frappe": 12.9, "Matcha Frappe": 11.9, "Hazelnut Choc Frappe": 12.9, "Strawberry Chocolate Frappe": 12.9, "Double Chocolate Frappe": 11.9, "Strawberry Matcha Frappe": 12.9,
     "Sparkling Honey Yuzu": 6.9, "Sparkling Mango": 6.9, "Sparkling Peach": 6.9, "Sparkling Strawberry Lychee": 6.9, "Sparkling Kiwi": 6.9 };
 
   // Shop hours (Malaysia time): every day 5pm, close 11pm, Sat/Sun 12 midnight (owner 18 Dec).

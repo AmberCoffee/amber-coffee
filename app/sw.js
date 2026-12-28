@@ -1,5 +1,5 @@
 // Amber Coffee app: keeps the app shell and photos on the phone so it opens fast, even with weak Wi-Fi.
-const V = "amber-v53";
+const V = "amber-v54";
 // Photos have a cache of their own, so an app update does not download all of them again (about 1 MB). Raise IMG when a photo itself changes.
 const IMG = "amber-img-1";
 const SHELL = ["./", "index.html", "lang.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
