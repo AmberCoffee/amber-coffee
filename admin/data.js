@@ -1,6 +1,5 @@
 /* Amber Admin: master data + SAMPLE numbers.
-   Everything marked SAMPLE is made up so the screens can be seen before Odoo is connected.
-   When ODOO_API (config.js) is set, the dashboard and stock read real data from the worker instead. */
+   Everything marked SAMPLE is made up. Sales on the dashboard and in the profit report are real and come from sales.js. */
 (() => {
   // Branches. Colours checked for colour-blind safety (orange / blue / green).
   const BRANCHES = [
@@ -133,18 +132,6 @@
     Sparkling: ["Sparkling Honey Yuzu", "Sparkling Mango", "Sparkling Peach", "Sparkling Strawberry Lychee", "Sparkling Kiwi"] };
   const RW = { "Signature Amber Latte": 15, "Spanish Latte": 11, "Honey Matcha Latte": 9, "Strawberry Chocolate Frappe": 7, "Caramel Latte": 4, "Hazelnut Latte": 3, "Vanilla Latte": 2, "Mocha": 6, "Salted Caramel Macchiato": 6, "Matcha Latte": 6, "Signature Chocolate": 6, "Australian Chocolate": 5, "Sparkling Strawberry Lychee": 4, "Cafe Latte": 4, "Americano": 4, "Strawberry Matcha Latte": 4, "Sparkling Mango": 3, "Mocha Frappe": 3 };
 
-  // Drinks (same names, photos and prices as the app).
-  const DRINKS = [
-    ["signature-amber-latte", "Signature Amber Latte", 11.9, 15], ["spanish-latte", "Spanish Latte", 9.9, 11],
-    ["honey-matcha-latte", "Honey Matcha Latte", 11.9, 9], ["strawberry-chocolate-frappe", "Strawberry Chocolate Frappe", 12.9, 7],
-    ["flavoured-latte", "Caramel / Hazelnut / Vanilla Latte", 10.9, 8], ["mocha", "Mocha", 11.9, 6],
-    ["salted-caramel-macchiato", "Salted Caramel Macchiato", 11.9, 6], ["matcha-latte", "Matcha Latte", 9.9, 6],
-    ["chocolate", "Signature Chocolate", 7.9, 6], ["australian-chocolate", "Australian Chocolate", 6.9, 5],
-    ["sparkling-strawberry-lychee", "Sparkling Strawberry Lychee", 6.9, 4], ["cafe-latte", "Cafe Latte", 8.9, 4],
-    ["americano", "Americano", 5.9, 4], ["strawberry-matcha-latte", "Strawberry Matcha Latte", 11.9, 4],
-    ["sparkling-mango", "Sparkling Mango", 6.9, 3], ["mocha-frappe", "Mocha Frappe", 11.9, 3]
-  ].map(([img, name, price, w]) => ({ img, name, price, w }));
-
   // Pack prices that are market ESTIMATES (owner 19 Dec: "tak pasti, tengok harga market pemborong"):
   // 95mm flat lid ~RM0.10 each (RM99.99 / 1000 online), dome lid ~RM0.14 each, Gold Coin evaporated ~RM3.50 / 390 g tin.
   const EST_COST = { "LID-F": 1, "LID-D": 1, "LID-H": 1 };
@@ -153,14 +140,14 @@
   const APP_MENU = [["signature-amber-latte","Signature Amber Latte","Kopi",11.9],["flavoured-latte","Caramel / Hazelnut / Vanilla Latte","Kopi",10.9],["mocha","Mocha","Kopi",11.9],["salted-caramel-macchiato","Salted Caramel Macchiato","Kopi",11.9],["spanish-latte","Spanish Latte","Kopi",9.9],["cappuccino","Cappuccino","Kopi",8.9],["cafe-latte","Cafe Latte","Kopi",8.9],["americano","Americano","Kopi",5.9],
     ["honey-matcha-latte","Honey Matcha Latte","Matcha",11.9],["strawberry-matcha-latte","Strawberry Matcha Latte","Matcha",11.9],["matcha-latte","Matcha Latte","Matcha",9.9],
     ["black-forest-choc","Blackforest Chocolate","Coklat",11.9],["strawberry-chocolate","Strawberry Chocolate","Coklat",11.9],["flavoured-chocolate","Hazelnut / Caramel / Vanilla Chocolate","Coklat",8.9],["chocolate","Signature Chocolate","Coklat",7.9],["australian-chocolate","Australian Chocolate","Coklat",6.9],
-    ["strawberry-chocolate-frappe","Strawberry Chocolate Frappe","Frappe",12.9],["double-chocolate-frappe","Double Chocolate Frappe","Frappe",11.9],["mocha-frappe","Mocha Frappe","Frappe",11.9],["matcha-frappe","Matcha Frappe","Frappe",11.9],["hazelnut-choc-frappe","Hazelnut Choc Frappe","Frappe",11.9],["strawberry-matcha-frappe","Strawberry Matcha Frappe","Frappe",12.9],
+    ["strawberry-chocolate-frappe","Strawberry Chocolate Frappe","Frappe",12.9],["double-chocolate-frappe","Double Chocolate Frappe","Frappe",11.9],["mocha-frappe","Mocha Frappe","Frappe",12.9],["matcha-frappe","Matcha Frappe","Frappe",11.9],["hazelnut-choc-frappe","Hazelnut Choc Frappe","Frappe",12.9],["strawberry-matcha-frappe","Strawberry Matcha Frappe","Frappe",12.9],
     ["sparkling-honey-yuzu","Sparkling Honey Yuzu","Sparkling",6.9],["sparkling-mango","Sparkling Mango","Sparkling",6.9],["sparkling-peach","Sparkling Peach","Sparkling",6.9],["sparkling-strawberry-lychee","Sparkling Strawberry Lychee","Sparkling",6.9],["sparkling-kiwi","Sparkling Kiwi","Sparkling",6.9]].map(([img, name, cat, price]) => ({ img, name, cat, price }));
 
   // Menu prices per recipe drink (RM, printed menu Dec 2026, same as the app's PRICE map). Used by the profit report.
   const RPRICE = { "Signature Amber Latte": 11.9, "Caramel Latte": 10.9, "Hazelnut Latte": 10.9, "Vanilla Latte": 10.9, "Mocha": 11.9, "Salted Caramel Macchiato": 11.9, "Spanish Latte": 9.9, "Cappuccino": 8.9, "Cafe Latte": 8.9, "Americano": 5.9,
     "Honey Matcha Latte": 11.9, "Matcha Latte": 9.9, "Strawberry Matcha Latte": 11.9,
     "Signature Chocolate": 7.9, "Australian Chocolate": 6.9, "Hazelnut Chocolate": 8.9, "Caramel Chocolate": 8.9, "Vanilla Chocolate": 8.9, "Blackforest Chocolate": 11.9, "Strawberry Chocolate": 11.9,
-    "Mocha Frappe": 11.9, "Matcha Frappe": 11.9, "Hazelnut Choc Frappe": 11.9, "Strawberry Chocolate Frappe": 12.9, "Double Chocolate Frappe": 11.9, "Strawberry Matcha Frappe": 12.9,
+    "Mocha Frappe": 12.9, "Matcha Frappe": 11.9, "Hazelnut Choc Frappe": 12.9, "Strawberry Chocolate Frappe": 12.9, "Double Chocolate Frappe": 11.9, "Strawberry Matcha Frappe": 12.9,
     "Sparkling Honey Yuzu": 6.9, "Sparkling Mango": 6.9, "Sparkling Peach": 6.9, "Sparkling Strawberry Lychee": 6.9, "Sparkling Kiwi": 6.9 };
 
   // Shop hours (Malaysia time): every day 5pm, close 11pm, Sat/Sun 12 midnight (owner 18 Dec).
@@ -184,14 +171,6 @@
     const avg = 9.4 + r() * 1.4;
     const app = Math.round(cups * (0.17 + r() * 0.09));
     return { rm: Math.round(cups * avg * 10) / 10, cups, app, appRm: Math.round(app * (avg + 1.6) * 10) / 10 };
-  };
-
-  // fraction of today's trading hours already passed
-  const openFrac = (now = myNow()) => {
-    const h = now.getUTCHours() + now.getUTCMinutes() / 60, wd = now.getUTCDay();
-    const close = wd === 0 || wd === 6 ? HOURS.closeWeekend : HOURS.close;
-    if (h < HOURS.open) return 0; if (h >= close) return 1;
-    return (h - HOURS.open) / (close - HOURS.open);
   };
 
   // REAL counts (owner 21 Dec), in the master's pack units. Shah Alam = handwritten sheet 17/12; Puncak Alam = typed sheet.
@@ -228,22 +207,7 @@
     return Object.fromEntries(names.map((n, i) => [n, Math.round(cups * w[i] / tw)]));
   };
 
-  const NAMES = ["Aina", "Haziq", "Farah", "Danish", "Syafiq", "Nurul", "Irfan", "Balqis", "Hakim", "Sofea", "Amirah", "Luqman"];
-  const sampleAppOrders = (now = myNow()) => {
-    const r = rng(hash("orders" + dayKey(now)));
-    const out = []; let t = now.getTime() - 8 * 3600e3 - 9 * 60e3;
-    for (let i = 0; i < 9; i++) {
-      const b = BRANCHES[Math.floor(r() * 3)], n = 1 + Math.floor(r() * 3), items = [];
-      let total = 0;
-      for (let k = 0; k < n; k++) { const d = DRINKS[Math.floor(r() * 8)], q = 1 + Math.floor(r() * 2); items.push([q, d.name]); total += q * d.price; }
-      const pay = r() < 0.55 ? "Online" : r() < 0.7 ? "QR" : "Tunai";
-      out.push({ id: "AMB-" + (48210 - i * 7 - Math.floor(r() * 5)), name: NAMES[Math.floor(r() * NAMES.length)], branch: b.id, items, total: Math.round((total + 2) * 10) / 10, pay, time: t, status: i < 2 ? "baru" : i < 4 ? "buat" : "siap" });
-      t -= (14 + r() * 50) * 60e3;
-    }
-    return out;
-  };
-
-  window.AMBER_DATA = { REAL, APP_MENU, RPRICE, EST_COST, BRANCHES, ITEMS, GROUPS, CATINFO, RECIPES, FROM_SOP, RCAT, sampleSold, DRINKS, HOURS, myNow, dayKey, daySales, openFrac, sampleStock, sampleAppOrders, rng, hash };
+  window.AMBER_DATA = { REAL, APP_MENU, RPRICE, EST_COST, BRANCHES, ITEMS, GROUPS, CATINFO, RECIPES, FROM_SOP, RCAT, sampleSold, HOURS, myNow, dayKey, daySales, sampleStock, rng, hash };
 
   // English names for item / category / unit words (used by the BM/EN switch)
   const T = window.AMBER_T = window.AMBER_T || {};

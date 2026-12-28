@@ -1,5 +1,5 @@
 /* Shared live roster (owner 18 Dec): every phone and the Admin see the same shifts within seconds.
-   Uses a Firebase Realtime Database over plain REST + EventSource (no SDK). Set FIREBASE_DB in config.js.
+   Uses a Firebase Realtime Database over plain REST + the shared live line in live.js (no SDK). Set FIREBASE_DB in config.js.
    Server = source of truth for shifts from SYNC_FROM onwards (the first real picking week) and for "pickOpen".
    Taking a slot is first come first served: read the slot with its ETag, check the rules, write with if-match. */
 window.AMBER_SYNC = (() => {
@@ -29,12 +29,12 @@ window.AMBER_SYNC = (() => {
   const start = () => {
     if (!on || es) return;
     try {
-      es = new EventSource(url("roster"));
+      es = window.AMBER_LIVE.stream("roster");
       const handle = (ev) => { try { const { path, data } = JSON.parse(ev.data); if (ev.type === "put") applyPath(path, data); else Object.entries(data || {}).forEach(([p2, v]) => applyPath((path === "/" ? "" : path) + "/" + p2, v)); HR.save(); status = "live"; fire(); if (path.split("/").filter(Boolean).length > 1) refetch(); } catch {} };
       es.addEventListener("put", handle); es.addEventListener("patch", handle);
       es.addEventListener("open", () => { status = "live"; fire(); });
       es.addEventListener("error", () => { status = "connecting"; fire(); });
-      const ps = new EventSource(url("pickOpen"));
+      const ps = window.AMBER_LIVE.stream("pickOpen");
       ps.addEventListener("put", (ev) => { try { const { data } = JSON.parse(ev.data); H().pickOpen = data == null ? !!H().pickOpen : !!data; HR.save(); fire(); } catch {} });
     } catch { status = "off"; }
   };
@@ -58,6 +58,6 @@ window.AMBER_SYNC = (() => {
   // push many slots as they are now on this device (admin autofill / clear)
   const pushKeys = (keys) => Promise.all(keys.filter(k => on && mine(k)).map(k => writeSlot(k, H().roster[k] || [])));
   const setPickOpen = (v) => { H().pickOpen = !!v; HR.save(); if (on) fetch(url("pickOpen"), { method: "PUT", body: JSON.stringify(!!v) }); };
-  if (on) { refetch().catch(() => {}); start(); }
+  if (on) start(); // the first message carries the whole roster
   return { on, change, setSlot, pushKeys, setPickOpen, get status() { return status; }, SYNC_FROM };
 })();

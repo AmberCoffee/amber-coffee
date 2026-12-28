@@ -907,3 +907,14 @@ td.mute,small.mute,.mute{color:var(--mute)}
 .lockbar{display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:12px 16px;border-radius:14px;background:#FDECE6;color:#8A2A0A;text-decoration:none;font-weight:700}.lockbar .i{width:18px;height:18px}.lockbar span{flex:1}.lockbar b{padding:6px 12px;border-radius:999px;background:#D64614;color:#fff;font-size:13px}
 .gt-p small.bo{color:#A8350F;background:#FDECE6;padding:1px 7px;border-radius:99px}.ac-r.bo .ac-i{color:#D64614}
 .rp-roles{grid-template-columns:repeat(4,1fr)}@media (max-width:1100px){.rp-roles{grid-template-columns:repeat(2,1fr)}}@media (max-width:600px){.rp-roles{grid-template-columns:1fr}}
+
+/* sales not connected yet / worker or Odoo problem (salesGate) */
+.sg{margin-top:18px;padding:22px;display:flex;flex-direction:column;gap:16px}
+.sg-h{display:flex;gap:14px;align-items:flex-start}.sg-h .ic{flex:none;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--org-50);color:var(--org)}
+.sg-h h3{font-size:18px}.sg-h p{margin-top:4px;font-size:14px;color:var(--ink2);max-width:62ch}
+.sg-code{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sg-code code{padding:10px 13px;border-radius:12px;background:var(--paper2);font-size:13px;overflow-wrap:anywhere;user-select:all}
+.sg-st{margin:0;padding-left:20px;display:grid;gap:8px;font-size:14px;color:var(--ink2)}.sg-st a{color:var(--org2);font-weight:700;text-decoration:underline}
+.sg-in{display:flex;gap:10px;max-width:460px}.sg-in input{flex:1;min-width:0;height:44px;border-radius:12px;border:1px solid var(--line2);padding:0 13px;background:var(--card);font-weight:600}
+.sg-in input:focus{border-color:var(--org);outline:0;box-shadow:0 0 0 3px var(--org-50)}
+.sg-b{display:flex;flex-wrap:wrap;gap:10px}.sg-b:empty{display:none}
+.sg-br{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sg-br b,.sg-br small{flex-basis:100%}.sg-br small{color:var(--mute);margin-top:-6px}

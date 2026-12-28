@@ -10,7 +10,7 @@ window.AMBER_T = {
   "Kad cop musang macam mana?": "How does the fox stamp card work?",
   "Setiap cawan yang dibayar = 1 cop, disimpan ikut nombor telefon anda (tukar telefon pun tak hilang). Staf tambah cop bila anda dah bayar. Cukup 10 cop, tekan Guna dalam bakul dan air paling murah dalam order itu percuma. Staf tebus di kaunter.": "Every paid cup = 1 stamp, saved under your phone number (it stays even if you change phones). Staff add stamps once you've paid. At 10 stamps, tap Use in the bag and the cheapest drink in that order is free. Staff redeem it at the counter.",
   "Privasi & Terma": "Privacy & Terms", "Data apa yang kami simpan, peraturan order, bayaran dan promo.": "What data we keep, and the rules for orders, payment and promos.",
-  "Habis hari ini": "Sold out today",
+  "Habis hari ini": "Sold out today", "Jumlah bayar": "Total to pay", "Order yang ditukar kekal di cawangan asal. Nak cawangan lain? Batalkan order lama dulu.": "An order you change stays at its branch. Want another branch? Cancel the old order first.",
   "Macam mana air tadi?": "How was your drink?", "Apa yang anda suka? (pilihan)": "What did you like? (optional)", "Apa yang boleh kami baiki? (pilihan)": "What can we do better? (optional)", "Hantar": "Send", "Tak apa": "No thanks", "Terima kasih atas maklum balas!": "Thanks for the feedback!", "Terima kasih! Jumpa lagi 🦊": "Thank you! See you again 🦊", "Terima kasih. Kami akan baiki.": "Thank you. We will do better.",
   // splash + header + home
   "Musang tengah siapkan air anda": "The fox is making your drink", "Tekan untuk masuk": "Tap to enter",
@@ -23,7 +23,7 @@ window.AMBER_T = {
   "Order untuk event?": "Ordering for an event?", "Order pukal 10 cawan ke atas": "Bulk orders of 10 cups or more", "Buka": "Open",
   "Letak Amber kat skrin telefon": "Put Amber on your phone's home screen", "Buka laju macam app biasa": "Opens fast like a normal app", "Pasang": "Install",
   "Tutup": "Close", "Promosi": "Promotions", "Tertakluk kepada pengesahan staf": "Subject to staff confirmation", "PERCUMA": "FREE",
-  "Beli 3, percuma 1": "Buy 3, get 1 free", "Setiap 4 cawan dalam satu order, air paling murah kami belanja.": "For every 4 cups in one order, the cheapest drink is on us.",
+  "Tambah 1 air lagi, kami belanja!": "Add 1 more drink, it's on us!", "Beli 3, percuma 1": "Buy 3, get 1 free", "Setiap 4 cawan dalam satu order, air paling murah kami belanja.": "For every 4 cups in one order, the cheapest drink is on us.",
   "Pilih air": "Choose drinks", "Main Musang Kejar": "Play Fox Chase",
   "Cawan Amber dah lari! Bantu musang kejar sampai dapat. Satu peluang sehari.": "The Amber cup ran away! Help the fox catch it. One try a day.",
   "Main sekarang": "Play now", "Paling laku": "Best sellers", "Pilihan ramai": "Crowd favourites", "Menu utama": "Main menu",
@@ -71,7 +71,8 @@ window.AMBER_T = {
   "Bila?": "When?", "Masa nak ambil": "Pickup time", "Masa nak kami hantar": "Delivery time", "Secepat mungkin": "As soon as possible",
   "Bayar guna": "Pay by", "Tunai": "Cash", "Online (FPX)": "Online (FPX)",
   "Jumlah perlu dibayar": "Amount to pay", "Tanya staf": "Ask our staff", "Harga belum dimasukkan dalam app lagi.": "Prices aren't in the app yet.",
-  "Imbas untuk bayar": "Scan to pay", "CONTOH": "SAMPLE", "Contoh kod QR": "Sample QR code", "Kod QR bayaran Amber Coffee": "Amber Coffee payment QR code",
+  "Imbas untuk bayar": "Scan to pay", "Simpan gambar QR": "Save QR image", "Cawangan ditukar. Bayar guna QR cawangan ni dan muat naik screenshot baru.": "Branch changed. Pay with this branch's QR and upload a new screenshot.",
+  "Bayar guna telefon yang sama? Simpan gambar QR, kemudian buka dalam app bank anda. Semak nama ambercoffeetapah sebelum bayar.": "Paying on this same phone? Save the QR image, then open it in your bank app. Check the name ambercoffeetapah before you pay.", "CONTOH": "SAMPLE", "Contoh kod QR": "Sample QR code", "Kod QR bayaran Amber Coffee": "Amber Coffee payment QR code",
   "QR di atas cuma contoh, QR sebenar akan dimasukkan nanti.": "The QR above is only a sample, the real QR will be added soon.",
   "Muat naik screenshot bayaran": "Upload payment screenshot", "Wajib untuk bayaran QR, sebelum hantar order": "Required for QR payment, before sending the order",
   "1. Imbas QR dan bayar jumlah di atas.": "1. Scan the QR and pay the amount above.", "2. Muat naik screenshot bayaran di sini.": "2. Upload the payment screenshot here.",
@@ -136,8 +137,8 @@ window.AMBER_T = {
   "Menang game Musang Kejar untuk dapat kod. Kod masuk sendiri dalam mesej order bila suis kod dihidupkan dalam bakul. Diskaun 10% ditolak daripada harga air sahaja, tidak termasuk caj hantar. Satu kod untuk satu telefon, sekali guna.":
     "Win the Fox Chase game to get a code. The code goes into your order message by itself when the code switch is on in the cart. The 10% comes off the drinks only, not the delivery fee. One code per phone, one use.",
   "Boleh guna kod 10% dengan cawan percuma?": "Can I use the 10% code with a free cup?",
-  "Tidak. Satu order hanya boleh guna satu promosi. Kalau anda guna air percuma dari kad cop, kod 10% tak digunakan dan disimpan untuk order lain.":
-    "No. Each order can use only one promotion. If you use a free drink from your stamp card, the 10% code isn't used and is saved for another order.",
+  "Tidak. Satu order hanya boleh guna satu promosi. Kalau order anda dapat air percuma, kod 10% tak digunakan dan disimpan untuk order lain.":
+    "No. Each order can use only one promotion. If your order gets a free drink, the 10% code isn't used and is saved for another order.",
   "Air mana yang ada madu?": "Which drinks have honey?",
   "Signature Amber Latte, Honey Matcha Latte dan Sparkling Honey Yuzu. Kalau anda ada alahan atau perlu elak susu atau kafein, tanya staf kami sebelum order.":
     "Signature Amber Latte, Honey Matcha Latte and Sparkling Honey Yuzu. If you have allergies or need to avoid milk or caffeine, ask our staff before ordering.",
@@ -187,8 +188,16 @@ const amberMon = { Jan: "Jan", Feb: "Feb", Mac: "Mar", Apr: "Apr", Mei: "May", J
 const amberOpts = (s) => s.replace(/Kurang manis/g, "Less sugar").replace(/Lebih manis/g, "More sugar").replace(/Tanpa ais/g, "No ice").replace(/Kurang ais/g, "Less ice").replace(/Lebih ais/g, "More ice");
 const amberTr = (s) => (window.AmberLang ? window.AmberLang.t(s) : s);
 window.AMBER_R = [
+  [/^Beli (\d+) air dalam satu order, air ke-(\d+) kami belanja \(yang paling murah\)\.$/, "Buy $1 drinks in one order and drink no. $2 is on us (the cheapest one)."],
+  [/^Beli (\d+) air dalam satu order, air ke-(\d+) kami belanja\.$/, "Buy $1 drinks in one order and drink no. $2 is on us."],
+  [/^Tambah (\d+) air lagi untuk air percuma\.$/, "Add $1 more drinks for a free one."],
+  [/^Percuma dalam order ni: (.+)\. Dah ditolak dalam jumlah\.$/, "Free in this order: $1. Already taken off the total."],
+  [/^Promo beli (\d+) percuma 1: air paling murah dalam order ni percuma\. Dah ditolak dalam jumlah\.$/, "Buy $1 get 1 free: the cheapest drink in this order is free. Already taken off the total."],
+  [/^Air (\d+)$/, "Drink $1"],
+  [/^Beli (\d+) air dalam satu order, air ke-(\d+) percuma\. Setiap (\d+) cawan dalam satu order = 1 percuma, dan yang percuma ialah air paling murah\. App kira sendiri dan tolak dalam jumlah\. Extra shot tetap dibayar\.$/, "Buy $1 drinks in one order and drink no. $2 is free. Every $3 cups in one order = 1 free, and the free one is the cheapest drink. The app counts it and takes it off the total. Extra shots are still paid."],
   [/^Kad cop: (\d+)\/(\d+) cop$/, "Stamp card: $1/$2 stamps"],
   [/^Kad cop: Beli (\d+), percuma 1$/, "Stamp card: buy $1, get 1 free"],
+  [/^Beli (\d+), percuma 1: (\d+)\/(\d+)$/, "Buy $1, get 1 free: $2/$3"],
   [/^Beli (\d+), percuma 1$/, "Buy $1, get 1 free"],
   [/^Setiap cawan = 1 cop\. Kumpul (\d+) cop, air ke-(\d+) kami belanja\.$/, "Every cup = 1 stamp. Collect $1 stamps and drink no. $2 is on us."],
   [/^Setiap cawan yang dibayar = 1 cop, disimpan ikut nombor telefon anda \(tukar telefon pun tak hilang\)\. Staf tambah cop bila anda dah bayar\. Cukup (\d+) cop, tekan Guna dalam bakul dan air paling murah dalam order itu percuma\. Staf tebus di kaunter\.$/, "Every paid cup = 1 stamp, saved under your phone number (it stays even if you change phones). Staff add stamps once you've paid. At $1 stamps, tap Use in the bag and the cheapest drink in that order is free. Staff redeem it at the counter."],
@@ -196,6 +205,7 @@ window.AMBER_R = [
   [/^Tahniah! (\d+) air percuma menunggu$/, "Yay! $1 free drinks waiting"],
   [/^(\d+) cop lagi untuk air percuma\. Staf tambah cop bila anda dah bayar\.$/, "$1 more stamps to a free drink. Staff add stamps once you've paid."],
   [/^Percuma dalam order ni: (.+)\. Staf tebus di kaunter\.$/, "Free in this order: $1. Staff redeem it at the counter."],
+  [/^Dah habis: (.+)\. Buang dari bakul dulu ya\.$/, "Sold out: $1. Please remove it from your basket first."],
   [/^(.+) habis hari ini di UiTM (.+)\. Cuba air lain ya\.$/, "$1 is sold out today at UiTM $2. Try another drink."],
   [/^(\d{1,2}:\d{2}) tgh malam$/, "$1 am"],
   [/^(\d{1,2}:\d{2}) (pagi|ptg|mlm)$/, (_, t, p) => `${t} ${p === "pagi" ? "am" : "pm"}`],
@@ -244,6 +254,9 @@ window.AMBER_R = [
   [/^Paling dekat anda: (\d+)%$/, "Your closest: $1%"],
   [/^(\d+) minit$/, "$1 minutes"],
   [/^(\d+) cawan$/, (_, n) => `${n} cup${n === "1" ? "" : "s"}`],
+  [/^(\d+) cawan · UiTM (.+?) · anggaran (RM[\d.]+) sebelum promo$/, (_, n, b, r) => `${n} cup${n === "1" ? "" : "s"} · UiTM ${b} · about ${r} before promo`],
+  [/^Masuk bakul · (RM[\d.]+)$/, "Add to cart · $1"],
+  [/^(RM[\d.]+) · ([^·]+) · (.+)$/, (_, r, t, d) => `${r} · ${amberTr(t)} · ${amberTr(d)}`],
   [/^(\d+) cawan · (.+)$/, (_, n, b) => `${n} cup${n === "1" ? "" : "s"} · ${b}`],
   [/^Kurang (.+)$/, "Less $1"], [/^Tambah (.+)$/, "Add $1"], [/^Kuantiti (.+)$/, "Quantity of $1"]
 ];
@@ -274,8 +287,8 @@ window.AMBER_P = [ // pieces inside longer sentences that the app builds from pa
   const T = window.AMBER_T || {}, R = window.AMBER_R || [], P = window.AMBER_P || [];
   const ATTRS = ["placeholder", "aria-label", "title", "alt"];
   const norm = (s) => s.replace(/\s+/g, " ").trim();
-  let lang = "ms";
-  try { lang = localStorage.getItem(KEY) === "en" ? "en" : "ms"; } catch (e) {}
+  let lang = "en"; // English is the main language (owner, 23 Dec 2026); BM only when the person picked it
+  try { lang = localStorage.getItem(KEY) === "ms" ? "ms" : "en"; } catch (e) {}
   const miss = window.__amberMiss = new Set();
   const tr = (s) => { // Malay -> English for one piece of text; returns s itself when nothing fits
     const k = norm(s);

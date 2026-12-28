@@ -22,6 +22,7 @@
   let me = SS.getItem(MEKEY) || "";
   const V = { tab: "home" };
   const params = new URLSearchParams(location.search), CI = params.get("ci"), CK = params.get("k");
+  let ANN = []; // announcements from Admin, live (/amber/ann)
   const logAdmin = (bm, enT) => { try { const k = "amber-admin-v1", S = JSON.parse(localStorage.getItem(k) || "null"); if (!S) return; (S.act ||= []).unshift({ t: Date.now(), who: who().name, bm, en: enT, k: "staf" }); localStorage.setItem(k, JSON.stringify(S)); } catch {} };
   const who = () => H().staff.find(s => s.id === me);
   const AVC = ["#D64614", "#68463E", "#0B8DB8", "#7F9A1F", "#B77905", "#8C4A9E", "#C2410C", "#2E8A4F"];
@@ -67,8 +68,7 @@
     const pb = V.pb || "";
     const admTop = admMode() ? admBar() : `<div class="adm-ask"><button data-adm>${ic("lock")}${tn("Admin / developer?", "Admin / developer?")}</button></div>`;
     if (!BR[pb]) return `${admTop}<section class="pick-me${V.still ? "" : " fade"}"><img src="../img/logo-mark-o.png" alt="" class="pm-fox"><h1>Selamat datang</h1><p>Anda kerja di cawangan mana?</p>
-      <div class="pb-list">${D.BRANCHES.map(b => { const n = H().staff.filter(x => x.br === b.id).length; return `<button class="pb" data-pb="${b.id}" style="--c:${b.color}"><span class="pb-ic">${esc(b.name.split(" ").map(w => w[0]).join(""))}</span><span class="pb-t"><b>${b.name}</b><small>${esc(b.full)}</small></span><span class="pb-n"><b class="num">${n}</b><small>staf</small></span>${ic("right")}</button>`; }).join("")}</div>
-      <p class="sub" style="text-align:center;margin-top:18px">Nama staf ialah contoh sehingga senarai sebenar dimasukkan.</p></section>`;
+      <div class="pb-list">${D.BRANCHES.map(b => { const n = H().staff.filter(x => x.br === b.id).length; return `<button class="pb" data-pb="${b.id}" style="--c:${b.color}"><span class="pb-ic">${esc(b.name.split(" ").map(w => w[0]).join(""))}</span><span class="pb-t"><b>${b.name}</b><small>${esc(b.full)}</small></span><span class="pb-n"><b class="num">${n}</b><small>staf</small></span>${ic("right")}</button>`; }).join("")}</div></section>`;
     const q = (V.pq || "").trim().toLowerCase(), team = H().staff.filter(x => x.br === pb).sort((x, y) => x.name.localeCompare(y.name)), list = team.filter(x => !q || x.name.toLowerCase().includes(q));
     return `${admTop}<section class="pick-me${V.still ? "" : " fade"}">${GU.devBr() ? `<p class="dev-tag">${ic("lock")}${tn("Peranti kedai", "Shop device")}</p>` : `<button class="pb-back" data-pb="">${ic("back")}<span>Tukar cawangan</span></button>`}
       <div class="pb-head" style="--c:${BR[pb].color}"><i class="dot" style="--c:${BR[pb].color}"></i><div><h1>${BR[pb].name}</h1><p>Tekan nama anda, kemudian masukkan PIN 4 digit.</p></div></div>
@@ -99,8 +99,7 @@
     const ws = HR.weekStart(t), hrs = HR.hoursOf(s.id, ws);
     const mates = next ? (H().roster[next.k] || []).filter(id => id !== s.id).map(id => H().staff.find(x => x.id === id)?.name).filter(Boolean) : [];
     const toMe = H().swaps.filter(w => w.to === s.id && w.st === "minta");
-    let S = null; try { S = JSON.parse(localStorage.getItem("amber-admin-v1") || "null"); } catch {}
-    const anns = (S?.ann || []).filter(a => a.br.includes(s.br) && (a.aud !== "sv" || s.role === "sv")).sort((a, b) => (b.pin - a.pin) || (b.t - a.t)).slice(0, 3);
+    const anns = ANN.filter(a => a.br.includes(s.br) && (a.aud !== "sv" || s.role === "sv")).sort((a, b) => (b.pin - a.pin) || (b.t - a.t)).slice(0, 3);
     const examSoon = (H().exam[s.id] || []).length;
     return `${ciCard()}
       <section class="hi"><div>${av(s)}</div><div><small>${tn(dayL(t), dayL(t))}</small><h1>Hai, <span translate="no">${esc(s.name)}</span></h1></div><button class="btn ghost sm" data-logout>${ic("out")}Log keluar</button></section>${admBar()}
@@ -343,7 +342,7 @@
       <div class="shop-g">${card("open", o, L("Checklist buka kedai", "Opening checklist"), L("Buat sebelum 5:00 ptg", "Do before 5:00 pm"))}${card("close", c, L("Checklist tutup kedai", "Closing checklist"), L("Buat selepas kedai tutup", "Do after closing"))}
       <button class="card shop-c${cs ? " done" : ""}" data-cashopen><span class="shop-i">${ic("cash")}</span><span class="shop-t"><b>${L("Tunai harian", "Daily cash-up")}</b><small>${cs ? tn(`Dikira ${hmT(cs.t)} · ${nmOf(cs.by)}`, `Counted ${hmT(cs.t)} · ${nmOf(cs.by)}`) : tn("Kira duit laci selepas tutup", "Count the drawer after closing")}</small></span>${cs ? `<span class="chip ${Math.abs(df) <= 1 ? "ok" : df < 0 ? "crit" : "warn"}">${Math.abs(df) <= 1 ? tn("Ngam", "Matches") : tn(`${df < 0 ? "Kurang" : "Lebih"} ${rmS(Math.abs(df))}`, `${df < 0 ? "Short" : "Over"} ${rmS(Math.abs(df))}`)}</span>` : ic("right")}</button>
       <button class="card shop-c" data-waste><span class="shop-i w">${ic("trash")}</span><span class="shop-t"><b>${L("Rekod sisa", "Log waste")}</b><small>${wt.length ? tn(`${wt.length} rekod hari ini`, `${wt.length} today`) : tn("Air dibuang atau bahan rosak", "Drinks thrown away or spoiled stock")}</small></span>${ic("plus")}</button>
-      <button class="card shop-c" data-loyopen><span class="shop-i k">${ic("star")}</span><span class="shop-t"><b>${L("Kad cop pelanggan", "Customer stamp card")}</b><small>${L("Tambah cop bila pelanggan dah bayar, tebus air percuma", "Add stamps once a customer pays, redeem free drinks")}</small></span>${ic("right")}</button>
+      ${(() => { const P = OP.promo(), n = Math.max(1, Math.min(20, +P.n || 3)); return P.on ? `<div class="card shop-c" role="note"><span class="shop-i k">${ic("star")}</span><span class="shop-t"><b>${tn(`Promo: beli ${n}, percuma 1`, `Promo: buy ${n}, get 1 free`)}</b><small>${tn(`Dalam satu order, setiap air ke-${n + 1} percuma (air paling murah). App kira sendiri, order WhatsApp tunjuk air percuma.`, `In one order, every drink no. ${n + 1} is free (the cheapest). The app works it out and the WhatsApp order shows the free drink.`)}</small></span></div>` : ""; })()}
       <button class="card shop-c" data-moutopen><span class="shop-i m">${ic("box")}</span><span class="shop-t"><b>${L("Air habis hari ini", "Sold out today")}</b><small>${nOut ? tn(`${nOut} air ditanda habis`, `${nOut} drinks marked sold out`) : tn("Tanda air yang dah habis, app terus ikut", "Mark drinks that ran out, the app follows")}</small></span>${nOut ? `<span class="chip warn">${nOut}</span>` : ic("right")}</button></div>
       ${wt.length ? `<section class="card pc-sec"><h3>${ic("trash")}${L("Sisa hari ini", "Waste today")}</h3>${wt.map(w => `<div class="ws-r"><span><b translate="no">${esc(w.name)}</b><small>${tn(`${w.q} ${w.kind === "drink" ? "cawan" : "pek"} · ${OP.WHY[w.why]?.[0] || w.why} · ${nmOf(w.by)} · ${hmT(w.t)}`, `${w.q} ${w.kind === "drink" ? "cups" : "packs"} · ${OP.WHY[w.why]?.[1] || w.why} · ${nmOf(w.by)} · ${hmT(w.t)}`)}</small></span><b class="num">${rmS(w.cost)}</b></div>`).join("")}</section>` : ""}
       <p class="sub" style="text-align:center;margin-top:14px">${L("Semua yang ditanda di sini terus nampak pada bos dan supervisor.", "Everything you tick here shows straight away to the boss and supervisor.")}</p>`;
@@ -506,13 +505,13 @@
     if (t.matches("[data-guide]")) { sheet(`<div class="sh"><h3>${tn("Panduan cawan 16 oz", "16 oz cup guide")}</h3><button class="ibtn" data-close aria-label="Tutup">${ic("x")}</button></div><div class="sb so-gsheet">${guideSvg()}<ul>${SOP.LINES.map(([, bm, enL, , c]) => `<li><i style="background:${c}"></i>${tn(bm, enL)}</li>`).join("")}</ul><p class="sub">${tn("Garis dicetak pada cawan. Susu \"separuh cawan\" = ikut garis separuh.", "Lines are printed on the cup. \"Half cup\" milk = up to the half line.")}</p></div>`); return; }
     if (t.matches("[data-ci]")) { const k = t.dataset.k, a = (H().att[k] ||= {}); const h = nowH();
       if (t.dataset.ci === "in") { a[s.id] = { in: h }; logAdmin(`Check-in ${BR[CI].name}`, `Checked in at ${BR[CI].name}`); toast(L("Check-in berjaya. Selamat bekerja!", "Checked in. Have a good shift!")); }
-      else { a[s.id].out = h; logAdmin(`Check-out ${BR[CI].name}`, `Checked out at ${BR[CI].name}`); toast(L("Check-out berjaya. Terima kasih!", "Checked out. Thank you!")); }
-      HR.save(); rr(); return; }
-    if (t.matches("[data-sw]")) { const w = H().swaps.find(x => x.id === t.dataset.sw); w.st = t.dataset.ok === "1" ? "setuju" : "tolak"; HR.save(); rr(); toast(w.st === "setuju" ? L("Terima kasih! Tunggu supervisor lulus.", "Thanks! Waiting for the supervisor.") : L("Permintaan ditolak", "Request declined")); return; }
-    if (t.matches("[data-read]")) { try { const k = "amber-admin-v1", S = JSON.parse(localStorage.getItem(k)); const a = S.ann.find(x => String(x.id) === t.dataset.read); a.reads[s.name] = Date.now(); localStorage.setItem(k, JSON.stringify(S)); } catch {} rr(); return; }
+      else { a[s.id] = { ...(a[s.id] || {}), out: h }; logAdmin(`Check-out ${BR[CI].name}`, `Checked out at ${BR[CI].name}`); toast(L("Check-out berjaya. Terima kasih!", "Checked out. Thank you!")); }
+      HR.save(); HR.shareAtt(k, s.id); rr(); return; }
+    if (t.matches("[data-sw]")) { const w = H().swaps.find(x => x.id === t.dataset.sw); if (!w) return rr(); w.st = t.dataset.ok === "1" ? "setuju" : "tolak"; HR.save(); HR.shareSwap(w); rr(); toast(w.st === "setuju" ? L("Terima kasih! Tunggu supervisor lulus.", "Thanks! Waiting for the supervisor.") : L("Permintaan ditolak", "Request declined")); return; }
+    if (t.matches("[data-read]")) { const a = ANN.find(x => String(x.id) === t.dataset.read); if (a) { (a.reads ||= {})[s.name] = Date.now(); window.AMBER_LIVE.put(`ann/${a.id}/reads/${s.name.replace(/[.#$\[\]\/]/g, "_")}`, a.reads[s.name]); } rr(); return; }
     if (t.matches("[data-ask]")) { askSheet(t.dataset.ask); return; }
     if (t.matches("[data-sendsw]")) { const to = $("input[name=sw]:checked"); if (!to) return toast(L("Pilih siapa yang ganti", "Pick who will cover"), "alert");
-      H().swaps.push({ id: "w" + Date.now(), k: t.dataset.sendsw, from: s.id, to: to.value, st: "minta", t: Date.now(), note: $("#swN").value.trim() }); HR.save(); close(); rr(); toast(L("Permintaan dihantar kepada kawan anda", "Request sent to your colleague")); return; }
+      const nw = { id: "w" + Date.now() + Math.random().toString(36).slice(2, 5), k: t.dataset.sendsw, from: s.id, to: to.value, st: "minta", t: Date.now(), note: $("#swN").value.trim() }; H().swaps.push(nw); HR.save(); HR.shareSwap(nw); close(); rr(); toast(L("Permintaan dihantar kepada kawan anda", "Request sent to your colleague")); return; }
     if (t.matches("[data-addc]")) { classSheet(); return; }
     if (t.matches("[data-savec]")) { const f = tm($("#cF").value), to = tm($("#cT").value); if (!(to > f)) return toast(L("Masa tamat mesti selepas masa mula", "End time must be after start"), "alert");
       (H().tt[s.id] ||= []).push([+$("#cD").value, f, to, ($("#cC").value.trim() || "KELAS").toUpperCase()]); HR.save(); close(); rr(); toast(L("Kelas disimpan", "Class saved")); return; }
@@ -523,7 +522,11 @@
       if (k === "tuntutan") { o.amt = +$("#fA").value || 0; if (!o.amt) return toast(L("Masukkan jumlah", "Enter the amount"), "alert"); }
       else { o.from = $("#fF").value; o.to = $("#fT").value || o.from; if (!o.from || o.to < o.from) return toast(L("Semak tarikh", "Check the dates"), "alert"); }
       if (k !== "cuti" && !o.photo) return toast(L("Ambil gambar dulu", "Take a photo first"), "alert");
-      H().leave.push(o); HR.save(); close(); rr(); toast(L("Dihantar. Boss akan semak.", "Sent. The boss will review it.")); return; }
+      H().leave.push(o); HR.save(); close(); rr();
+      // leave and MC are private, so they go by WhatsApp, not through the open database
+      const KN = { cuti: "Mohon cuti", mc: "MC", tuntutan: "Tuntutan" };
+      window.open(`https://wa.me/?text=${encodeURIComponent(`*${KN[k] || k}* · Amber ${BR[s.br].name}\nNama: ${s.name}\n${k === "tuntutan" ? `Jumlah: RM${o.amt.toFixed(2)}` : `Tarikh: ${o.from}${o.to !== o.from ? ` hingga ${o.to}` : ""}`}${note ? `\nNota: ${note}` : ""}${o.photo ? "\n(Gambar dilampirkan selepas mesej ni)" : ""}`)}`, "_blank", "noopener");
+      toast(L("Pilih supervisor dalam WhatsApp, kemudian hantar.", "Pick your supervisor in WhatsApp, then send.")); return; }
   });
   document.addEventListener("change", (e) => { if (e.target.id === "fP" && e.target.files[0]) $("#fPn").textContent = e.target.files[0].name; });
   $("#scrim").addEventListener("click", close);
@@ -533,7 +536,8 @@
   document.addEventListener("keydown", (e) => { if (!V.pinFor || who()) return; const k = /^[0-9]$/.test(e.key) ? e.key : e.key === "Backspace" ? "del" : null; if (k) { const b = $(`[data-key="${k}"]`); if (b && !b.disabled) b.click(); } });
   // live from the shared database: re-render when another phone takes a slot
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "lph" && OP.phoneDigits(V.lph)) { e.preventDefault(); loyFind(); } });
-  document.addEventListener("amber-ops", () => { if (who() && V.tab === "kedai" && !V.cash && !document.querySelector("#sheet.on")) rr(); });
+  let opsT; document.addEventListener("amber-ops", () => { clearTimeout(opsT); opsT = setTimeout(() => { if (who() && V.tab === "kedai" && !V.cash && !document.querySelector("#sheet.on")) rr(); }, 120); });
+  window.AMBER_LIVE.tree("ann", (t) => { ANN = Object.values(t).filter(a => a && a.id && a.title); if (who() && V.tab === "home" && !document.querySelector("#sheet.on")) rr(); });
   document.addEventListener("amber-sync", () => { if (who() && (V.tab === "syif" || V.tab === "home") && !document.querySelector(".busy")) { const y = window.scrollY; V.still = 1; render(); V.still = 0; window.scrollTo(0, y); } });
   // live: another tab changed the roster
   window.addEventListener("storage", (e) => { if (e.key !== HR.KEY) return; HR.reload(); if (V.tab === "syif" || V.tab === "home") { const y = window.scrollY; V.still = 1; render(); V.still = 0; window.scrollTo(0, y); } });

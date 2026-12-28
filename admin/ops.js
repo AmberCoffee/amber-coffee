@@ -11,7 +11,9 @@ window.AMBER_OPS = (() => {
   const KEY = "amber-ops-v1";
   let O; try { O = JSON.parse(localStorage.getItem(KEY) || "null"); } catch { O = null; }
   O ||= { ck: {}, cash: {}, waste: {} };
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(O)); } catch {} };
+  let saveT; const saveNow = () => { clearTimeout(saveT); saveT = 0; try { localStorage.setItem(KEY, JSON.stringify(O)); } catch {} };
+  const save = () => { if (!saveT) saveT = setTimeout(saveNow, 400); }; // the whole log is written, so once per burst, not per tick
+  addEventListener("pagehide", () => { if (saveT) saveNow(); });
   const fire = () => document.dispatchEvent(new CustomEvent("amber-ops"));
   const url = (p) => `${DB}/amber/ops/${p}.json`;
   let status = on ? "connecting" : "off";
@@ -91,9 +93,8 @@ window.AMBER_OPS = (() => {
   };
   const start = () => {
     if (!on) return;
-    fetch(url("")).then(r => r.ok ? r.json() : null).then(d => { if (d) { O = Object.assign({ ck: {}, cash: {}, waste: {} }, d); save(); fire(); } }).catch(() => {});
     try {
-      const es = new EventSource(`${DB}/amber/ops.json`);
+      const es = window.AMBER_LIVE.stream("ops");
       const h = (ev) => { try { const { path, data } = JSON.parse(ev.data); if (ev.type === "put") setAt(path, data); else Object.entries(data || {}).forEach(([k, v]) => setAt((path === "/" ? "" : path) + "/" + k, v)); save(); status = "live"; fire(); } catch {} };
       es.addEventListener("put", h); es.addEventListener("patch", h);
       es.addEventListener("open", () => { status = "live"; fire(); });
@@ -105,7 +106,7 @@ window.AMBER_OPS = (() => {
   let FB = {}; try { FB = JSON.parse(localStorage.getItem(KEY + "-fb") || "{}"); } catch { FB = {}; }
   const saveFb = () => { try { localStorage.setItem(KEY + "-fb", JSON.stringify(FB)); } catch {} };
   if (on) try {
-    const fs = new EventSource(`${DB}/amber/fb.json`);
+    const fs = window.AMBER_LIVE.stream("fb");
     const h = (ev) => { try { const { path, data } = JSON.parse(ev.data), parts = path.split("/").filter(Boolean);
       if (ev.type === "put" && !parts.length) FB = data || {};
       else if (ev.type === "patch" && !parts.length) Object.assign(FB, data || {});
@@ -118,7 +119,7 @@ window.AMBER_OPS = (() => {
   let MENU = {}; try { MENU = JSON.parse(localStorage.getItem(KEY + "-menu") || "{}"); } catch { MENU = {}; }
   const saveMenu = () => { try { localStorage.setItem(KEY + "-menu", JSON.stringify(MENU)); } catch {} };
   if (on) try {
-    const ms = new EventSource(`${DB}/amber/menu.json`);
+    const ms = window.AMBER_LIVE.stream("menu");
     const h = (ev) => { try { const { path, data } = JSON.parse(ev.data), parts = path.split("/").filter(Boolean);
       if (!parts.length) MENU = ev.type === "patch" ? Object.assign(MENU, data) : (data || {});
       else { let o = MENU; for (let i = 0; i < parts.length - 1; i++) o = (o[parts[i]] ||= {}); const k = parts[parts.length - 1]; if (data == null) delete o[k]; else o[k] = ev.type === "patch" ? Object.assign(o[k] || {}, data) : data; }
@@ -135,10 +136,13 @@ window.AMBER_OPS = (() => {
 
   // kad cop musang (owner 21 Dec): /amber/loyalty/<key> = { s: stamps ever, r: free drinks redeemed, h: { id: { t, by, br, a, x } } }. Same key as the app.
   // the stamp promo (owner 21 Dec: buy 3 free 1) is edited in Admin > Promo and read live by the app and portal: /amber/promo
-  const PDEF = { on: true, n: 3, title: "Beli 3, percuma 1", text: "Setiap cawan = 1 cop. Kumpul 3 cop, air ke-4 kami belanja." };
-  let PROMO = PDEF; try { PROMO = Object.assign({}, PDEF, JSON.parse(localStorage.getItem(KEY + "-promo") || "null") || {}); } catch {}
-  // kept under /amber/menu/promo so the menu stream carries it (browsers allow only 6 open streams per host)
-  const promo = () => (MENU && MENU.promo) ? Object.assign({}, PDEF, MENU.promo) : PROMO;
+  // owner 23 Dec: buy N free 1 counted inside ONE order (every (N+1)th cup free, cheapest); stamp card off. Same default text as the app.
+  const PDEF = { on: true, n: 3, title: "Beli 3, percuma 1", text: "Beli 3 air dalam satu order, air ke-4 kami belanja." };
+  const OLDTXT = /cop/i; // text written for the old stamp card is replaced by the per-order default
+  const fix = (o) => { o = Object.assign({}, PDEF, o || {}); if (OLDTXT.test(o.text || "")) o.text = `Beli ${+o.n || 3} air dalam satu order, air ke-${(+o.n || 3) + 1} kami belanja.`; return o; };
+  let PROMO = PDEF; try { PROMO = fix(JSON.parse(localStorage.getItem(KEY + "-promo") || "null")); } catch {}
+  // kept under /amber/menu/promo so the app gets it on the one line it already has open
+  const promo = () => (MENU && MENU.promo) ? fix(MENU.promo) : PROMO;
   const setPromo = (o) => { PROMO = Object.assign({}, promo(), o); MENU.promo = PROMO; saveMenu(); try { localStorage.setItem(KEY + "-promo", JSON.stringify(PROMO)); } catch {} fire(); return on ? fetch(`${DB}/amber/menu/promo.json`, { method: "PUT", body: JSON.stringify(PROMO) }).then(r => r.ok).catch(() => false) : Promise.resolve(true); };
   const loyN = () => Math.max(1, Math.min(20, +promo().n || 3));
   const phoneDigits = (p) => { let d = String(p || "").replace(/\D/g, ""); if (d.startsWith("60")) d = d.slice(1); return /^0\d{8,10}$/.test(d) ? d : ""; };

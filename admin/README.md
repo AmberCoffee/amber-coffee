@@ -4,17 +4,17 @@ Laman admin untuk owner dan staf: `/admin/` (contoh: https://kentutayam123.githu
 HTML/CSS/JS biasa, tiada build. Bahasa BM/EN guna enjin yang sama dengan website (`lang.js`).
 
 ## Fail
-- `config.js`: `ODOO_API` (alamat worker Odoo). Kosong = data contoh, stok disimpan dalam peranti sahaja.
+- `config.js`: alamat Firebase dan worker Odoo.
+- `sales.js`: jualan sebenar dari POS Odoo (kod jualan, `/admin/sales`, `/admin/sold`).
 - `data.js`: cawangan, bahan (dari `stok/resepi-dan-stok-amber.xlsx`, paras amaran/penuh masih draf), air, waktu buka, penjana data contoh.
 - `admin.js`: skrin (dashboard, stok, order CoffeeHub, tetapan, halaman "akan datang").
 - `lang.js`: kamus BM -> EN + enjin tukar bahasa. Tambah baris EN bila tambah teks BM.
 
-## Bila worker Odoo live
-Set `ODOO_API` dalam `config.js`. Admin akan panggil (worker perlu sediakan, semua di belakang Cloudflare Access):
-- `GET /admin/sales?days=61` -> `{ "sa": [{ "date": "2026-12-17", "rm": 0, "cups": 0, "app": 0, "appRm": 0 }], "tp": [...], "pa": [...] }` (hari terakhir = hari ini setakat ini)
-- `GET /admin/stock` -> `{ "sa": { "SUSU-SEGAR": 12.5, ... }, ... }` (dalam pek)
-- `GET /admin/orders?limit=12` -> `[{ id, name, branch, items: [[qty, name]], total, pay, time (ms), status: "baru"|"buat"|"siap" }]`
-- `POST /admin/stock/receive` dan `/admin/stock/count` dengan `{ branch, code, qty, by, note }`
+## Jualan sebenar (28 Dis)
+- Dashboard, Untung & kos dan Ringkasan malam guna jualan POS Odoo melalui worker. Tiada kod = tiada angka, dan tiada data contoh ditunjuk.
+- Kod bos = Secret `SALES_KEY` dalam Cloudflare, dibuat di Dashboard (Buat kod baru). Kod cawangan ada di Tetapan > Sambungan Odoo dan nampak cawangan itu sahaja. Kod disimpan dalam `localStorage` peranti, jangan letak dalam repo.
+- Hari jualan = 4 pagi ke 4 pagi waktu Malaysia, supaya malam yang habis lepas 12 kekal dalam satu hari.
+- Jualan POS Event tidak masuk mana-mana cawangan (ditunjuk sebagai nota). Jualan tanpa resepi (roti, kek, tambahan) tidak masuk Untung & kos.
 
 Kod cawangan: `sa` Shah Alam (Kolej Delima 3), `tp` Tapah, `pa` Puncak Alam.
 
@@ -31,3 +31,12 @@ Kod cawangan: `sa` Shah Alam (Kolej Delima 3), `tp` Tapah, `pa` Puncak Alam.
 - #kira: kiraan buta staf. Cara kira owner: penuh = 1, separuh = 0.5, bawah separuh = 0.
 - #tally: kiraan asas + terima − (jualan × resepi) = jangkaan (dibundar ke bawah ikut 0.5), banding dengan kiraan staf. Tally = beza ≤ 0.5.
 - Jualan untuk tempoh: masukkan dari laporan POS sehingga worker beri `/admin/sold?br=&from=&to=` → { "Nama air": cawan }.
+
+## Data dikongsi antara telefon (26 Dis)
+- `live.js` (`AMBER_LIVE`): SATU sambungan live ke Firebase `/amber` untuk setiap tab, dikongsi `sync.js`, `ops.js`, `hr.js`, `admin.js` dan `staf.js`. Jangan buat `EventSource` lain: browser hadkan 6 sambungan untuk semua tab, lebih dari tu semua laman beku.
+- Tulis guna `AMBER_LIVE.put(path, nilai)`. Kalau tiada internet, ia disimpan dalam telefon dan dihantar bila talian kembali.
+- Dikongsi: jadual syif, tukar syif, check-in, stok dan kiraan, pengumuman, checklist, tunai, sisa, menu, PIN.
+- Cuti, MC dan tuntutan TIDAK dihantar ke database sebab ia tiada login; staf hantar melalui WhatsApp. Jadual kelas dan minggu exam masih dalam telefon masing-masing.
+- Harga dalam halaman Menu & harga datang dari Odoo (`config.js` `WORKER`), ubah harga di Odoo.
+- Bentuk data yang dibenarkan ada dalam `firebase/database.rules.json`. Tambah laluan baru di situ juga. Peraturan ini semak bentuk sahaja, bukan login.
+- Naikkan nombor `?v=` dalam `index.html` dan `staf.html` bila fail `.js` berubah.

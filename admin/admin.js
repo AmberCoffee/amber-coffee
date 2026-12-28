@@ -1,7 +1,7 @@
 /* Amber Admin: screens. Plain JS, no build step. */
 (() => {
   const D = window.AMBER_DATA, CFG = window.AMBER_ADMIN || {};
-  const API = (CFG.ODOO_API || "").replace(/\/+$/, "");
+  const SL = window.AMBER_SALES; // real POS sales (sales.js)
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const en = () => window.AmberLang && window.AmberLang.lang === "en";
@@ -97,11 +97,11 @@
     ];
     S.ann ||= [{ id: now - 2, t: now - 20 * 3600e3, title: "Menu baru: Sparkling series", body: "Mulai minggu ni Sparkling Mango, Peach, Kiwi, Strawberry Lychee dan Honey Yuzu dah ada di semua cawangan. Sila semak resepi di kaunter.", br: ["sa", "tp", "pa"], pin: true, reads: { Amaan: now - 19 * 3600e3, Nadia: now - 18 * 3600e3, Syazwan: now - 17 * 3600e3, Amirul: now - 16 * 3600e3, Izzah: now - 10 * 3600e3 } }];
     S.promos ||= [
-      { id: 1, name: "Kad cop musang", code: "", kind: "free", val: 0, note: "10 cop = 1 air percuma, staf tebus di portal staf", br: ["sa", "tp", "pa"], on: true, uses: 214 },
+      { id: 1, name: "Beli 3 Percuma 1", code: "", kind: "free", val: 0, note: "Dalam satu order, air ke-4 percuma (paling murah)", br: ["sa", "tp", "pa"], on: true, uses: 214 },
       { id: 2, name: "Kod game Musang Kejar", code: "MUSANG-XXXX", kind: "pct", val: 10, note: "Satu telefon satu kod, sekali guna", br: ["sa", "tp", "pa"], on: true, uses: 37 }
     ];
     S.promos = S.promos.filter(p => !(p.id === 3 && p.name === "Muka Comel"));
-    S.promos.forEach(p => { if (p.id === 1 && p.name === "Beli 3 Percuma 1") { p.name = "Kad cop musang"; p.note = "10 cop = 1 air percuma, staf tebus di portal staf"; } }); // owner 21 Dec
+    S.promos.forEach(p => { if (p.id === 1 && p.name === "Kad cop musang") { p.name = "Beli 3 Percuma 1"; p.note = "Dalam satu order, air ke-4 percuma (paling murah)"; } }); // owner 23 Dec: back to per-order
     S.used ||= [{ code: "MUSANG-7KQ2", t: now - 2.5 * 3600e3, b: "sa", by: "Amaan" }, { code: "MUSANG-H4ZP", t: now - 27 * 3600e3, b: "pa", by: "Izzah" }];
   };
   seedExtras();
@@ -142,6 +142,23 @@
   const act = (bm, en, k = "") => { S.act.unshift({ t: Date.now(), who: (me() && me().role !== "dev" ? me().name : S.who) || "Akmal", bm, en, k }); S.act = S.act.slice(0, 500); };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
   save();
+  // ---------- shared between phones (26 Dec): stock, stock log, counts, announcements ----------
+  const LV = window.AMBER_LIVE, newKey = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const live = (routes) => { save(); if (typeof V !== "undefined" && routes.includes(V.route) && me() && !document.querySelector("#sheet.on") && !document.activeElement?.matches?.("input,textarea,select")) { const y = window.scrollY; render(); window.scrollTo(0, y); } };
+  if (LV.on) {
+    LV.tree("stock", (t) => {
+      Object.entries(t.q || {}).forEach(([b, o]) => { if (S.stock[b]) Object.entries(o || {}).forEach(([c, q]) => { if (ITEM[c] && typeof q === "number") S.stock[b][c] = q; }); });
+      const add = (list, srv) => { const m = new Map(list.map(x => [x.id || x.t + x.code, x])); Object.values(srv || {}).forEach(x => { if (x && x.id && x.q != null) m.set(x.id, x); }); return [...m.values()]; };
+      S.log = add(S.log, t.log).sort((a, b) => b.t - a.t).slice(0, 200); S.counts = add(S.counts, t.counts);
+      live(["dashboard", "stok", "order", "tally", "kira"]);
+    });
+    LV.tree("ann", (t) => {
+      const demo = (a) => a.title === "Menu baru: Sparkling series" && a.reads && a.reads.Amaan; // made-up example from the first version
+      if (!S.annV) { S.ann.filter(a => !demo(a) && !t[a.id]).forEach(a => { LV.put(`ann/${a.id}`, a); t[a.id] = a; }); S.annV = 1; } // announcements already posted from this device
+      S.ann = Object.values(t).filter(a => a && a.id && a.title).map(a => ({ ...a, br: a.br || [], reads: a.reads || {} }));
+      live(["umum"]);
+    });
+  }
 
   const V = { route: "dashboard", branch: localStorage.getItem("amber-admin-br") || "all", period: 7, filter: "all", q: "", table: false, live: false, err: "" };
   // sign-in + roles (auth.js). Supervisors and staff are locked to their own branch.
@@ -150,30 +167,50 @@
   applyUser();
   const branches = () => V.branch === "all" ? D.BRANCHES : [BR[V.branch]];
 
-  // ---------- data (sample now, Odoo worker later) ----------
-  let SALES = null, ORDERS = null;
-  const buildSample = () => {
-    const now = D.myNow(), frac = D.openFrac(now);
-    SALES = {}; D.BRANCHES.forEach(b => {
-      SALES[b.id] = [];
-      for (let i = 60; i >= 0; i--) { const d = new Date(now.getTime() - i * 864e5); SALES[b.id].push({ d, ...D.daySales(b, d, i === 0 ? frac : 1) }); }
-    });
-    // "today so far" vs "yesterday at the same time"
-    SALES._yNow = {}; D.BRANCHES.forEach(b => { SALES._yNow[b.id] = D.daySales(b, new Date(now.getTime() - 864e5), frac); });
-    ORDERS = D.sampleAppOrders(now);
+  // ---------- sales from the Odoo POS (sales.js) ----------
+  // SALES[branch] = 61 days, oldest first, the last one is today so far. null until the worker has answered.
+  // A sales day runs 4 am to 4 am, so a weekend night that ends after midnight stays in one day.
+  let SALES = null, ORDERS = [];
+  const bizNow = () => new Date(D.myNow().getTime() - 4 * 3600e3);
+  const useSales = () => {
+    const d = SL.X.data; V.live = !!d && !SL.X.err;
+    if (!d) { SALES = null; ORDERS = []; return; }
+    const zero = () => ({ rm: 0, cups: 0, app: 0, appRm: 0 }), dates = Object.values(d.sales)[0].map(x => x.date);
+    SALES = { _yNow: {} }; // a branch code only brings its own branch: the others stay at zero and are never shown
+    D.BRANCHES.forEach(b => { SALES[b.id] = (d.sales[b.id] || dates.map(date => ({ date, ...zero() }))).map(x => ({ ...x, d: new Date(x.date + "T00:00:00Z") })); SALES._yNow[b.id] = d.yNow[b.id] || zero(); });
+    ORDERS = d.orders;
   };
-  const loadLive = async () => {
-    if (!API) return;
-    try {
-      const get = async (p) => { const r = await fetch(API + p, { credentials: "include" }); if (!r.ok) throw new Error(p + " " + r.status); return r.json(); };
-      const [sales, stock, orders] = await Promise.all([get("/admin/sales?days=61"), get("/admin/stock"), get("/admin/orders?limit=12")]);
-      // expected: sales = { sa: [{date:"2026-12-17", rm, cups, app, appRm}], ... }, stock = { sa: { CODE: packs } }, orders = [{id,name,branch,items:[[q,name]],total,pay,time,status}]
-      Object.keys(sales).forEach(b => { if (BR[b]) SALES[b] = sales[b].map(x => ({ ...x, d: new Date(x.date + "T00:00:00Z") })); });
-      SALES._yNow = null;
-      Object.keys(stock).forEach(b => { if (BR[b]) S.stock[b] = { ...S.stock[b], ...stock[b] }; });
-      ORDERS = orders; V.live = true; V.err = ""; render();
-    } catch (e) { V.live = false; V.err = String(e.message || e); render(); }
+  const SALES_PAGES = ["dashboard", "laporan", "ringkasan", "tetapan"];
+  const busyUi = () => !!document.querySelector("#sheet.on, .chart.hov") || !!document.activeElement?.matches?.("input,textarea,select");
+  const loadSales = async (force) => {
+    if (!me() || !SALES_PAGES.some(r => AU.can(r))) return;
+    const had = SL.X.data, err = SL.X.err; await SL.load(); useSales();
+    if (SALES_PAGES.includes(V.route) && (force || !had || err !== SL.X.err || (V.route === "dashboard" && !busyUi()))) { const y = window.scrollY; render(); window.scrollTo(0, y); }
   };
+  const seesAll = () => ["boss", "dev"].includes(me()?.role);
+  // shown wherever sales are missing: says what is wrong and how to fix it. No made-up numbers.
+  const salesGate = () => {
+    const e = SL.X.err || (SL.code() ? "" : "none"), boss = seesAll();
+    if (!e) return `<section class="card sg"><div class="sg-h"><span class="ic">${ic("clock")}</span><div><h3>${tn("Mengambil jualan dari Odoo...", "Getting sales from Odoo...")}</h3><p>${tn("Selalunya beberapa saat sahaja.", "Usually just a few seconds.")}</p></div></div></section>`;
+    const T = {
+      none: [L("Sambung jualan sebenar", "Connect real sales"), boss ? L("Jualan dari POS Odoo dikunci dengan satu kod, supaya orang luar tak boleh tengok. Buat sekali sahaja untuk peranti ini.", "Sales from the Odoo POS are locked with a code, so outsiders can't see them. You do this once on this device.") : L("Minta kod jualan cawangan anda dari bos, kemudian tampal di sini. Sekali sahaja untuk peranti ini.", "Ask the boss for your branch's sales code and paste it here. Once on this device.")],
+      code: [L("Kod jualan tak sepadan", "The sales code does not match"), boss ? L("Kod di peranti ini tak sama dengan SALES_KEY dalam Cloudflare. Salin semula kod di bawah ke Cloudflare, atau tampal kod yang betul di sini.", "The code on this device is not the same as SALES_KEY in Cloudflare. Copy the code below to Cloudflare again, or paste the right one here.") : L("Minta kod cawangan yang terbaru dari bos.", "Ask the boss for the latest branch code.")],
+      no_key: [L("SALES_KEY belum ada dalam Cloudflare", "SALES_KEY is not in Cloudflare yet"), boss ? L("Kod dah ada di peranti ini. Tinggal simpan dalam Cloudflare ikut langkah di bawah.", "The code is ready on this device. Save it in Cloudflare with the steps below.") : L("Bos belum siap sambung jualan.", "The boss has not finished connecting sales.")],
+      net: [L("Tak dapat hubungi worker Odoo", "Can't reach the Odoo worker"), L("Semak internet. Kalau internet okay, worker.js dalam Cloudflare mungkin masih versi lama dan perlu ditampal semula.", "Check the internet. If that's fine, worker.js in Cloudflare may still be the old version and needs to be pasted again.")],
+      slow: [L("Terlalu banyak cubaan kod", "Too many code attempts"), L("Tunggu seminit, kemudian cuba lagi.", "Wait a minute, then try again.")],
+      odoo: [L("Odoo tak menjawab", "Odoo is not answering"), L("Worker okay tapi Odoo gagal beri angka jualan. Cuba lagi sebentar. Kalau berterusan, semak kunci API Odoo.", "The worker is fine but Odoo did not return sales. Try again shortly. If it goes on, check the Odoo API key.")]
+    }[e];
+    const steps = boss && SL.code() && ["none", "code", "no_key", "net"].includes(e);
+    return `<section class="card sg" translate="no"><div class="sg-h"><span class="ic">${ic(e === "none" ? "lock" : "alert")}</span><div><h3>${esc(T[0])}</h3><p>${esc(T[1])}</p></div></div>
+      ${steps ? `<div class="sg-code"><code>${esc(SL.code())}</code><button class="btn sec sm" data-slcopy="${esc(SL.code())}">${ic("file")}${L("Salin kod", "Copy code")}</button></div>
+      <ol class="sg-st"><li>${L("Tekan <b>Salin kod</b>.", "Tap <b>Copy code</b>.")}</li>
+        <li>${L(`Buka <a href="${CF_LINK}" target="_blank" rel="noopener">worker amber-odoo di Cloudflare</a>, tab <b>Settings</b>, bahagian <b>Variables and Secrets</b>, tekan <b>Add</b>.`, `Open <a href="${CF_LINK}" target="_blank" rel="noopener">the amber-odoo worker in Cloudflare</a>, <b>Settings</b> tab, <b>Variables and Secrets</b>, tap <b>Add</b>.`)}</li>
+        <li>${L("Type: <b>Secret</b>. Name: <b>SALES_KEY</b>. Value: tampal kod. Tekan <b>Deploy</b>.", "Type: <b>Secret</b>. Name: <b>SALES_KEY</b>. Value: paste the code. Tap <b>Deploy</b>.")}</li>
+        <li>${L("Balik sini dan tekan <b>Semak sambungan</b>.", "Come back here and tap <b>Check connection</b>.")}</li></ol>` : ""}
+      ${["none", "code"].includes(e) ? `<div class="sg-in"><input id="slcode" type="password" autocomplete="off" aria-label="${esc(L("Kod jualan", "Sales code"))}" placeholder="${esc(boss ? L("Dah ada kod? Tampal di sini", "Already have a code? Paste it here") : L("Tampal kod cawangan", "Paste the branch code"))}"><button class="btn sec" data-slsave>${L("Sambung", "Connect")}</button></div>` : ""}
+      <div class="sg-b">${boss && !SL.code() ? `<button class="btn pri" data-slmake>${ic("key")}${L("Buat kod baru", "Make a new code")}</button>` : ""}${SL.code() ? `<button class="btn pri" data-slcheck>${ic("link")}${L("Semak sambungan", "Check connection")}</button>` : ""}</div></section>`;
+  };
+  const CF_LINK = "https://dash.cloudflare.com/?to=/:account/workers/services/view/amber-odoo/production/settings";
 
   const st = (q, it) => q <= 0 ? "crit" : q <= it.alert ? "warn" : "ok";
   const ST = { ok: ["Cukup", "OK", "check"], warn: ["Rendah", "Low", "alert"], crit: ["Habis", "Out", "x"] };
@@ -212,10 +249,8 @@
     $("#tabbar").innerHTML = [["dashboard", "Dashboard", "dash"], ["stok", "Stok", "box"], ["order", "Order", "truck"], ["kira", "Kira", "count"], ["umum", "Berita", "bell"]].filter(([id]) => AU.can(id)).slice(0, 3).map(([id, t, i]) =>
       `<a href="#${id}" class="${V.route === id ? "on" : ""}">${ic(i)}<span>${t}</span>${id === "stok" && low ? `<span class="pip num">${low}</span>` : ""}</a>`).join("") + `<button data-drawer>${ic("menu")}<span>Lagi</span></button>`;
     const rb = $("#ribbon");
-    if (["menu", "checklist", "tunai", "sisa", "maklum", "akses", "syif", "kira", "resepi"].includes(V.route)) { rb.className = "ribbon off"; rb.innerHTML = ""; }
-    else if (V.live) { rb.className = "ribbon live"; rb.innerHTML = `<i class="pulse"></i><span><b>Live dari Odoo.</b> Data dikemas kini terus dari sistem.</span>`; }
-    else if (API && V.err) { rb.className = "ribbon"; rb.innerHTML = `<i class="pulse"></i><span><b>Odoo tak dapat dihubungi.</b> Sekarang tunjuk data contoh.</span>`; }
-    else { rb.className = "ribbon"; rb.innerHTML = `<i class="pulse"></i><span><b>Data contoh.</b> Nombor jualan dan order di sini belum sebenar. Ia akan jadi live bila Odoo disambung.</span>`; }
+    if (!SALES || !["dashboard", "laporan", "ringkasan"].includes(V.route)) { rb.className = "ribbon off"; rb.innerHTML = ""; }
+    else { const t = hm(SL.X.data.at); rb.className = V.live ? "ribbon live" : "ribbon"; rb.innerHTML = `<i class="pulse"></i><span>${V.live ? tn(`Jualan sebenar dari POS Odoo, setakat ${t}.`, `Real sales from the Odoo POS, as of ${t}.`) : tn(`Odoo tak dapat dihubungi sekarang. Ini angka terakhir, setakat ${t}.`, `Can't reach Odoo right now. These are the last numbers, as of ${t}.`)}</span>`; }
   };
 
   // ---------- charts ----------
@@ -281,27 +316,30 @@
     const bs = branches(); const cur = { rm: 0, cups: 0, app: 0, appRm: 0 }, prev = { rm: 0, cups: 0, app: 0, appRm: 0 };
     bs.forEach(b => {
       const s = SALES[b.id];
-      if (p === 1) { ["rm", "cups", "app", "appRm"].forEach(k => { cur[k] += s.at(-1)[k]; prev[k] += SALES._yNow ? SALES._yNow[b.id][k] : s.at(-2)[k]; }); }
+      if (p === 1) { ["rm", "cups", "app", "appRm"].forEach(k => { cur[k] += s.at(-1)[k]; prev[k] += SALES._yNow[b.id][k]; }); }
       else { const c = s.slice(0, -1); c.slice(-p).forEach(x => ["rm", "cups", "app", "appRm"].forEach(k => cur[k] += x[k])); c.slice(-2 * p, -p).forEach(x => ["rm", "cups", "app", "appRm"].forEach(k => prev[k] += x[k])); }
     });
     return { cur, prev };
   };
-  const delta = (c, p) => { if (!p) return ""; const d = (c - p) / p * 100; const up = d >= 0; return `<span class="delta ${up ? "up" : "dn"}">${ic(up ? "up" : "down")}${Math.abs(d).toFixed(1)}%</span>`; };
+  const delta = (c, p) => { if (!(p > 0)) return ""; const d = (c - p) / p * 100; const up = d >= 0; return `<span class="delta ${up ? "up" : "dn"}">${ic(up ? "up" : "down")}${Math.abs(d).toFixed(1)}%</span>`; };
   const daily = (k, n = 14) => { const out = Array(n).fill(0); branches().forEach(b => SALES[b.id].slice(0, -1).slice(-n).forEach((x, i) => out[i] += x[k])); return out; };
 
   const isOpen = (now = D.myNow()) => { const h = now.getUTCHours() + now.getUTCMinutes() / 60, wd = now.getUTCDay(); const close = wd === 0 || wd === 6 ? D.HOURS.closeWeekend : D.HOURS.close; return h >= D.HOURS.open && h < close; };
   const greet = () => { const h = D.myNow().getUTCHours(); return h < 12 ? "Selamat pagi" : h < 14 ? "Selamat tengah hari" : h < 19 ? "Selamat petang" : "Selamat malam"; };
 
+  const drinkImg = (n) => (D.APP_MENU.find(m => m.name === n) || {}).img || (/^(Caramel|Hazelnut|Vanilla) Latte$/.test(n) ? "flavoured-latte" : /^(Caramel|Hazelnut|Vanilla) Chocolate$/.test(n) ? "flavoured-chocolate" : "");
   const vDashboard = () => {
-    const now = D.myNow(), open = isOpen(now), p = V.period, { cur, prev } = periodStats(p);
+    const now = D.myNow(), open = isOpen(now), p = V.period, on = !!SALES, { cur, prev } = on ? periodStats(p) : {};
     const low = lowList(); const crit = low.filter(x => x.s === "crit").length;
     const prevLbl = p === 1 ? "berbanding semalam, masa yang sama" : `berbanding ${p} hari sebelumnya`;
-    const span = (b) => p === 1 ? [SALES[b.id].at(-1)] : SALES[b.id].slice(0, -1).slice(-p);
-    const bs = branches(), tot = D.BRANCHES.reduce((a, b) => a + sum(span(b), "rm"), 0) || 1;
+    const span = (b) => !on ? [] : p === 1 ? [SALES[b.id].at(-1)] : SALES[b.id].slice(0, -1).slice(-p);
+    const bs = branches(), tot = Math.max(1, D.BRANCHES.reduce((a, b) => a + sum(span(b), "rm"), 0));
     const orders = ORDERS.filter(o => V.branch === "all" || o.branch === V.branch);
-    // top drinks (SAMPLE split of cups by weight)
-    const r = D.rng(D.hash("top" + V.branch + p)); const wsum = D.DRINKS.reduce((a, d) => a + d.w, 0);
-    const top = D.DRINKS.map(d => ({ ...d, q: Math.round(cur.cups * d.w / wsum * (0.85 + r() * 0.3)) })).sort((a, b) => b.q - a.q).slice(0, 6);
+    // top drinks by cups, hot and iced together
+    const qs = {}; if (on) bs.forEach(b => Object.entries(SL.X.data.top[p][b.id] || {}).forEach(([n, q]) => { qs[n] = (qs[n] || 0) + q; }));
+    const top = Object.entries(qs).map(([name, q]) => ({ name, q, img: drinkImg(name) })).filter(d => d.q > 0).sort((a, b) => b.q - a.q).slice(0, 6);
+    // sales of POS that belong to no branch (the Event POS), so the total here can be squared with Odoo
+    const ot = on && V.branch === "all" ? SL.X.data.others || [] : [], other = p === 1 ? ot.at(-1) || 0 : ot.slice(0, -1).slice(-p).reduce((a, x) => a + x, 0);
     const topMax = top[0]?.q || 1;
     return `<div class="view">
     <section class="hero">
@@ -318,7 +356,7 @@
       </div>
     </section>
 
-    <div class="toolbar"><h2>Prestasi</h2><div class="grow"></div>
+    ${on ? `<div class="toolbar"><h2>Prestasi</h2><div class="grow"></div>
       <div class="seg" role="group" aria-label="Tempoh">${[[1, "Hari ini"], [7, "7 hari"], [30, "30 hari"]].map(([v, t]) => `<button data-period="${v}" aria-pressed="${p === v}">${t}</button>`).join("")}</div>
     </div>
     <div class="kpis">
@@ -327,6 +365,8 @@
       <div class="card kpi"><div class="lab"><span class="ic">${ic("phone")}</span>Order app</div>${spark(daily("app"))}<div class="val num">${int(cur.app)}</div><div class="foot">${delta(cur.app, prev.app)}<span class="num">${rm(cur.appRm)}</span></div></div>
       <a href="#stok" class="card kpi${low.length ? " alert" : ""}"><div class="lab"><span class="ic">${ic("alert")}</span>Stok perlu order</div><div class="val num">${low.length}<small style="margin-left:6px">item</small></div><div class="foot">${crit ? `<span class="chip crit">${ic("x")}${crit} habis</span>` : `<span class="chip ok">${ic("check")}Tiada yang habis</span>`}<span class="link">Lihat ${ic("right")}</span></div></a>
     </div>
+
+    ${other ? `<div class="note" style="margin-top:14px">${ic("info")}<span>${tn(`Tidak termasuk ${rm(other)} dari POS Event atau POS lain yang bukan milik tiga cawangan ini.`, `Not included: ${rm(other)} from the Event POS or other POS outside these three branches.`)}</span></div>` : ""}
 
     <div class="grid2">
       <section class="card">
@@ -337,7 +377,7 @@
       </section>
       <section class="card">
         <div class="ch"><div><h3>Air paling laris</h3><p>${p === 1 ? "Hari ini" : `${p} hari terakhir`}</p></div></div>
-        <div class="cb"><div class="drinks">${top.map((d, i) => `<div class="drk"><span class="rp-rk">${i + 1}</span><span class="ph"><img src="../img/sm/${d.img}.webp" alt="" loading="lazy"></span><div><div class="nm" translate="no">${esc(d.name)}</div><div class="bar"><i style="width:${d.q / topMax * 100}%"></i></div></div><div class="q num">${int(d.q)}<small>cawan</small></div></div>`).join("")}</div></div>
+        <div class="cb"><div class="drinks">${top.map((d, i) => `<div class="drk"><span class="rp-rk">${i + 1}</span><span class="ph">${d.img ? `<img src="../img/sm/${d.img}.webp" alt="" loading="lazy">` : ic("cup")}</span><div><div class="nm" translate="no">${esc(d.name)}</div><div class="bar"><i style="width:${d.q / topMax * 100}%"></i></div></div><div class="q num">${int(d.q)}<small>cawan</small></div></div>`).join("") || `<div class="empty">${tn("Belum ada jualan dalam tempoh ini", "No sales in this period yet")}</div>`}</div></div>
       </section>
     </div>
 
@@ -349,14 +389,14 @@
         <div class="bv"><b class="num">${rm(v.rm)}</b><span>${p === 1 ? "hari ini" : `${p} hari`}</span></div>
         ${V.branch === "all" ? `<div class="share"><i style="width:${v.rm / tot * 100}%"></i></div>` : `<div class="share"><i style="width:100%"></i></div>`}
         <div class="bf"><span>${ic("cup")}<b class="num">${int(v.cups)}</b> cawan</span><span>${ic("phone")}<b class="num">${int(v.app)}</b> order app</span><span style="color:${lw ? "var(--crit)" : "var(--ok)"}">${ic(lw ? "alert" : "check")}<b class="num">${lw}</b> stok rendah</span></div>
-      </button>`; }).join("")}</div>
+      </button>`; }).join("")}</div>` : salesGate()}
 
     <div class="grid2">
-      <section class="card">
+      ${on ? `<section class="card">
         <div class="ch"><div><h3>Order app terkini</h3><p>Order dari app Amber, terus ke cawangan</p></div></div>
         <div class="cb"><div class="orders">${orders.length ? orders.slice(0, 7).map(o => { const b = BR[o.branch]; const sc = { baru: ["org", "Baru"], buat: ["warn", "Sedang buat"], siap: ["ok", "Siap"] }[o.status] || ["mute", o.status];
-          return `<div class="ord"><span class="oa" style="--c:${b.color}">${esc(o.name[0])}</span><div><div class="on"><span translate="no">${esc(o.name)}</span><em translate="no">${esc(o.id)}</em><span class="chip ${sc[0]}">${sc[1]}</span></div><div class="oi" translate="no">${esc(o.items.map(([q, n]) => `${q}× ${n}`).join(", "))}</div></div><div class="ot"><b class="num">${rm(o.total, 2)}</b><small>${esc(b.name)} · ${tn(ago(o.time), ago(o.time))}</small></div></div>`; }).join("") : `<div class="empty">Tiada order lagi</div>`}</div></div>
-      </section>
+          return `<div class="ord"><span class="oa" style="--c:${b.color}">${esc((o.name || "?")[0])}</span><div><div class="on"><span translate="no">${esc(o.name)}</span><em translate="no">${esc(o.id)}</em><span class="chip ${sc[0]}">${sc[1]}</span></div><div class="oi" translate="no">${esc(o.items.map(([q, n]) => `${q}× ${n}`).join(", "))}</div></div><div class="ot"><b class="num">${rm(o.total, 2)}</b><small>${esc(b.name)} · ${tn(ago(o.time), ago(o.time))}</small></div></div>`; }).join("") : `<div class="empty">Tiada order lagi</div>`}</div></div>
+      </section>` : ""}
       <section class="card">
         <div class="ch"><div><h3>Stok rendah</h3><p>Sampai paras amaran setiap bahan</p></div><div class="grow"></div><a class="link" href="#order">Buat order ${ic("right")}</a></div>
         <div class="cb"><div class="low">${low.length ? low.slice(0, 6).map(x => `<div class="lw"><div><b>${esc(x.it.name)}</b><small><i class="dot" style="--c:${BR[x.b].color}"></i>${BR[x.b].name} · tinggal <b class="num">${pk(x.q)}</b> ${x.it.unit} · amaran ${pk(x.it.alert)}</small></div>${chipSt(x.s)}</div>`).join("") + (low.length > 6 ? `<a class="link" href="#stok" style="margin-top:4px">+${low.length - 6} lagi ${ic("right")}</a>` : "") : `<div class="empty"><img src="../img/logo-mark-o.png" alt="">Semua stok cukup</div>`}</div></div>
@@ -496,8 +536,10 @@
         <div class="fld"><label for="wa">Nombor WhatsApp ${esc(supplierName())}</label><input id="wa" inputmode="tel" placeholder="contoh 012-345 6789" value="${esc(S.wa)}"><div class="hint">Disimpan dalam peranti ini.</div></div>
         <div class="fld"><label for="who">Nama anda (untuk rekod stok)</label><input id="who" placeholder="contoh Akmal" value="${esc(S.who)}"></div>
         <div><button class="btn pri" data-savesettings>${ic("check")}Simpan</button></div></div></section>
-      <section class="card"><div class="ch"><div><h3>Sambungan Odoo</h3><p>Sumber data jualan, order dan stok</p></div></div><div class="cb" style="display:flex;flex-direction:column;gap:12px">
-        <div class="note">${ic(V.live ? "check" : "link")}<span>${V.live ? "<b>Disambung.</b> Data datang terus dari Odoo." : API ? "<b>Odoo tak dapat dihubungi.</b> Semak worker Cloudflare." : "<b>Belum disambung.</b> Bila worker Cloudflare siap, admin ini akan guna data Odoo sebenar dan stok dikongsi antara semua staf."}</span></div>
+      <section class="card"><div class="ch"><div><h3>Sambungan Odoo</h3><p>${tn("Sumber angka jualan dan order app", "Where sales and app order numbers come from")}</p></div></div><div class="cb" style="display:flex;flex-direction:column;gap:12px">
+        ${SALES ? `<div class="note">${ic(V.live ? "check" : "alert")}<span>${V.live ? L("<b>Jualan disambung.</b> Angka datang terus dari POS Odoo.", "<b>Sales connected.</b> Numbers come straight from the Odoo POS.") : L("<b>Odoo tak dapat dihubungi sekarang.</b> Admin akan cuba lagi sendiri.", "<b>Can't reach Odoo right now.</b> Admin will try again by itself.")}</span></div>
+        ${seesAll() && SL.X.codes ? `<div class="sg-br" translate="no"><b>${L("Kod jualan untuk cawangan", "Sales codes for branches")}</b><small>${L("Beri kepada owner atau supervisor cawangan. Kod ini nampak jualan cawangan itu sahaja.", "Give it to that branch's owner or supervisor. It shows that branch's sales only.")}</small>${D.BRANCHES.map(b => `<button class="btn sec sm" data-slcopy="${esc(SL.X.codes[b.id])}"><i class="dot" style="--c:${b.color}"></i>${L("Salin kod", "Copy code")} ${esc(b.name)}</button>`).join("")}</div>` : ""}
+        <div><button class="btn sec" data-slforget>${ic("x")}${tn("Buang kod jualan dari peranti ini", "Remove the sales code from this device")}</button></div>` : `<div class="note">${ic("link")}<span>${tn("Jualan belum disambung di peranti ini. Buka Dashboard untuk sambung.", "Sales are not connected on this device yet. Open the Dashboard to connect.")} <a href="#dashboard">Dashboard</a></span></div>`}
         <div class="note">${ic("lock")}<span>${L("<b>Log masuk & PIN:</b> semua orang masuk dengan PIN. Hanya bos boleh tukar PIN admin, developer atau staf.", "<b>Sign-in & PINs:</b> everyone signs in with a PIN. Only the boss can change the admin, developer or staff PINs.")}</span></div>
         <div><button class="btn pri" data-pinlist>${ic("key")}${L("Tukar PIN", "Change PINs")}</button></div>
         <div><button class="btn sec" data-reset>${ic("count")}Set semula data contoh</button></div></div></section>
@@ -536,12 +578,11 @@
       </div>
       <aside><section class="card"><div class="ch"><div><h3>Pengumuman baru</h3><p>Terus nampak di portal staf</p></div></div><div class="cb" style="display:flex;flex-direction:column;gap:14px">
         <div class="fld"><label for="anT">Tajuk</label><input id="anT" placeholder="contoh Mesyuarat Isnin 3 ptg"></div>
-        <div class="fld"><label for="anB">Mesej</label><textarea id="anB" placeholder="Tulis notis untuk staf..."></textarea></div>
+        <div class="fld"><label for="anB">Mesej</label><textarea id="anB" placeholder="Tulis notis untuk staf..."></textarea><div class="hint">${tn("Semua telefon staf terus nampak. Jangan tulis perkara sulit (gaji, PIN, IC).", "Shows on every staff phone at once. Don't write anything private (pay, PINs, IC numbers).")}</div></div>
         <div class="fld"><label>Hantar ke</label><div class="checks">${D.BRANCHES.map(b => `<label class="ck"><input type="checkbox" value="${b.id}" data-anbr ${V.branch === "all" || V.branch === b.id ? "checked" : ""}><i class="dot" style="--c:${b.color}"></i>${b.name}</label>`).join("")}</div></div>
         <div class="fld"><label>Siapa boleh baca</label><div class="audseg" role="radiogroup"><label><input type="radio" name="anA" value="all" checked><span>${ic("users")}Semua staf</span></label><label><input type="radio" name="anA" value="sv"><span>${ic("lock")}Supervisor sahaja</span></label></div><small class="hint">Supervisor sahaja: untuk hal duit, disiplin atau perkara sulit.</small></div>
         <label class="ck"><input type="checkbox" id="anP">Sematkan di atas</label>
-        <button class="btn pri" data-postann>${ic("send")}Hantar pengumuman</button>
-        <p class="sub">Nama staf ialah contoh sehingga senarai sebenar dimasukkan.</p></div></section></aside>
+        <button class="btn pri" data-postann>${ic("send")}Hantar pengumuman</button></div></section></aside>
     </div></div>`;
   };
 
@@ -565,20 +606,20 @@
   // promo (owner 21 Dec): game removed, one promo = buy N free 1 on the phone stamp card. Edited here, read live by the app and staff portal.
   const vPromo = () => { const P = OP.promo(), boss = ["boss", "dev"].includes(me()?.role), d = (V.pdDirty && V.pd) || (V.pd = { ...P }), n = Math.max(1, Math.min(20, +d.n || 3));
     const dirty = ["on", "n", "title", "text"].some(k => String(d[k]) !== String(P[k]));
-    return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>${L("Promo", "Promo")}</h2><p class="sub">${L("Promo kad cop dalam app. Tukar di sini, app dan portal staf terus ikut.", "The stamp card promo in the app. Change it here and the app and staff portal follow at once.")}</p></div><div class="grow"></div>${opsLive()}</div>
-    ${loySec()}
+    return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>${L("Promo", "Promo")}</h2><p class="sub">${L("Promo beli & percuma dalam app. Tukar di sini, app dan portal staf terus ikut.", "The buy & get free promo in the app. Change it here and the app and staff portal follow at once.")}</p></div><div class="grow"></div>${opsLive()}</div>
+    <div class="note" style="margin-bottom:16px">${ic("star")}<span>${L(`<b>Cara kira (23 Dis):</b> dalam satu order, setiap air ke-${Math.max(1, Math.min(20, +P.n || 3)) + 1} percuma (air paling murah). App kira sendiri dan order WhatsApp tunjuk air percuma. Kad cop ditutup.`, `<b>How it works (23 Dec):</b> in one order, every drink no. ${Math.max(1, Math.min(20, +P.n || 3)) + 1} is free (the cheapest). The app works it out and the WhatsApp order shows the free drink. The stamp card is off.`)}</span></div>
     <div class="grid2" style="margin-top:0">
       <section class="card pe"><div class="ch"><div><h3>${L("Tetapan promo", "Promo settings")}</h3><p>${boss ? L("Hanya bos boleh ubah.", "Only the boss can change this.") : L("Hanya bos boleh ubah. Anda boleh lihat sahaja.", "Only the boss can change this. You can view it.")}</p></div><div class="grow"></div>
         <button class="tog" role="switch" aria-checked="${!!d.on}" data-pon ${boss ? "" : "disabled"} aria-label="${esc(L("Hidupkan promo", "Turn promo on"))}"><i></i></button></div>
         <div class="cb">
-          <div class="fld"><label>${L("Berapa cawan dibayar untuk 1 percuma", "Paid cups for 1 free")}</label><div class="pe-n"><div class="step"><button data-pn="-1" ${boss ? "" : "disabled"} aria-label="-">−</button><b class="num">${n}</b><button data-pn="1" ${boss ? "" : "disabled"} aria-label="+">+</button></div><span>${tn(`Beli ${n}, percuma 1 (air ke-${n + 1} percuma)`, `Buy ${n}, get 1 free (drink no. ${n + 1} is free)`)}</span></div></div>
+          <div class="fld"><label>${L("Berapa cawan dibayar untuk 1 percuma", "Paid cups for 1 free")}</label><div class="pe-n"><div class="step"><button data-pn="-1" ${boss ? "" : "disabled"} aria-label="-">−</button><b class="num">${n}</b><button data-pn="1" ${boss ? "" : "disabled"} aria-label="+">+</button></div><span>${tn(`Beli ${n} dalam satu order, air ke-${n + 1} percuma`, `Buy ${n} in one order, drink no. ${n + 1} is free`)}</span></div></div>
           <div class="fld"><label for="pTi">${L("Tajuk dalam app", "Title in the app")}</label><input id="pTi" data-pf="title" maxlength="40" value="${esc(d.title || "")}" ${boss ? "" : "disabled"}></div>
           <div class="fld"><label for="pTx">${L("Penerangan dalam app", "Description in the app")}</label><textarea id="pTx" data-pf="text" rows="2" maxlength="120" ${boss ? "" : "disabled"}>${esc(d.text || "")}</textarea></div>
           ${boss ? `<div class="pe-a"><button class="btn pri" data-psave ${dirty ? "" : "disabled"}>${ic("check")}${L("Simpan & terbit", "Save & publish")}</button>${dirty ? `<button class="btn sec" data-preset>${L("Batal", "Undo")}</button>` : `<small class="mute">${L("Tiada perubahan", "No changes")}</small>`}</div>` : ""}
         </div></section>
-      <section class="card pe-pv"><div class="ch"><div><h3>${L("Pratonton dalam app", "Preview in the app")}</h3><p>${d.on ? L("Kad promo di halaman utama app", "Promo card on the app home screen") : L("Promo ditutup: kad ini dan kad cop tak keluar dalam app", "Promo off: this card and the stamp card don't show in the app")}</p></div></div>
+      <section class="card pe-pv"><div class="ch"><div><h3>${L("Pratonton dalam app", "Preview in the app")}</h3><p>${d.on ? L("Kad promo di halaman utama app", "Promo card on the app home screen") : L("Promo ditutup: kad ini tak keluar dan tiada air percuma dalam app", "Promo off: this card doesn't show and no free drinks in the app")}</p></div></div>
         <div class="cb"><div class="pe-card${d.on ? "" : " off"}"><span class="pe-free">PERCUMA</span><b translate="no">${esc(d.title || "")}</b><p translate="no">${esc(d.text || "")}</p><div class="pe-bar">${Array.from({ length: n }, () => `<i></i>`).join("")}<i class="g">FREE</i></div></div>
-        <p class="sub" style="margin-top:12px">${L("Cop dikira ikut nombor telefon. Staf tambah cop dan tebus di portal staf > Kedai > Kad cop pelanggan.", "Stamps are kept by phone number. Staff add and redeem them in staff portal > Shop > Customer stamp card.")}</p></div></section>
+        <p class="sub" style="margin-top:12px">${L("Tulis penerangan ikut cara kira dalam satu order, contoh: Beli 3 air dalam satu order, air ke-4 kami belanja.", "Describe the per-order rule, e.g. Buy 3 drinks in one order, the 4th is on us.")}</p></div></section>
     </div></div>`; };
   const openPromo = () => {
     $("#sheet").innerHTML = `<div class="sh"><h3>Promo baru</h3><button class="ibtn" data-close aria-label="Tutup">${ic("x")}</button></div>
@@ -596,10 +637,11 @@
   const nightText = () => {
     const now = D.myNow(), lines = [];
     let tot = 0, cups = 0, app = 0;
-    D.BRANCHES.forEach(b => { const x = SALES[b.id].at(-1), full = V.live ? x : D.daySales(b, now, 1); tot += full.rm; cups += full.cups; app += full.app; lines.push(`• ${b.name}: ${rm(full.rm)} (${int(full.cups)} cawan)`); });
+    branches().forEach(b => { const full = SALES[b.id].at(-1); tot += full.rm; cups += full.cups; app += full.app; lines.push(`• ${b.name}: ${rm(full.rm)} (${int(full.cups)} cawan)`); });
     const low = lowList(D.BRANCHES.map(b => b.id)), crit = low.filter(x => x.s === "crit");
-    const topD = [...D.DRINKS].sort((a, b) => b.w - a.w)[0];
-    return `🦊 *Ringkasan Amber, ${dLongBM(now)}*\n\n💰 *Jualan: ${rm(tot)}*\n${lines.join("\n")}\n\n☕ ${int(cups)} cawan · 📱 ${int(app)} order app\n🏆 Paling laris: ${topD.name}\n\n` +
+    const qs = {}; Object.values(SL.X.data.top[1]).forEach(o => Object.entries(o).forEach(([n, q]) => { qs[n] = (qs[n] || 0) + q; }));
+    const topD = Object.entries(qs).sort((a, b) => b[1] - a[1])[0];
+    return `🦊 *Ringkasan Amber, ${dLongBM(now)}*\n\n💰 *Jualan: ${rm(tot)}*\n${lines.join("\n")}\n\n☕ ${int(cups)} cawan · 📱 ${int(app)} order app\n${topD ? `🏆 Paling laris: ${topD[0]}\n` : ""}\n` +
       (low.length ? `⚠️ *Stok perlu order: ${low.length} item*${crit.length ? ` (${crit.length} habis)` : ""}\n` + low.slice(0, 5).map(x => `• ${x.it.name}, ${BR[x.b].name}: tinggal ${pk(x.q)} ${x.it.unit}`).join("\n") + (low.length > 5 ? `\n• +${low.length - 5} lagi` : "") : "✅ Semua stok cukup") +
       `\n\nBuka admin: ${location.host}${location.pathname.replace(/[^/]*$/, "")}`;
   };
@@ -616,8 +658,8 @@
           ${[["cash", "Jualan setiap cawangan", "Jumlah RM dan cawan hari ini."], ["phone", "Order app", "Berapa order masuk dari app."], ["star", "Air paling laris", "Air nombor satu hari ini."], ["alert", "Stok perlu order", "Bahan yang sampai paras amaran, ikut cawangan."], ["clip", "Checklist tutup kedai", "Cawangan mana belum tutup dengan betul (lepas 22 Dis)."]].map(([i, t, d]) => `<div class="ft"><span class="fi">${ic(i)}</span><div><b>${t}</b><small>${d}</small></div></div>`).join("")}
         </div></div></section>
       </div>
-      <aside><div class="phone tg"><div class="wa-head"><span class="wav" style="background:linear-gradient(135deg,#E8662F,#A9330B)">🦊</span><div><b>Amber Bot</b><small>Pratonton malam ini (data contoh)</small></div></div>
-        <div class="wa-body"><div class="bubble in" translate="no">${esc(nightText()).replace(/\*(.+?)\*/g, "<b>$1</b>")}<span class="tm">11:45 ${en() ? "pm" : "mlm"}</span></div></div></div>
+      <aside><div class="phone tg"><div class="wa-head"><span class="wav" style="background:linear-gradient(135deg,#E8662F,#A9330B)">🦊</span><div><b>Amber Bot</b><small>Pratonton malam ini </small></div></div>
+        <div class="wa-body"><div class="bubble in" translate="no">${SALES ? esc(nightText()).replace(/\*(.+?)\*/g, "<b>$1</b>") : esc(L("Sambung jualan dalam Dashboard dulu.", "Connect sales on the Dashboard first."))}<span class="tm">11:45 ${en() ? "pm" : "mlm"}</span></div></div></div>
         <div class="sendbar"><button class="btn sec" data-copynight>${ic("file")}Salin teks</button></div></aside>
     </div></div>`;
 
@@ -642,7 +684,7 @@
   const isReal = (b) => ["tp", "sa", "pa"].includes(b); // 21 Dec: all three branches have real stock sheets
   const RCODES = () => new Set(Object.values(S.rcp).flatMap(r => r.map(x => x[0])));
   const costCup = (d) => (S.rcp[d] || []).reduce((a, [c, q]) => { const it = ITEM[c]; return a + (it && it.size ? q / it.size * it.cost : 0); }, 0);
-  const DPRICE = { "Caramel Latte": 10.9, "Hazelnut Latte": 10.9, "Vanilla Latte": 10.9, "Hazelnut Chocolate": 8.9, "Caramel Chocolate": 8.9, "Vanilla Chocolate": 8.9, "Signature Amber Latte": 11.9, "Mocha": 11.9, "Salted Caramel Macchiato": 11.9, "Spanish Latte": 9.9, "Cappuccino": 8.9, "Cafe Latte": 8.9, "Americano": 5.9, "Honey Matcha Latte": 11.9, "Strawberry Matcha Latte": 11.9, "Matcha Latte": 9.9, "Blackforest Chocolate": 11.9, "Strawberry Chocolate": 11.9, "Signature Chocolate": 7.9, "Australian Chocolate": 6.9, "Strawberry Chocolate Frappe": 12.9, "Double Chocolate Frappe": 11.9, "Mocha Frappe": 11.9, "Matcha Frappe": 11.9, "Hazelnut Choc Frappe": 11.9, "Strawberry Matcha Frappe": 12.9, "Sparkling Honey Yuzu": 6.9, "Sparkling Mango": 6.9, "Sparkling Peach": 6.9, "Sparkling Strawberry Lychee": 6.9, "Sparkling Kiwi": 6.9 };
+  const DPRICE = { "Caramel Latte": 10.9, "Hazelnut Latte": 10.9, "Vanilla Latte": 10.9, "Hazelnut Chocolate": 8.9, "Caramel Chocolate": 8.9, "Vanilla Chocolate": 8.9, "Signature Amber Latte": 11.9, "Mocha": 11.9, "Salted Caramel Macchiato": 11.9, "Spanish Latte": 9.9, "Cappuccino": 8.9, "Cafe Latte": 8.9, "Americano": 5.9, "Honey Matcha Latte": 11.9, "Strawberry Matcha Latte": 11.9, "Matcha Latte": 9.9, "Blackforest Chocolate": 11.9, "Strawberry Chocolate": 11.9, "Signature Chocolate": 7.9, "Australian Chocolate": 6.9, "Strawberry Chocolate Frappe": 12.9, "Double Chocolate Frappe": 11.9, "Mocha Frappe": 12.9, "Matcha Frappe": 11.9, "Hazelnut Choc Frappe": 12.9, "Strawberry Matcha Frappe": 12.9, "Sparkling Honey Yuzu": 6.9, "Sparkling Mango": 6.9, "Sparkling Peach": 6.9, "Sparkling Strawberry Lychee": 6.9, "Sparkling Kiwi": 6.9 };
   const countsOf = (b) => S.counts.filter(c => c.b === b).sort((x, y) => x.t - y.t);
   const soldFor = (b, base, toT) => S.sold[b]?.[base.id] || (isReal(b) ? {} : D.sampleSold(BR[b], base.t, toT));
   const soldIsSample = (b, base) => !S.sold[b]?.[base.id] && !isReal(b);
@@ -956,13 +998,14 @@
     if (by) S.who = by;
     const have = S.stock[SH.b][SH.code] ?? 0;
     S.stock[SH.b][SH.code] = SH.kind === "in" ? have + q : q;
-    S.log.unshift({ t: Date.now(), b: SH.b, code: SH.code, kind: SH.kind, q, by, note }); S.log = S.log.slice(0, 200);
+    const le = { id: newKey(), t: Date.now(), b: SH.b, code: SH.code, kind: SH.kind, q, by, note };
+    S.log.unshift(le); S.log = S.log.slice(0, 200);
+    LV.put(`stock/q/${SH.b}/${SH.code}`, S.stock[SH.b][SH.code]); LV.put(`stock/log/${le.id}`, le);
     S.draft = null;
     const bn = BR[SH.b].name, un = window.AMBER_T[it.unit] || it.unit;
     if (SH.kind === "in") act(`Terima +${pk(q)} ${it.unit} ${it.name} (${bn})`, `Received +${pk(q)} ${un} ${it.en} (${bn})`, "stock");
     else act(`Kira stok ${it.name}: ${pk(q)} ${it.unit} (${bn})`, `Counted ${it.en}: ${pk(q)} ${un} (${bn})`, "stock");
     save();
-    if (API) fetch(API + "/admin/stock/" + (SH.kind === "in" ? "receive" : "count"), { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ branch: SH.b, code: SH.code, qty: q, by, note }) }).catch(() => {});
     closeSheet(); render();
     toast(SH.kind === "in" ? L(`+${pk(q)} ${it.unit} ${it.name} direkod`, `+${pk(q)} ${window.AMBER_T[it.unit] || it.unit} ${it.en} recorded`) : L(`${it.name}: ${pk(q)} ${it.unit} disimpan`, `${it.en}: ${pk(q)} ${window.AMBER_T[it.unit] || it.unit} saved`));
   };
@@ -981,18 +1024,17 @@
 
   // ----- reports: gross profit, cost per cup, month on month (19 Dec) -----
   // Cost per cup = recipe (S.rcp, editable in Resepi) x pack price / pack size from the stock master.
-  // Sales per drink are SAMPLE until the worker brings POS sales; prices = printed menu (D.RPRICE).
-  const RPM = {};
-  const myMid = (y, m, d) => Date.UTC(y, m, d) - 8 * 3600e3; // Malaysia midnight as UTC ms
+  // Sales per drink are real POS sales after line discounts (sales.js); D.RPRICE = printed menu, for the price and margin columns.
+  const myMid = (y, m, d) => Date.UTC(y, m, d) - 4 * 3600e3; // 4 am Malaysia time as UTC ms: a sales day runs 4 am to 4 am
   const repCalc = (bid, from, to) => {
-    const k = bid + from + "-" + to + JSON.stringify(S.rcp).length; if (RPM[k]) return RPM[k];
-    const sold = to > from ? D.sampleSold(BR[bid], from, to) : {}, dr = {}; let cups = 0, rev = 0, cost = 0;
-    Object.entries(sold).forEach(([n, q]) => { const p = D.RPRICE[n]; if (p == null || !q) return; const c = costCup(n); dr[n] = { q, rev: q * p, cost: q * c }; cups += q; rev += q * p; cost += q * c; });
-    return (RPM[k] = { cups, rev, cost, gp: rev - cost, dr });
+    const s = (SL.soldOf(from, to) || {})[bid] || { drinks: {}, other: 0, disc: 0 }, dr = {}, norcp = {}; let cups = 0, rev = 0, cost = 0;
+    Object.entries(s.drinks).forEach(([n, [q, r]]) => { if (!(S.rcp[n] || []).length) { norcp[n] = r; return; } const c = costCup(n); dr[n] = { q, rev: r, cost: q * c }; cups += q; rev += r; cost += q * c; });
+    rev += s.disc; // discounts given on the whole order (negative)
+    return { cups, rev, cost, gp: rev - cost, dr, disc: s.disc, other: s.other + Object.values(norcp).reduce((a, x) => a + x, 0), norcp: Object.keys(norcp) };
   };
-  const addUp = (list) => list.reduce((a, x) => { a.cups += x.cups; a.rev += x.rev; a.cost += x.cost; a.gp += x.gp; Object.entries(x.dr).forEach(([n, v]) => { const o = (a.dr[n] ||= { q: 0, rev: 0, cost: 0 }); o.q += v.q; o.rev += v.rev; o.cost += v.cost; }); return a; }, { cups: 0, rev: 0, cost: 0, gp: 0, dr: {} });
+  const addUp = (list) => list.reduce((a, x) => { a.cups += x.cups; a.rev += x.rev; a.cost += x.cost; a.gp += x.gp; a.disc += x.disc; a.other += x.other; a.norcp = [...new Set([...a.norcp, ...x.norcp])]; Object.entries(x.dr).forEach(([n, v]) => { const o = (a.dr[n] ||= { q: 0, rev: 0, cost: 0 }); o.q += v.q; o.rev += v.rev; o.cost += v.cost; }); return a; }, { cups: 0, rev: 0, cost: 0, gp: 0, disc: 0, other: 0, norcp: [], dr: {} });
   const repMonths = () => { // last 6 months, newest last; current month = completed days only
-    const now = D.myNow(), y = now.getUTCFullYear(), m = now.getUTCMonth(), d = now.getUTCDate();
+    const now = bizNow(), y = now.getUTCFullYear(), m = now.getUTCMonth(), d = now.getUTCDate();
     return Array.from({ length: 6 }, (_, i) => { const mm = m - 5 + i, dt = new Date(Date.UTC(y, mm, 1)), Y = dt.getUTCFullYear(), M = dt.getUTCMonth(), cur = i === 5;
       return { Y, M, cur, days: cur ? d - 1 : new Date(Date.UTC(Y, M + 1, 0)).getUTCDate(), from: myMid(Y, M, 1), to: cur ? myMid(y, m, d) : myMid(Y, M + 1, 1) }; });
   };
@@ -1005,12 +1047,15 @@
     const curM = rp === 0 ? ms[5] : ms[4], prevBase = rp === 0 ? ms[4] : ms[3];
     // compare like with like: this month so far vs the same days last month
     const prevTo = rp === 0 ? Math.min(prevBase.to, prevBase.from + curM.days * 864e5) : prevBase.to;
+    const want = [...ms.map(m => [m.from, m.to]), [prevBase.from, prevTo]];
+    if (SALES && want.some(([a, b]) => !SL.soldOf(a, b)) && !V.rerr) SL.loadSold(want).then(() => 0, (e) => { V.rerr = SL.kind(e); }).then(() => { if (V.route === "laporan") render(); });
+    if (!SALES || want.some(([a, b]) => !SL.soldOf(a, b))) return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>${L("Untung & kos", "Profit & cost")}</h2></div></div>${SALES && V.rerr ? `<section class="card sg"><div class="sg-h"><span class="ic">${ic("alert")}</span><div><h3>${tn("Odoo tak beri jualan ikut air", "Odoo did not return sales by drink")}</h3><p>${tn("Cuba lagi sebentar.", "Try again shortly.")}</p></div></div><div class="sg-b"><button class="btn pri" data-slcheck>${ic("link")}${tn("Cuba lagi", "Try again")}</button></div></section>` : salesGate()}</div>`;
     const cur = addUp(bs.map(b => repCalc(b.id, curM.from, curM.to))), prev = addUp(bs.map(b => repCalc(b.id, prevBase.from, prevTo)));
     const per = rp === 0 ? (curM.days ? L(`1 - ${curM.days} ${mName(curM.M)}`, `1 - ${curM.days} ${mName(curM.M)}`) : mName(curM.M, curM.Y, 1)) : mName(curM.M, curM.Y, 1);
     const vs = rp === 0 ? L(`berbanding 1 - ${curM.days} ${mName(prevBase.M)}`, `vs 1 - ${curM.days} ${mName(prevBase.M)}`) : L(`berbanding ${mName(prevBase.M, prevBase.Y, 1)}`, `vs ${mName(prevBase.M, prevBase.Y, 1)}`);
     const dpp = (c, p) => { const d = c - p, up = d >= 0; return `<span class="delta ${up ? "up" : "dn"}">${ic(up ? "up" : "down")}${Math.abs(d).toFixed(1)} ${L("mata", "pts")}</span>`; };
     const mg = pct(cur.gp, cur.rev), mgP = pct(prev.gp, prev.rev);
-    const rows = Object.entries(cur.dr).map(([n, v]) => { const p = D.RPRICE[n], c = costCup(n); return { n, p, c, u: p - c, m: pct(p - c, p), q: v.q, gp: v.rev - v.cost }; }).sort((a, b) => b.gp - a.gp);
+    const rows = Object.entries(cur.dr).map(([n, v]) => { const p = D.RPRICE[n] ?? (v.q ? v.rev / v.q : 0), c = costCup(n); return { n, p, c, u: p - c, m: pct(p - c, p), q: v.q, gp: v.rev - v.cost }; }).sort((a, b) => b.gp - a.gp);
     const all = Object.keys(D.RPRICE).filter(n => S.rcp[n]).map(n => { const p = D.RPRICE[n], c = costCup(n); return { n, p, c, m: pct(p - c, p) }; });
     const hiM = [...all].sort((a, b) => b.m - a.m)[0], loM = [...all].sort((a, b) => a.m - b.m)[0], top = rows[0];
     const miss = missCost(), estC = Object.keys(D.EST_COST || {}).filter(c => ITEM[c]).map(c => `${ITEM[c].name} ${rm(ITEM[c].cost, 2)}/${ITEM[c].pack || ""}`.trim()), est = all.filter(x => !(S.rok || {})[x.n]).length;
@@ -1020,12 +1065,12 @@
     return `<div class="view">
     <div class="toolbar" style="margin-top:4px"><div><h2>${L("Untung & kos", "Profit & cost")}</h2><p class="sub">${L("Jualan tolak kos bahan, ikut cawangan, air dan bulan.", "Sales minus ingredient cost, by branch, drink and month.")}</p></div><div class="grow"></div>
       <div class="seg" role="group" aria-label="${esc(L("Tempoh", "Period"))}">${[[0, L("Bulan ini", "This month")], [1, L("Bulan lepas", "Last month")]].map(([v, t]) => `<button data-rp="${v}" aria-pressed="${rp === v}">${t}</button>`).join("")}</div></div>
-    <div class="note rp-src">${ic("info")}<span>${L("<b>Jualan ialah contoh</b> sehingga Odoo POS disambung. <b>Kos secawan adalah sebenar</b>: dikira dari resepi SOP dan harga pek dalam stock master Tapah.", "<b>Sales are sample numbers</b> until Odoo POS is connected. <b>Cost per cup is real</b>: worked out from the SOP recipes and the pack prices in the Tapah stock master.")}</span></div>
+    <div class="note rp-src">${ic("info")}<span>${L("<b>Jualan sebenar dari POS Odoo</b>, lepas diskaun. <b>Kos secawan</b> dikira dari resepi SOP dan harga pek dalam stock master Tapah.", "<b>Real sales from the Odoo POS</b>, after discounts. <b>Cost per cup</b> is worked out from the SOP recipes and the pack prices in the Tapah stock master.")}${Math.abs(cur.other) >= 0.5 ? " " + esc(L(`Tidak dikira: ${rm(cur.other)} jualan tanpa resepi (roti, kek, tambahan, caj hantar${cur.norcp.length ? ", " + cur.norcp.slice(0, 5).join(", ") : ""}).`, `Not counted: ${rm(cur.other)} of sales with no recipe (bread, cakes, add-ons, delivery fee${cur.norcp.length ? ", " + cur.norcp.slice(0, 5).join(", ") : ""}).`)) : ""}</span></div>
     <div class="kpis rp-k">
       <div class="card kpi"><div class="lab"><span class="ic">${ic("chart")}</span>${L("Jualan", "Sales")}</div><div class="val num">${rm(cur.rev)}</div><div class="foot">${delta(cur.rev, prev.rev)}<span>${vs}</span></div></div>
       <div class="card kpi"><div class="lab"><span class="ic">${ic("box")}</span>${L("Kos bahan", "Ingredient cost")}</div><div class="val num">${rm(cur.cost)}</div><div class="foot"><span class="chip mute num">${pct(cur.cost, cur.rev).toFixed(1)}% ${L("dari jualan", "of sales")}</span></div></div>
       <div class="card kpi rp-gp"><div class="lab"><span class="ic">${ic("cash")}</span>${L("Untung kasar", "Gross profit")}</div><div class="val num">${rm(cur.gp)}</div><div class="foot">${delta(cur.gp, prev.gp)}<span>${vs}</span></div></div>
-      <div class="card kpi"><div class="lab"><span class="ic">${ic("cup")}</span>${L("Margin & kos secawan", "Margin & cost per cup")}</div><div class="val num">${mg.toFixed(1)}%</div><div class="foot">${dpp(mg, mgP)}<span class="num">${L("purata kos", "avg cost")} ${rm(cur.cups ? cur.cost / cur.cups : 0, 2)}</span></div></div>
+      <div class="card kpi"><div class="lab"><span class="ic">${ic("cup")}</span>${L("Margin & kos secawan", "Margin & cost per cup")}</div><div class="val num">${mg.toFixed(1)}%</div><div class="foot">${prev.rev > 0 ? dpp(mg, mgP) : ""}<span class="num">${L("purata kos", "avg cost")} ${rm(cur.cups ? cur.cost / cur.cups : 0, 2)}</span></div></div>
     </div>
     <p class="sub rp-per">${ic("cal")}<span>${L("Tempoh", "Period")}: <b>${per}</b> · <span class="num">${int(cur.cups)}</span> ${L("cawan", "cups")}${bs.length === 1 ? ` · ${esc(bs[0].name)}` : ` · ${L("semua cawangan", "all branches")}`}</span></p>
 
@@ -1056,13 +1101,13 @@
         <div class="rp-bl"><span><i class="c"></i>${L("Kos", "Cost")} <b class="num">${rm(x.cost)}</b></span><span><i class="g"></i>${L("Jualan", "Sales")} <b class="num">${rm(x.rev)}</b></span></div></button>`; }).join("")}</div>` : ""}
 
     <section class="card rp-dr">
-      <div class="ch"><div><h3>${L("Untung ikut air", "Profit by drink")}</h3><p>${L("Harga menu tolak kos bahan secawan (cawan, straw dan penutup termasuk).", "Menu price minus ingredient cost per cup (cup, straw and lid included).")}</p></div><div class="grow"></div>
+      <div class="ch"><div><h3>${L("Untung ikut air", "Profit by drink")}</h3><p>${L("Harga menu tolak kos bahan secawan (cawan, straw dan penutup termasuk). Untung kasar ikut jualan sebenar.", "Menu price minus ingredient cost per cup (cup, straw and lid included). Gross profit uses real sales.")}</p></div><div class="grow"></div>
         <div class="seg sm" role="group" aria-label="${esc(L("Susun", "Sort"))}">${[["gp", L("Untung", "Profit")], ["m", "Margin"], ["q", L("Laris", "Sold")]].map(([k, t]) => `<button data-rsort="${k}" aria-pressed="${srt === k}">${t}</button>`).join("")}</div></div>
       <div style="overflow:auto"><table class="t rp-t"><thead><tr><th>${L("Air", "Drink")}</th><th class="r">${L("Harga", "Price")}</th><th class="r">${L("Kos secawan", "Cost / cup")}</th><th class="r">${L("Untung secawan", "Profit / cup")}</th><th class="r">Margin</th><th class="r">${L("Cawan", "Cups")}</th><th>${L("Untung kasar", "Gross profit")}</th></tr></thead>
       <tbody>${sorted.map((r, i) => `<tr><td><div class="rp-n">${srt === "gp" && i < 3 ? `<span class="rp-rk">${i + 1}</span>` : ""}<b translate="no">${esc(r.n)}</b>${(S.rok || {})[r.n] ? "" : `<span class="chip warn">${L("anggaran", "estimate")}</span>`}</div></td><td class="r num">${rm(r.p, 2)}</td><td class="r num">${rm(r.c, 2)}</td><td class="r num"><b>${rm(r.u, 2)}</b></td><td class="r"><span class="rp-m ${r.m >= 70 ? "hi" : r.m >= 55 ? "" : "lo"} num">${r.m.toFixed(0)}%</span></td><td class="r num">${int(r.q)}</td><td><div class="rp-gpc"><span class="rp-gb"><i style="width:${Math.max(2, r.gp / maxGp * 100)}%"></i></span><b class="num">${rm(r.gp)}</b></div></td></tr>`).join("")}</tbody>
-      <tfoot><tr><td><b>${L("Jumlah", "Total")}</b></td><td></td><td class="r num">${rm(cur.cups ? cur.cost / cur.cups : 0, 2)}</td><td class="r num">${rm(cur.cups ? cur.gp / cur.cups : 0, 2)}</td><td class="r num"><b>${mg.toFixed(0)}%</b></td><td class="r num"><b>${int(cur.cups)}</b></td><td><b class="num">${rm(cur.gp)}</b></td></tr></tfoot></table></div>
+      <tfoot>${Math.abs(cur.disc) >= 0.5 ? `<tr><td>${L("Diskaun atas order", "Order discounts")}</td><td colspan="5"></td><td><b class="num">${rm(cur.disc)}</b></td></tr>` : ""}<tr><td><b>${L("Jumlah", "Total")}</b></td><td></td><td class="r num">${rm(cur.cups ? cur.cost / cur.cups : 0, 2)}</td><td class="r num">${rm(cur.cups ? cur.gp / cur.cups : 0, 2)}</td><td class="r num"><b>${mg.toFixed(0)}%</b></td><td class="r num"><b>${int(cur.cups)}</b></td><td><b class="num">${rm(cur.gp)}</b></td></tr></tfoot></table></div>
     </section>
-    <div class="note" style="margin-top:16px">${ic("info")}<span>${L("<b>Untung kasar</b> = jualan tolak kos bahan sahaja. Belum tolak gaji, sewa, bil, promo (kod 10%, cawan percuma) dan sisa. Shot tambahan tidak dikira.", "<b>Gross profit</b> = sales minus ingredient cost only. Wages, rent, bills, promos (10% codes, free cups) and waste are not taken off yet. Extra shots are not counted.")}</span></div>
+    <div class="note" style="margin-top:16px">${ic("info")}<span>${L("<b>Untung kasar</b> = jualan tolak kos bahan sahaja. Diskaun dan cawan percuma dalam POS dah ditolak. Belum tolak gaji, sewa, bil dan sisa. Air panas guna kos resepi yang sama dengan air sejuk.", "<b>Gross profit</b> = sales minus ingredient cost only. Discounts and free cups in the POS are already taken off. Wages, rent, bills and waste are not. Hot drinks use the same recipe cost as iced ones.")}</span></div>
     </div>`;
   };
   const repVal = (x, met) => met === "cups" ? x.cups : met === "rev" ? x.rev : x.gp;
@@ -1189,24 +1234,30 @@
 
   const isBoss = () => ["boss", "dev"].includes(me()?.role);
   // ----- menu: live prices + sold out today (21 Dec) -----
+  // The app and the POS both charge the Odoo price, so where Odoo has one it is shown here and can only be changed in Odoo.
+  let OMENU = null; const nrm = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const pullOdooMenu = () => { if (OMENU || !(window.AMBER_ADMIN || {}).WORKER) return; OMENU = []; fetch(window.AMBER_ADMIN.WORKER + "/menu").then(r => r.ok ? r.json() : Promise.reject()).then(l => { OMENU = Array.isArray(l) ? l : []; if (V.route === "menu") render(); }).catch(() => { setTimeout(() => { OMENU = null; }, 30e3); }); };
+  const odooPrice = (name) => { const last = name.split(" ").pop(), names = (name.includes("/") ? name.slice(0, -last.length).split("/").map(f => `${f.trim()} ${last}`) : [name]).map(nrm);
+    const ps = (OMENU || []).filter(p => names.includes(nrm(p.base)) || names.includes(nrm(p.app))).map(p => +p.price).filter(x => x > 0); return ps.length ? [Math.min(...ps), Math.max(...ps)] : null; };
   const vMenu = () => {
-    const bs = branches(), cat = V.mcat || "all", M = D.APP_MENU.map(m => ({ img: m.img, name: m.name, c: m.cat, price: m.price }));
+    pullOdooMenu();
+    const bs = branches(), cat = V.mcat || "all", M = D.APP_MENU.map(m => { const o = odooPrice(m.name); return { img: m.img, name: m.name, c: m.cat, price: o ? o[0] : m.price, odoo: o }; });
     const cats = [...new Set(M.map(m => m.c))], list = M.filter(m => cat === "all" || m.c === cat);
-    const changed = M.filter(m => OP.mPrice(m.name) != null && OP.mPrice(m.name) !== m.price).length;
+    const changed = M.filter(m => !m.odoo && OP.mPrice(m.name) != null && OP.mPrice(m.name) !== m.price).length;
     const outN = (b) => M.filter(m => OP.isOut(b, m.name)).length;
     const CT = { Kopi: ["Kopi", "Coffee"], Matcha: ["Matcha", "Matcha"], Coklat: ["Coklat", "Chocolate"], Frappe: ["Frappe", "Frappe"], Sparkling: ["Sparkling", "Sparkling"] };
-    return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>${L("Menu & harga", "Menu & prices")}</h2><p class="sub">${L("Tukar di sini, app pelanggan terus ikut dalam beberapa saat.", "Change it here and the customer app follows within seconds.")}</p></div><div class="grow"></div>${opsLive()}</div>
+    return `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>${L("Menu & harga", "Menu & prices")}</h2><p class="sub">${L("Tanda air yang habis di sini, app pelanggan terus ikut dalam beberapa saat.", "Mark sold-out drinks here and the customer app follows within seconds.")}</p></div><div class="grow"></div>${opsLive()}</div>
     <div class="kpis tk">
       <div class="card kpi"><span class="kl">${L("Air dalam menu", "Drinks on the menu")}</span><b class="num">${M.length}</b><small>${tn(`${cats.length} kategori`, `${cats.length} categories`)}</small></div>
       <div class="card kpi"><span class="kl">${L("Harga ditukar", "Prices changed")}</span><b class="num">${changed}</b><small>${L("dari harga asal", "from the base price")}</small></div>
       <div class="card kpi"><span class="kl">${L("Habis hari ini", "Sold out today")}</span><b class="num">${bs.reduce((a, b) => a + outN(b.id), 0)}</b><small>${bs.length > 1 ? bs.map(b => `${esc(b.name.replace(/^UiTM /, ""))} ${outN(b.id)}`).join(" · ") : L("pulih sendiri esok", "comes back by itself tomorrow")}</small></div>
-      <div class="card kpi"><span class="kl">${L("Harga purata", "Average price")}</span><b class="num">${rm2(M.reduce((a, m) => a + (OP.mPrice(m.name) ?? m.price), 0) / M.length)}</b><small>${L("satu cawan", "per cup")}</small></div></div>
-    <div class="note">${ic("info")}<span>${isBoss() ? L("<b>Harga:</b> tukar nombor dan tekan Enter. Kosongkan untuk guna harga asal. <b>Habis hari ini:</b> air terus tak boleh dipesan dalam app cawangan itu sampai tengah malam.", "<b>Price:</b> change the number and press Enter. Clear it to use the base price. <b>Sold out today:</b> the drink can't be ordered in that branch's app until midnight.") : L("<b>Habis hari ini:</b> tanda air yang dah habis. Pelanggan tak boleh pesan air itu dalam app sampai tengah malam. Harga hanya boleh ditukar oleh boss.", "<b>Sold out today:</b> mark drinks that have run out. Customers can't order them in the app until midnight. Only the boss can change prices.")}</span></div>
+      <div class="card kpi"><span class="kl">${L("Harga purata", "Average price")}</span><b class="num">${rm2(M.reduce((a, m) => a + (m.odoo ? m.price : OP.mPrice(m.name) ?? m.price), 0) / M.length)}</b><small>${L("satu cawan", "per cup")}</small></div></div>
+    <div class="note">${ic("info")}<span>${isBoss() ? L("<b>Harga:</b> app dan POS ikut harga dalam Odoo. Nak tukar? Odoo > Point of Sale > Products. App ikut dalam masa seminit. <b>Habis hari ini:</b> air terus tak boleh dipesan dalam app cawangan itu sampai tengah malam.", "<b>Price:</b> the app and the POS follow the price in Odoo. To change it: Odoo > Point of Sale > Products. The app follows within a minute. <b>Sold out today:</b> the drink can't be ordered in that branch's app until midnight.") : L("<b>Habis hari ini:</b> tanda air yang dah habis. Pelanggan tak boleh pesan air itu dalam app sampai tengah malam. Harga hanya boleh ditukar oleh boss.", "<b>Sold out today:</b> mark drinks that have run out. Customers can't order them in the app until midnight. Only the boss can change prices.")}</span></div>
     <div class="toolbar" style="margin-top:14px"><div class="seg sm" role="group">${[["all", L("Semua", "All")], ...cats.map(c => [c, tn(...(CT[c] || [c, c]))])].map(([k, t]) => `<button data-mcat="${esc(k)}" aria-pressed="${cat === k}">${t}</button>`).join("")}</div></div>
-    <div class="mn-g">${list.map(m => { const p = OP.mPrice(m.name), diff = p != null && p !== m.price, anyOut = bs.some(b => OP.isOut(b.id, m.name));
+    <div class="mn-g">${list.map(m => { const p = m.odoo ? null : OP.mPrice(m.name), diff = p != null && p !== m.price, anyOut = bs.some(b => OP.isOut(b.id, m.name));
       return `<article class="card mn-c${anyOut ? " out" : ""}"><div class="mn-ph"><img src="../img/sm/${m.img}.webp" alt="" loading="lazy"></div>
         <div class="mn-b"><b translate="no">${esc(m.name)}</b><small class="mute">${tn(...(CT[m.c] || [m.c, m.c]))}</small>
-        <div class="mn-p">${isBoss() ? `<label class="mn-in"><span>RM</span><input type="number" inputmode="decimal" step="0.1" min="0" value="${(p ?? m.price).toFixed(2)}" data-mprice="${esc(m.name)}" aria-label="${esc(L("Harga", "Price"))}"></label>${diff ? `<s class="mute num">${rm2(m.price)}</s><button class="ibtn sm" data-mreset="${esc(m.name)}" title="${esc(L("Guna harga asal", "Use base price"))}" aria-label="${esc(L("Guna harga asal", "Use base price"))}">${ic("x")}</button>` : ""}` : `<b class="num">${rm2(p ?? m.price)}</b>${diff ? ` <s class="mute num">${rm2(m.price)}</s>` : ""}`}</div>
+        <div class="mn-p">${m.odoo ? `<b class="num">${m.odoo[0] === m.odoo[1] ? rm2(m.odoo[0]) : `${rm2(m.odoo[0])} – ${rm2(m.odoo[1])}`}</b> <small class="mute">${tn("harga Odoo", "Odoo price")}</small>` : isBoss() ? `<label class="mn-in"><span>RM</span><input type="number" inputmode="decimal" step="0.1" min="0" value="${(p ?? m.price).toFixed(2)}" data-mprice="${esc(m.name)}" aria-label="${esc(L("Harga", "Price"))}"></label>${diff ? `<s class="mute num">${rm2(m.price)}</s><button class="ibtn sm" data-mreset="${esc(m.name)}" title="${esc(L("Guna harga asal", "Use base price"))}" aria-label="${esc(L("Guna harga asal", "Use base price"))}">${ic("x")}</button>` : ""}` : `<b class="num">${rm2(p ?? m.price)}</b>${diff ? ` <s class="mute num">${rm2(m.price)}</s>` : ""}`}</div>
         <div class="mn-o">${bs.map(b => { const o = OP.isOut(b.id, m.name); return `<button class="mn-t${o ? " on" : ""}" data-mout="${esc(m.name)}" data-b="${b.id}" aria-pressed="${o}"><i class="dot" style="--c:${b.color}"></i><span>${bs.length > 1 ? esc(b.name.replace(/^UiTM /, "")) : L("Habis hari ini", "Sold out today")}</span><span class="tog" aria-hidden="true"><i></i></span></button>`; }).join("")}</div>
         ${bs.length > 1 ? `<small class="mute mn-hl">${L("Tanda = habis hari ini", "On = sold out today")}</small>` : ""}</div></article>`; }).join("")}</div>
     <p class="sub" style="margin-top:14px">${L("Gambar, nama dan air baru masih perlu ditukar oleh developer. Promo ada di halaman Promo & kod.", "Photos, names and new drinks still need the developer. Promos are on the Promo & codes page.")}</p></div>`;
@@ -1241,7 +1292,7 @@
     const rc = $("#rchart"); if (rc) repChart(rc);
     document.title = `${(TITLES[V.route] || TITLES.dashboard)[0]} · Amber Admin`;
   };
-  const route = () => { const r = (location.hash || "#dashboard").slice(1).split("?")[0]; { const m = location.hash.match(/[?&]b=(sa|tp|pa)/); if (m) V.sb = m[1]; } V.route = TITLES[r] ? r : AU.HOME[me()?.role] || "dashboard"; if (!AU.can(V.route)) { const h = AU.HOME[me()?.role] || "stok"; if (r && TITLES[r]) toast(L("Halaman ini untuk bos sahaja", "This page is for the boss only"), "lock"); if (location.hash.slice(1) !== h) { location.replace("#" + h); return; } V.route = h; } if (location.hash.includes("low")) V.filter = "warn"; $("#app").classList.remove("drawer"); render(); window.scrollTo({ top: 0 }); };
+  const route = () => { const r = (location.hash || "#dashboard").slice(1).split("?")[0]; { const m = location.hash.match(/[?&]b=(sa|tp|pa)/); if (m) V.sb = m[1]; } V.route = TITLES[r] ? r : AU.HOME[me()?.role] || "dashboard"; if (SALES_PAGES.includes(V.route) && SL.X.data && Date.now() - SL.X.data.at > 2 * 60e3) loadSales(); if (!AU.can(V.route)) { const h = AU.HOME[me()?.role] || "stok"; if (r && TITLES[r]) toast(L("Halaman ini untuk bos sahaja", "This page is for the boss only"), "lock"); if (location.hash.slice(1) !== h) { location.replace("#" + h); return; } V.route = h; } if (location.hash.includes("low")) V.filter = "warn"; $("#app").classList.remove("drawer"); render(); window.scrollTo({ top: 0 }); };
 
   // ---------- events ----------
   document.addEventListener("click", (e) => {
@@ -1259,6 +1310,11 @@
     if (t.matches("[data-mreset]")) { const n = t.dataset.mreset; OP.setPrice(n, null); act(`Harga ${n} kembali asal`, `${n} back to base price`, "set"); save(); render(); toast(L("Harga asal digunakan", "Base price restored")); return; }
     if (t.matches("[data-fbdone]")) { OP.settle(t.dataset.fbdone, me()?.name || "Admin"); act("Tanda maklum balas selesai", "Marked feedback settled", "set"); save(); render(); toast(L("Ditanda selesai", "Marked settled")); return; }
     if (t.matches("[data-wdel]")) { if (!t.dataset.sure) { t.dataset.sure = 1; t.classList.add("sure"); toast(L("Tekan sekali lagi untuk padam", "Tap again to delete"), "alert"); return; } const w = OP.O.waste[t.dataset.wdel]; OP.delWaste(t.dataset.wdel); act(`Padam rekod sisa ${w?.name || ""}`, `Deleted waste record ${w?.name || ""}`, "stock"); save(); render(); return; }
+    if (t.matches("[data-slmake]")) { SL.setCode(SL.make()); loadSales(1); render(); return; }
+    if (t.matches("[data-slcopy]")) { navigator.clipboard?.writeText(t.dataset.slcopy).then(() => toast(L("Kod disalin", "Code copied"))).catch(() => toast(L("Tak dapat salin. Tekan lama pada kod.", "Could not copy. Long-press the code."), "alert")); return; }
+    if (t.matches("[data-slsave]")) { const c = $("#slcode").value.trim(); if (!c) return; SL.setCode(c); useSales(); render(); loadSales(1); return; }
+    if (t.matches("[data-slcheck]")) { V.rerr = ""; if (SL.X.busy) return; SL.X.err = ""; render(); loadSales(1); return; }
+    if (t.matches("[data-slforget]")) { SL.setCode(""); useSales(); render(); toast(L("Kod jualan dibuang", "Sales code removed")); return; }
     if (t.matches("[data-rp]")) { V.rp = +t.dataset.rp; render(); return; }
     if (t.matches("[data-rmet]")) { V.rmet = t.dataset.rmet; render(); return; }
     if (t.matches("[data-rtab]")) { V.rtab = !V.rtab; render(); return; }
@@ -1291,12 +1347,12 @@
     }
     if (t.matches("[data-resend]")) { const h = S.hist.find(x => String(x.t) === t.dataset.resend); const num = waNum(S.wa); if (!h) return; if (!num) { openWa(); return; } window.open(`https://wa.me/${num}?text=${encodeURIComponent(h.text)}`, "_blank", "noopener"); return; }
     if (t.matches("[data-savesettings]")) { S.wa = $("#wa").value.trim(); S.who = $("#who").value.trim(); act("Simpan tetapan", "Saved settings", "set"); save(); render(); toast(L("Tetapan disimpan", "Settings saved")); return; }
-    if (t.matches("[data-pin]")) { const a = S.ann.find(x => String(x.id) === t.dataset.pin); a.pin = !a.pin; save(); render(); return; }
-    if (t.matches("[data-delann]")) { if (t.dataset.sure) { const a = S.ann.find(x => String(x.id) === t.dataset.delann); S.ann = S.ann.filter(x => x !== a); act(`Padam pengumuman "${a.title}"`, `Deleted announcement "${a.title}"`, "ann"); save(); render(); } else { t.dataset.sure = "1"; t.style.background = "var(--crit-bg)"; t.style.color = "var(--crit)"; toast(L("Tekan sekali lagi untuk padam", "Tap again to delete"), "alert"); } return; }
-    if (t.matches("[data-read]")) { const a = S.ann.find(x => String(x.id) === t.dataset.read), n = t.dataset.n; if (a.reads[n]) delete a.reads[n]; else a.reads[n] = Date.now(); save(); render(); return; }
+    if (t.matches("[data-pin]")) { const a = S.ann.find(x => String(x.id) === t.dataset.pin); a.pin = !a.pin; LV.put(`ann/${a.id}/pin`, a.pin); save(); render(); return; }
+    if (t.matches("[data-delann]")) { if (t.dataset.sure) { const a = S.ann.find(x => String(x.id) === t.dataset.delann); S.ann = S.ann.filter(x => x !== a); LV.put(`ann/${a.id}`, null); act(`Padam pengumuman "${a.title}"`, `Deleted announcement "${a.title}"`, "ann"); save(); render(); } else { t.dataset.sure = "1"; t.style.background = "var(--crit-bg)"; t.style.color = "var(--crit)"; toast(L("Tekan sekali lagi untuk padam", "Tap again to delete"), "alert"); } return; }
+    if (t.matches("[data-read]")) { const a = S.ann.find(x => String(x.id) === t.dataset.read), n = t.dataset.n; if (a.reads[n]) delete a.reads[n]; else a.reads[n] = Date.now(); LV.put(`ann/${a.id}/reads/${n.replace(/[.#$\[\]\/]/g, "_")}`, a.reads[n] || null); save(); render(); return; }
     if (t.matches("[data-postann]")) { const ti = $("#anT").value.trim(), bo = $("#anB").value.trim(), br = $$("[data-anbr]:checked").map(x => x.value);
       if (!ti || !bo) return toast(L("Isi tajuk dan mesej dulu", "Fill in the title and message first"), "alert"); if (!br.length) return toast(L("Pilih sekurang-kurangnya satu cawangan", "Pick at least one branch"), "alert");
-      S.ann.unshift({ id: Date.now(), t: Date.now(), title: ti, body: bo, br, pin: $("#anP").checked, aud: $("[name=anA]:checked")?.value === "sv" ? "sv" : undefined, reads: {} }); act(`Hantar pengumuman "${ti}"`, `Posted announcement "${ti}"`, "ann"); save(); render(); toast(L("Pengumuman dihantar", "Announcement posted")); return; }
+      S.ann.unshift({ id: Date.now(), t: Date.now(), title: ti, body: bo, br, pin: $("#anP").checked, aud: $("[name=anA]:checked")?.value === "sv" ? "sv" : undefined, reads: {} }); LV.put(`ann/${S.ann[0].id}`, S.ann[0]); act(`Hantar pengumuman "${ti}"`, `Posted announcement "${ti}"`, "ann"); save(); render(); toast(L("Pengumuman dihantar", "Announcement posted")); return; }
     if (t.matches("[data-verify]")) { verify(); return; }
     if (t.matches("[data-redeem]")) { const b = V.branch === "all" ? "sa" : V.branch; S.used.unshift({ code: CHK.code, t: Date.now(), b, by: S.who || "Staf" }); const p = S.promos.find(x => x.id === 2); if (p) p.uses++; act(`Guna kod ${CHK.code} (${BR[b].name})`, `Redeemed code ${CHK.code} (${BR[b].name})`, "promo"); CHK = { code: CHK.code, st: "done" }; save(); render(); return; }
     if (t.matches("[data-delpromo]")) { if (t.dataset.sure) { const p = S.promos.find(x => String(x.id) === t.dataset.delpromo); S.promos = S.promos.filter(x => x !== p); act(`Padam promo ${p.name}`, `Deleted promo ${p.name}`, "promo"); save(); render(); toast(L("Promo dipadam", "Promo deleted")); } else { t.dataset.sure = "1"; t.style.background = "var(--crit-bg)"; t.style.color = "var(--crit)"; toast(L("Tekan sekali lagi untuk padam", "Tap again to delete"), "alert"); } return; }
@@ -1305,7 +1361,7 @@
     if (t.matches("[data-savepromo]")) { const name = $("#pN").value.trim(), val = +$("#pV").value || 0, br = $$("[data-pbr]:checked").map(x => x.value);
       if (!name || !val || !br.length) return toast(L("Isi nama, nilai dan cawangan", "Fill in name, value and branch"), "alert");
       S.promos.push({ id: Date.now(), name, code: $("#pC").value.trim().toUpperCase(), kind: $("#pK").value, val, note: $("#pT").value.trim(), br, on: true, uses: 0 }); act(`Buat promo ${name}`, `Created promo ${name}`, "promo"); save(); closeSheet(); render(); toast(L("Promo disimpan", "Promo saved")); return; }
-    if (t.matches("[data-copynight]")) { navigator.clipboard?.writeText(nightText()).then(() => toast(L("Teks disalin", "Text copied"))).catch(() => {}); return; }
+    if (t.matches("[data-copynight]")) { if (!SALES) return; navigator.clipboard?.writeText(nightText()).then(() => toast(L("Teks disalin", "Text copied"))).catch(() => {}); return; }
     if (t.matches("[data-lf]")) { V.lf = t.dataset.lf; render(); return; }
     if (t.matches("[data-hb]")) { V.hb = t.dataset.hb; render(); return; }
     if (t.matches("[data-rqt]")) { V.rqt = t.dataset.rqt; render(); return; }
@@ -1319,7 +1375,8 @@
     if (t.matches("[data-ksave]")) { const b = sBr(), d = S.cdraft[b] || {}, list = D.ITEMS.filter(it => V.kam !== false || !it.am), miss = list.filter(it => kVal(d[it.code]) == null);
       if (miss.length) { toast(L(`${miss.length} item belum dikira. Isi 0 kalau habis.`, `${miss.length} items not counted yet. Enter 0 if empty.`), "alert"); const el = $(`[data-kin="${miss[0].code}"]`); el?.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => el?.focus(), 400); return; }
       const by = $("#kby")?.value || S.who || "Staf"; V.kby = by; const q = {}; list.forEach(it => { q[it.code] = kVal(d[it.code]); S.stock[b][it.code] = q[it.code]; });
-      S.counts.push({ id: b + "-" + Date.now(), b, t: Date.now(), by, q }); S.cdraft[b] = {};
+      const cn = { id: b + "-" + Date.now(), b, t: Date.now(), by, q }; S.counts.push(cn); S.cdraft[b] = {};
+      list.forEach(it => LV.put(`stock/q/${b}/${it.code}`, q[it.code])); LV.put(`stock/counts/${cn.id}`, cn);
       act(`Kira stok penuh ${BR[b].name}: ${list.length} item`, `Full stock count ${BR[b].name}: ${list.length} items`, "stock"); save();
       V.tTo = V.tFrom = undefined; location.hash = "#tally"; toast(L("Kiraan disimpan. Ini perbandingan dengan sistem.", "Count saved. Here is the comparison with the system.")); return; }
     if (t.matches("[data-sold]")) { openSold(); return; }
@@ -1352,15 +1409,15 @@
     if (t.matches("[data-autofill]")) { const ws = HR.addDays(HR.weekStart(HR.today()), 7 * (V.wo || 0)); const n = HR.autoFill(ws); HR.save(); window.AMBER_SYNC?.pushKeys(HR.weekDays(ws).flatMap(d => D.BRANCHES.flatMap(b => HR.SLOTS.map(sl => HR.key(b.id, d, sl.id))))); if (n) act(`Isi automatik jadual syif minggu ${dShortBM(ws)} (${n} tempat)`, `Auto-filled shift roster for week of ${dShortBM(ws)} (${n} places)`, "staf"); save(); render(); toast(n ? L(`${n} tempat diisi, ikut jadual kelas`, `${n} places filled around class timetables`) : L("Tiada staf lain yang lapang", "No other staff are free"), n ? "check" : "alert"); return; }
     if (t.matches("[data-sharer]")) { window.open(`https://wa.me/?text=${encodeURIComponent(rosterText())}`, "_blank", "noopener"); return; }
     if (t.matches("[data-swap]")) { const w = HR.H.swaps.find(x => x.id === t.dataset.swap), ok = t.dataset.ok === "1"; w.st = ok ? "lulus" : "tolak";
-      if (ok) { const ids = HR.H.roster[w.k] ||= []; const i = ids.indexOf(w.from); if (i >= 0) ids[i] = w.to; else ids.push(w.to); }
-      HR.save(); act(`${ok ? "Lulus" : "Tolak"} tukar syif ${SN(w.from).name} → ${SN(w.to).name} (${keyLbl(w.k)})`, `${ok ? "Approved" : "Rejected"} shift swap ${SN(w.from).name} → ${SN(w.to).name} (${keyLbl(w.k)})`, "staf"); save(); render(); toast(ok ? L("Diluluskan. Jadual syif dikemas kini.", "Approved. Roster updated.") : L("Ditolak. Syif kekal pada nama asal.", "Rejected. The shift stays with the original person.")); return; }
+      if (ok) { const ids = HR.H.roster[w.k] ||= []; const i = ids.indexOf(w.from); if (i >= 0) ids[i] = w.to; else ids.push(w.to); window.AMBER_SYNC?.setSlot(w.k, ids.slice()); }
+      HR.save(); HR.shareSwap(w); act(`${ok ? "Lulus" : "Tolak"} tukar syif ${SN(w.from).name} → ${SN(w.to).name} (${keyLbl(w.k)})`, `${ok ? "Approved" : "Rejected"} shift swap ${SN(w.from).name} → ${SN(w.to).name} (${keyLbl(w.k)})`, "staf"); save(); render(); toast(ok ? L("Diluluskan. Jadual syif dikemas kini.", "Approved. Roster updated.") : L("Ditolak. Syif kekal pada nama asal.", "Rejected. The shift stays with the original person.")); return; }
     if (t.matches("[data-leave]")) { const l = HR.H.leave.find(x => x.id === t.dataset.leave), ok = t.dataset.ok === "1", s = SN(l.sid); l.st = ok ? "lulus" : "tolak"; let freed = 0;
-      if (ok && l.from) Object.entries(HR.H.roster).forEach(([k, ids]) => { const ds = k.split("|")[1]; if (ds >= l.from && ds <= l.to && ids.includes(l.sid) && ds >= HR.iso(HR.today())) { ids.splice(ids.indexOf(l.sid), 1); freed++; } });
+      if (ok && l.from) Object.entries(HR.H.roster).forEach(([k, ids]) => { const ds = k.split("|")[1]; if (ds >= l.from && ds <= l.to && ids.includes(l.sid) && ds >= HR.iso(HR.today())) { ids.splice(ids.indexOf(l.sid), 1); freed++; window.AMBER_SYNC?.setSlot(k, ids.slice()); } });
       HR.save(); act(`${ok ? "Lulus" : "Tolak"} ${LK[l.kind][0]} ${s.name}`, `${ok ? "Approved" : "Rejected"} ${LK[l.kind][1]} for ${s.name}`, "staf"); save(); render();
       toast(freed ? L(`Diluluskan. ${freed} syif ${s.name} perlu pengganti.`, `Approved. ${freed} of ${s.name}'s shifts need cover.`) : ok ? L("Diluluskan", "Approved") : L("Ditolak", "Rejected"), freed ? "alert" : "check"); return; }
     if (t.matches("[data-printqr]")) { const w = window.open("", "_blank"); if (w) { w.document.write(`<!DOCTYPE html><title>QR check-in</title><body style="font-family:sans-serif;text-align:center;padding:40px"><img src="${new URL("../img/logo-h-o.png", location.href).href}" style="height:60px"><h1>Check-in staf · ${esc(BR[hrBr()].name)}</h1><div style="width:420px;margin:20px auto">${qrSvgOf(portalURL(`?ci=${hrBr()}&k=${HR.dayCode(hrBr())}`))}</div><p style="font-size:20px">Imbas bila sampai di kaunter · ${esc(dLongBM(D.myNow()))}</p><script>onload=()=>print()<\/script></body>`); w.document.close(); } return; }
     if (t.matches("[data-csv]")) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + payCsv()], { type: "text/csv" })); a.download = "gaji-amber.csv"; a.click(); return; }
-    if (t.matches("[data-reset]")) { if (t.dataset.sure) { const wa = S.wa, who = S.who; S = fresh(); S.wa = wa; S.who = who; seedExtras(); HR.reset(); save(); render(); toast(L("Data contoh diset semula", "Sample data reset")); } else { t.dataset.sure = "1"; t.lastChild.textContent = L("Tekan sekali lagi untuk sahkan", "Tap again to confirm"); } return; }
+    if (t.matches("[data-reset]")) { if (t.dataset.sure) { const wa = S.wa, who = S.who; S = fresh(); S.wa = wa; S.who = who; seedExtras(); HR.reset(); save(); render(); toast(L("Data contoh diset semula", "Sample data reset")); setTimeout(() => location.reload(), 900); } else { t.dataset.sure = "1"; t.lastChild.textContent = L("Tekan sekali lagi untuk sahkan", "Tap again to confirm"); } return; }
   });
   const verify = () => { const c = ($("#vc")?.value || "").trim().toUpperCase().replace(/\s+/g, "").replace(/^MUSANG(?!-)/, "MUSANG-"); if (!c) return;
     const u = S.used.find(x => x.code === c); CHK = { code: c, st: !CODE_RE.test(c) ? "bad" : u ? "used" : "ok", u }; render(); };
@@ -1409,7 +1466,7 @@
   window.addEventListener("hashchange", route);
 
   document.addEventListener("amber-mail-ok", () => { toast(L("Pautan emel bos dah hidup.", "Boss email link is on.")); if (V.route === "tetapan") render(); });
-  const boot = () => { applyUser(); buildSample(); route(); loadLive(); pullLocks(); setInterval(pullLocks, 15e3); setInterval(() => { if (V.route === "tetapan" && V.locks.length && !document.activeElement?.matches?.("input")) { const y = window.scrollY; render(); window.scrollTo(0, y); } }, 1000); if (me()) act(`Log masuk (${AU.ROLE[me().role][0]})`, `Signed in (${AU.ROLE[me().role][1]})`, "set"), save(); };
+  const boot = () => { applyUser(); route(); loadSales(); pullLocks(); setInterval(() => { if (!document.hidden) pullLocks(); }, 15e3); setInterval(() => { if (V.route === "tetapan" && V.locks.length && !document.activeElement?.matches?.("input")) { const y = window.scrollY; render(); window.scrollTo(0, y); } }, 1000); if (me()) act(`Log masuk (${AU.ROLE[me().role][0]})`, `Signed in (${AU.ROLE[me().role][1]})`, "set"), save(); };
   if (me()) boot(); else AU.gate(() => boot());
-  setInterval(() => { if (!V.live) { buildSample(); if (V.route === "dashboard" && !$("#chart.hov")) render(); } }, 5 * 60e3);
+  setInterval(() => { if (!document.hidden && SL.code() && SALES_PAGES.includes(V.route)) loadSales(); }, 2 * 60e3);
 })();
