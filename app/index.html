@@ -781,12 +781,12 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     ["Kolej Angsana", "Kolej Baiduri", "Kolej Casuarina", "Kolej Dahlia", "Kolej Rafflesia", "Kolej Zamrud"]
   ];
   // WhatsApp contacts: name, number with country code, number as shown, branches they serve (index in BR; empty = all)
-  const CONTACTS = [["Akmal", "60108786996", "010-878 6996", []], ["Amaan", "60196686140", "019-668 6140", []], ["Amirul", "601110770435", "011-1077 0435", []], ["Admin Tapah", "601164971911", "011-6497 1911", [1]]];
+  const CONTACTS = [["Akmal", "60108786996", "010-878 6996", []], ["Amaan", "60196686140", "019-668 6140", []], ["Amirul", "601110770435", "011-1077 0435", []], ["Admin Tapah", "601164971911", "011-6497 1911", [1]], ["Admin Puncak Alam", "601121296579", "011-2129 6579", [2]]];
   const contactsFor = (b) => CONTACTS.map((c, i) => [c, i]).filter(([c]) => !c[3].length || c[3].includes(b)).sort((a, z) => z[0][3].length - a[0][3].length);
   const fixContact = () => { const ok = contactsFor(S.branch).map(([, i]) => i); const own = ok.find(i => CONTACTS[i][3].length); if (!ok.includes(S.contact) || (own !== undefined && S.branch !== S.contactBranch)) S.contact = own !== undefined ? own : ok[0]; S.contactBranch = S.branch; };
   // Payment QR per branch (index as in BR): each QR pays that branch's own account, so never share one between branches.
   // [image, name the bank shows]. No entry = sample pattern marked CONTOH. New image = new file name (photos stay cached).
-  const QRS = { 1: ["img/qr-tapah.png", "ambercoffeetapah"] };
+  const QRS = { 1: ["img/qr-tapah.png", "ambercoffeetapah"], 2: ["img/qr-puncak-alam.png", "Amber Coffee Palam"] };
   // Online payment (toyyibPay, FPX/card) through the amber-pay worker. Empty = off; QR screenshot and cash still work.
   const PAY_API = "";
   // Odoo: address of the Amber Odoo bridge (Cloudflare Worker, see odoo-worker/). Empty = off.
@@ -1199,7 +1199,7 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     return `<svg viewBox="-1 -1 ${N + 2} ${N + 2}" shape-rendering="crispEdges" fill="#1b120d" aria-label="Contoh kod QR">${r}${box(0, 0)}${box(N - 7, 0)}${box(0, N - 7)}</svg>`;
   };
   const qrCard = (b) => { const q = QRS[b]; return `<div class="qrcard"><div class="hd"><img src="img/logo-mark-o.png" alt="">Imbas untuk bayar</div>${q ? `<img class="qri" src="${q[0]}" width="784" height="784" alt="Kod QR bayaran Amber Coffee"><div class="qrn" translate="no"><b>${q[1]}</b>DuitNow QR · UiTM ${BR[b][0]}</div>` : qrSvg() + `<span class="sample">CONTOH</span>`}</div>` +
-    (q ? `<a class="pill qrs" href="${q[0]}" download="qr-${q[1]}.png">Simpan gambar QR</a><p>Bayar guna telefon yang sama? Simpan gambar QR, kemudian buka dalam app bank anda. Semak nama ${q[1]} sebelum bayar.</p>` : `<p>QR di atas cuma contoh, QR sebenar akan dimasukkan nanti.</p>`); };
+    (q ? `<a class="pill qrs" href="${q[0]}" download="${q[0].slice(4)}">Simpan gambar QR</a><p>Bayar guna telefon yang sama? Simpan gambar QR, kemudian buka dalam app bank anda. Semak nama ${q[1]} sebelum bayar.</p>` : `<p>QR di atas cuma contoh, QR sebenar akan dimasukkan nanti.</p>`); };
   let qrFor = null; // branch the QR on screen belongs to
   const drawQr = () => {
     if (qrFor === S.branch) return;
