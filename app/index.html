@@ -781,12 +781,12 @@ details.peek pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding
     ["Kolej Angsana", "Kolej Baiduri", "Kolej Casuarina", "Kolej Dahlia", "Kolej Rafflesia", "Kolej Zamrud"]
   ];
   // WhatsApp contacts: name, number with country code, number as shown, branches they serve (index in BR; empty = all)
-  const CONTACTS = [["Akmal", "60108786996", "010-878 6996", []], ["Amaan", "60196686140", "019-668 6140", []], ["Amirul", "601110770435", "011-1077 0435", []], ["Admin Tapah", "601164971911", "011-6497 1911", [1]], ["Admin Puncak Alam", "601121296579", "011-2129 6579", [2]]];
+  const CONTACTS = [["Akmal", "60108786996", "010-878 6996", []], ["Amaan", "60196686140", "019-668 6140", []], ["Amirul", "601110770435", "011-1077 0435", []], ["Admin Tapah", "601164971911", "011-6497 1911", [1]], ["Admin Puncak Alam", "601121296579", "011-2129 6579", [2]], ["Admin Shah Alam", "60122275524", "012-227 5524", [0]]];
   const contactsFor = (b) => CONTACTS.map((c, i) => [c, i]).filter(([c]) => !c[3].length || c[3].includes(b)).sort((a, z) => z[0][3].length - a[0][3].length);
   const fixContact = () => { const ok = contactsFor(S.branch).map(([, i]) => i); const own = ok.find(i => CONTACTS[i][3].length); if (!ok.includes(S.contact) || (own !== undefined && S.branch !== S.contactBranch)) S.contact = own !== undefined ? own : ok[0]; S.contactBranch = S.branch; };
   // Payment QR per branch (index as in BR): each QR pays that branch's own account, so never share one between branches.
   // [image, name the bank shows]. No entry = sample pattern marked CONTOH. New image = new file name (photos stay cached).
-  const QRS = { 1: ["img/qr-tapah.png", "ambercoffeetapah"], 2: ["img/qr-puncak-alam.png", "Amber Coffee Palam"] };
+  const QRS = { 0: ["img/qr-shah-alam.png", "Amber Coffee"], 1: ["img/qr-tapah.png", "ambercoffeetapah"], 2: ["img/qr-puncak-alam.png", "Amber Coffee Palam"] };
   // Online payment (toyyibPay, FPX/card) through the amber-pay worker. Empty = off; QR screenshot and cash still work.
   const PAY_API = "";
   // Odoo: address of the Amber Odoo bridge (Cloudflare Worker, see odoo-worker/). Empty = off.

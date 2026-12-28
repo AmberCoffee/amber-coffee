@@ -1,9 +1,9 @@
 // Amber Coffee app: keeps the app shell and photos on the phone so it opens fast, even with weak Wi-Fi.
-const V = "amber-v57";
+const V = "amber-v58";
 // Photos have a cache of their own, so an app update does not download all of them again (about 1 MB). Raise IMG when a photo itself changes.
 const IMG = "amber-img-1";
 const SHELL = ["./", "lang.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
-const PHOTOS = ["img/logo-h-o.png", "img/logo-h-w.png", "img/logo-mark-o.png", "img/logo-mark-w.png", "img/qr-tapah.png", "img/qr-puncak-alam.png",
+const PHOTOS = ["img/logo-h-o.png", "img/logo-h-w.png", "img/logo-mark-o.png", "img/logo-mark-w.png", "img/qr-shah-alam.png", "img/qr-tapah.png", "img/qr-puncak-alam.png",
   ...["signature-amber-latte", "flavoured-latte", "mocha", "mocha-frappe", "honey-matcha-latte", "matcha-frappe", "chocolate", "flavoured-chocolate", "black-forest-choc", "hazelnut-choc-frappe", "cappuccino", "spanish-latte", "cafe-latte", "salted-caramel-macchiato", "americano", "matcha-latte", "strawberry-matcha-latte", "australian-chocolate", "strawberry-chocolate", "strawberry-chocolate-frappe", "double-chocolate-frappe", "strawberry-matcha-frappe", "sparkling-honey-yuzu", "sparkling-mango", "sparkling-peach", "sparkling-strawberry-lychee", "sparkling-kiwi"].map(f => `img/${f}.webp`)];
 self.addEventListener("install", e => { e.waitUntil(Promise.all([caches.open(V).then(c => c.addAll(SHELL)),
   caches.open(IMG).then(async c => { const have = await Promise.all(PHOTOS.map(p => c.match(p))); return c.addAll(PHOTOS.filter((_, i) => !have[i])); })]).then(() => self.skipWaiting())); });
