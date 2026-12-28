@@ -36,8 +36,8 @@ window.AMBER_HR = (() => {
   const TEAM = {
     tp: [["Izzuddin", "mgr"], ["Arrez", "sr"], ["Nadh", "sr"], ["Dhiah", "sr"], ["Fi", "sr"], ["Kechik", "jr"], ["Aiman", "jr"], ["Nas", "jr"], ["Odah", "jr"], ["Aida", "jr"], ["Dayana", "jr"], ["Shafiqah", "jr"], ["Im", "jr"], ["Syahir", "jr"], ["Fais", "mgr"], ["Qilly", "mkt"], ["Izzati", "mkt"], ["Izzah", "rider"], ["Syazwan", "own"]],
     sa: ["Airil", "Fahmi", "Kpop", "Anis", "Mima", "Fauzan", "Irfan", "Aliyah", "Hasif", "Aisya", "Kuda", "Amru"].map(n => [n, "br"]),
-    // owner 28 Dec: Amal is the supervisor; Amaan stays the branch owner
-    pa: [...["Amal", "Syawal", "Fatheeya", "Lukman", "Farzana", "Danial", "Syahmina", "Syazreen", "Hakimi", "Haikal", "Ain"].map(n => [n, "br"]), ["Amaan", "own"]]
+    // owner 28 Dec: Amal is the supervisor and branch admin (listed as "Amaan" before; same person)
+    pa: ["Amal", "Syawal", "Fatheeya", "Lukman", "Farzana", "Danial", "Syahmina", "Syazreen", "Hakimi", "Haikal", "Ain"].map(n => [n, "br"])
   };
   const SV = ["sa-airil", "pa-amal"]; // supervisors who also work shifts (managers are "sv" too)
   const newStaff = () => Object.entries(TEAM).flatMap(([br, l]) => l.map(([name, pos]) => { const id = br + "-" + name.toLowerCase(); return { id, name, br, role: pos === "mgr" || SV.includes(id) ? "sv" : "st", pos, real: true, phone: "", rate: RATE }; }));
@@ -114,9 +114,9 @@ window.AMBER_HR = (() => {
   if (!H || H.v !== 5) { H = fresh(); }
   // owner 21 Dec: pay rate now RM6.50; move everyone still on the old RM9 default (once)
   if (!H.rate65) { H.staff.forEach(x => { if (x.rate === 9) x.rate = RATE; }); H.rate65 = 1; try { localStorage.setItem(KEY, JSON.stringify(H)); } catch {} }
-  // a phone that already has a store: drop the made-up Puncak Alam staff and everything of theirs, add real staff that are missing, set supervisors
+  // a phone that already has a store: drop the made-up Puncak Alam staff (and the old "Amaan" entry, who is Amal) and everything of theirs, add real staff that are missing, set supervisors
   {
-    const gone = new Set(H.staff.filter(x => !x.real).map(x => x.id));
+    const gone = new Set(H.staff.filter(x => !x.real || x.id === "pa-amaan").map(x => x.id));
     if (gone.size) {
       H.staff = H.staff.filter(x => !gone.has(x.id));
       gone.forEach(id => { delete H.tt[id]; delete H.exam[id]; });
