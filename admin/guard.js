@@ -104,9 +104,11 @@
 
   // ---------- branch owners (owner 21 Dec): one person per branch who is admin for that branch ----------
   const OW = "amber-owners";
-  // default until the boss changes it in Admin > Tetapan (owner 21 Dec: Airil Shah Alam, Syazwan Tapah, Amaan Puncak Alam)
-  let owners = jget(LS, OW, null) || { sa: "sa-airil", tp: "tp-syazwan", pa: "pa-amaan" };
-  const pullOwners = async () => { if (!DB) return owners; const v = await timeout(fetch(`${DB}/amber/owners.json`, { cache: "no-store" }).then(r => r.ok ? r.json() : undefined).catch(() => undefined), 2500); if (v !== undefined) { owners = v || { sa: "sa-airil", tp: "tp-syazwan", pa: "pa-amaan" }; jset(LS, OW, owners); } return owners; };
+  // default until the boss changes it in Admin > Tetapan (owner 21 Dec: Airil Shah Alam, Syazwan Tapah, Amal Puncak Alam)
+  const OWNERS = { sa: "sa-airil", tp: "tp-syazwan", pa: "pa-amal" };
+  const fix = (o) => o && o.pa === "pa-amaan" ? Object.assign({}, o, { pa: "pa-amal" }) : o; // 28 Dec: the old "Amaan" entry is Amal
+  let owners = fix(jget(LS, OW, null)) || OWNERS;
+  const pullOwners = async () => { if (!DB) return owners; const v = await timeout(fetch(`${DB}/amber/owners.json`, { cache: "no-store" }).then(r => r.ok ? r.json() : undefined).catch(() => undefined), 2500); if (v !== undefined) { owners = fix(v) || OWNERS; jset(LS, OW, owners); } return owners; };
   // "-" = no owner (kept so the default never comes back by itself)
   const setOwner = async (br, id) => { owners = Object.assign({}, owners, { [br]: id || "-" }); jset(LS, OW, owners); if (!DB) return true; return fetch(`${DB}/amber/owners/${br}.json`, { method: "PUT", body: JSON.stringify(id || "-") }).then(r => r.ok).catch(() => false); };
   const isOwner = (s) => !!s && owners[s.br] === s.id;
