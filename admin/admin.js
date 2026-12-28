@@ -643,7 +643,7 @@
     const topD = Object.entries(qs).sort((a, b) => b[1] - a[1])[0];
     return `🦊 *Ringkasan Amber, ${dLongBM(now)}*\n\n💰 *Jualan: ${rm(tot)}*\n${lines.join("\n")}\n\n☕ ${int(cups)} cawan · 📱 ${int(app)} order app\n${topD ? `🏆 Paling laris: ${topD[0]}\n` : ""}\n` +
       (low.length ? `⚠️ *Stok perlu order: ${low.length} item*${crit.length ? ` (${crit.length} habis)` : ""}\n` + low.slice(0, 5).map(x => `• ${x.it.name}, ${BR[x.b].name}: tinggal ${pk(x.q)} ${x.it.unit}`).join("\n") + (low.length > 5 ? `\n• +${low.length - 5} lagi` : "") : "✅ Semua stok cukup") +
-      `\n\nBuka admin: ambercoffee.github.io/amber-coffee/admin/`;
+      `\n\nBuka admin: ${location.host}${location.pathname.replace(/[^/]*$/, "")}`;
   };
   const vNight = () => `<div class="view"><div class="toolbar" style="margin-top:4px"><div><h2>Ringkasan malam</h2><p class="sub">Setiap malam selepas kedai tutup, boss dapat ringkasan ini di telefon.</p></div></div>
     <div class="ordgrid">
