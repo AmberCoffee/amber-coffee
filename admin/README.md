@@ -5,6 +5,7 @@ HTML/CSS/JS biasa, tiada build. Bahasa BM/EN guna enjin yang sama dengan website
 
 ## Fail
 - `config.js`: alamat Firebase dan worker Odoo.
+- `login.js` (`AMBER_LOGIN`): log masuk melalui worker (`/staff/...`). PIN 6 digit disemak di server, pas 12 jam dibawa pada setiap bacaan/tulisan Firebase. `pins.js` hanya dipakai sebelum bos tekan **Hidupkan PIN baru**.
 - `sales.js`: jualan sebenar dari POS Odoo (kod jualan, `/admin/sales`, `/admin/sold`).
 - `data.js`: cawangan, bahan (dari `stok/resepi-dan-stok-amber.xlsx`, paras amaran/penuh masih draf), air, waktu buka, penjana data contoh.
 - `admin.js`: skrin (dashboard, stok, order CoffeeHub, tetapan, halaman "akan datang").
@@ -40,3 +41,17 @@ Kod cawangan: `sa` Shah Alam (Kolej Delima 3), `tp` Tapah, `pa` Puncak Alam.
 - Harga dalam halaman Menu & harga datang dari Odoo (`config.js` `WORKER`), ubah harga di Odoo.
 - Bentuk data yang dibenarkan ada dalam `firebase/database.rules.json`. Tambah laluan baru di situ juga. Peraturan ini semak bentuk sahaja, bukan login.
 - Naikkan nombor `?v=` dalam `index.html` dan `staf.html` bila fail `.js` berubah.
+
+## Log masuk dan kunci database
+Urutan ini penting. Rules baru menolak sesiapa yang tiada pas, jadi ia ditampal **paling akhir**.
+1. Cloudflare > worker `amber-odoo`: tampal `odoo-worker/worker.js` yang baru, tambah Secret `FB_SECRET` (Firebase > Project settings > Service accounts > Database secrets) dan `SALES_KEY` (kod dari Admin > Dashboard).
+2. Admin > Tetapan > **PIN baru dan kunci database**: buat PIN, salin untuk setiap cawangan, taip PIN bos yang baru, **Hidupkan**.
+3. Pastikan bos dan sekurang-kurangnya seorang staf setiap cawangan boleh masuk.
+4. Firebase > Realtime Database > Rules: tampal `firebase/database.rules.json`, **Publish**.
+
+Kalau ada masalah lepas langkah 4, tampal semula rules lama (sejarah git) sementara dibaiki.
+
+- Rekod PIN (hash bergaram) ada di `/amber_private`, yang hanya worker boleh baca. PIN tak boleh dilihat semula, hanya ditukar.
+- Peranan dalam pas: `boss`, `bo` (owner cawangan), `sv`, `staff`. Laluan database baru mesti ditambah dalam rules dengan peranan yang betul.
+- Orang yang dibuang atau ditukar PIN masih boleh guna pas lama sehingga 12 jam. Untuk putuskan semua orang serta-merta, buat Database secret baru dalam Firebase, tukar `FB_SECRET`, kemudian padam secret lama.
+- Lupa PIN bos: skrin PIN bos > **Lupa PIN bos?** > kod `SALES_KEY`.

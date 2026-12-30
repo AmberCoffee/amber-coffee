@@ -38,7 +38,8 @@
   const BRKEY = "amber-staf-br";
   // PIN pad after picking a name (owner 18 Dec): stops anyone picking someone else's name
   const ADMKEY = "amber-staf-adm", admMode = () => SS.getItem(ADMKEY) || "";
-  const PLEN = () => V.pinFor === "__adm" ? 6 : 4;
+  const LG = window.AMBER_LOGIN, PLEN = () => LG.on || V.pinFor === "__adm" ? 6 : 4;
+  if (LG.on && !LG.pass()) { me = ""; SS.removeItem(MEKEY); SS.removeItem(ADMKEY); } // signed in the old way, or the pass has run out
   // sign-in safety (owner 21 Dec): 5 wrong PINs = locked 5 min on every device; the boss / branch owner can unlock early
   const GU = window.AMBER_GUARD;
   const mmss = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
@@ -47,17 +48,21 @@
     const pull = () => GU.lockGet(id).then(v => { if (V.pinFor !== id) return; V.lockUntil = GU.until(v); V.still = 1; render(); V.still = 0; });
     pull();
     lockT = setInterval(() => { if (V.pinFor !== id) return clearInterval(lockT); if ((V.lockUntil || 0) > 0) { n++; if (n % 5 === 0) pull(); if (V.lockUntil <= Date.now()) { V.lockUntil = 0; V.pinBad = 0; } V.still = 1; render(); V.still = 0; } }, 1000); };
-  const pinFail = (id) => { const x = H().staff.find(z => z.id === id); V.pin = ""; if (navigator.vibrate) navigator.vibrate(120);
+  const pinFail = (id) => { const e = LG.on && LG.last.error; if (e && e !== "pin" && e !== "lock") { V.pin = ""; V.still = 1; render(); V.still = 0; toast(L(...LG.why(e)), "alert"); return; }
+    const x = H().staff.find(z => z.id === id); V.pin = ""; if (navigator.vibrate) navigator.vibrate(120);
     return GU.fail(id, id === "__adm" ? "Bos / Developer" : x?.name, x?.br).then(r => { V.pinBad = 1; V.left = r.left; V.lockUntil = r.until; V.still = 1; render(); V.still = 0; }); };
   // shop device tied to one branch (set in Admin > Tetapan)
   if (GU.devBr()) V.pb = GU.devBr();
   // auto sign-out after 15 minutes with no taps
-  setTimeout(() => GU.idle(() => !!me || !!admMode(), () => { me = ""; SS.removeItem(MEKEY); SS.removeItem(ADMKEY); V.tab = "home"; V.pick = 0; V.pinFor = null; if (GU.devBr()) V.pb = GU.devBr(); render(); window.scrollTo(0, 0); toast(L("Log keluar sebab tiada aktiviti 15 minit", "Signed out after 15 minutes with no activity"), "lock"); }), 0);
+  setTimeout(() => GU.idle(() => !!me || !!admMode(), () => signOut(L("Log keluar sebab tiada aktiviti 15 minit", "Signed out after 15 minutes with no activity"))), 0);
+  const signOut = (m) => { me = ""; SS.removeItem(MEKEY); SS.removeItem(ADMKEY); LG.drop(); V.tab = "home"; V.pick = 0; V.pinFor = null; if (GU.devBr()) V.pb = GU.devBr(); render(); window.scrollTo(0, 0); toast(m, "lock"); };
+  document.addEventListener("amber-pass-end", () => { if (me || admMode()) signOut(L("Log masuk tamat selepas 12 jam. Masuk semula.", "Your sign-in ended after 12 hours. Sign in again.")); });
+  document.addEventListener("amber-login-state", () => { if ((me || admMode()) && LG.on && !LG.pass()) signOut(L("Log masuk kini guna PIN baru 6 digit. Minta PIN dari bos.", "Sign-in now uses the new 6-digit PINs. Ask the boss for yours.")); else if (!me && !V.pin && V.pinFor) { V.still = 1; render(); V.still = 0; } });
   const admBar = () => admMode() ? `<div class="adm-bar">${ic("lock")}<span>${tn(`Mod ${admMode() === "dev" ? "developer" : "admin"}: masuk akaun staf tanpa PIN`, `${admMode() === "dev" ? "Developer" : "Admin"} mode: open staff accounts without a PIN`)}</span><button data-admoff>${tn("Keluar", "Exit")}</button></div>` : "";
   const vPin = () => {
     const adm = V.pinFor === "__adm", x = adm ? { name: "Admin" } : H().staff.find(z => z.id === V.pinFor), lock = (V.lockUntil || 0) > Date.now();
     return `<section class="pin-wrap${V.still ? "" : " fade"}"><button class="pb-back" data-pinback>${ic("back")}<span>${tn("Bukan saya", "Not me")}</span></button>
-      <div class="pin-who">${adm ? `<span class="sav adm">${ic("lock")}</span><h1>${tn("Admin / Developer", "Admin / Developer")}</h1><p>${tn("Masukkan PIN 6 digit admin atau developer", "Enter the 6-digit admin or developer PIN")}</p>` : `${av(x)}<h1 translate="no">${esc(x.name)}</h1><p>${tn("Masukkan PIN 4 digit anda", "Enter your 4-digit PIN")}</p>`}</div>
+      <div class="pin-who">${adm ? `<span class="sav adm">${ic("lock")}</span><h1>${tn("Admin / Developer", "Admin / Developer")}</h1><p>${tn("Masukkan PIN 6 digit admin atau developer", "Enter the 6-digit admin or developer PIN")}</p>` : `${av(x)}<h1 translate="no">${esc(x.name)}</h1><p>${tn(`Masukkan PIN ${PLEN()} digit anda`, `Enter your ${PLEN()}-digit PIN`)}</p>`}</div>
       <div class="pin-dots${V.pinBad ? " bad" : ""}">${Array.from({ length: PLEN() }, (_, i) => i).map(i => `<i class="${i < (V.pin || "").length ? "on" : ""}"></i>`).join("")}</div>
       <p class="pin-msg${lock ? " lk" : ""}">${lock ? `${tn(`Akaun disekat ${mmss(V.lockUntil - Date.now())} lagi sebab ${GU.MAXF} kali PIN salah.`, `Account locked for ${mmss(V.lockUntil - Date.now())} after ${GU.MAXF} wrong PINs.`)}<small>${adm ? tn("Tunggu sehingga masa tamat.", "Wait until the time runs out.") : tn("Nak cepat? Minta bos atau owner cawangan buka di Admin > Tetapan.", "In a hurry? Ask the boss or branch owner to unlock it in Admin > Settings.")}</small>` : V.pinBad ? (V.left && V.left < GU.MAXF ? tn(`PIN salah. Tinggal ${V.left} cubaan.`, `Wrong PIN. ${V.left} tries left.`) : tn("PIN salah, cuba lagi", "Wrong PIN, try again")) : "&nbsp;"}</p>
       <div class="pin-pad">${["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"].map(k => k === "" ? "<span></span>" : `<button data-key="${k}" ${lock ? "disabled" : ""} aria-label="${k === "del" ? "Padam" : k}">${k === "del" ? ic("back") : k}</button>`).join("")}</div>
@@ -71,7 +76,7 @@
       <div class="pb-list">${D.BRANCHES.map(b => { const n = H().staff.filter(x => x.br === b.id).length; return `<button class="pb" data-pb="${b.id}" style="--c:${b.color}"><span class="pb-ic">${esc(b.name.split(" ").map(w => w[0]).join(""))}</span><span class="pb-t"><b>${b.name}</b><small>${esc(b.full)}</small></span><span class="pb-n"><b class="num">${n}</b><small>staf</small></span>${ic("right")}</button>`; }).join("")}</div></section>`;
     const q = (V.pq || "").trim().toLowerCase(), team = H().staff.filter(x => x.br === pb).sort((x, y) => x.name.localeCompare(y.name)), list = team.filter(x => !q || x.name.toLowerCase().includes(q));
     return `${admTop}<section class="pick-me${V.still ? "" : " fade"}">${GU.devBr() ? `<p class="dev-tag">${ic("lock")}${tn("Peranti kedai", "Shop device")}</p>` : `<button class="pb-back" data-pb="">${ic("back")}<span>Tukar cawangan</span></button>`}
-      <div class="pb-head" style="--c:${BR[pb].color}"><i class="dot" style="--c:${BR[pb].color}"></i><div><h1>${BR[pb].name}</h1><p>Tekan nama anda, kemudian masukkan PIN 4 digit.</p></div></div>
+      <div class="pb-head" style="--c:${BR[pb].color}"><i class="dot" style="--c:${BR[pb].color}"></i><div><h1>${BR[pb].name}</h1><p>${tn(`Tekan nama anda, kemudian masukkan PIN ${LG.on ? 6 : 4} digit.`, `Tap your name, then enter your ${LG.on ? 6 : 4}-digit PIN.`)}</p></div></div>
       <label class="search pq">${ic("search")}<input id="pq" type="search" placeholder="Cari nama..." value="${esc(V.pq || "")}" autocomplete="off"></label>
       <div class="pm-grid">${list.map(x => `<button class="pm2" data-me="${x.id}">${av(x)}<b translate="no">${esc(x.name)}</b>${x.role === "sv" ? `<small class="svb">Supervisor</small>` : `<small>Staf</small>`}</button>`).join("") || `<p class="sub">Tiada nama "${esc(V.pq)}"</p>`}</div></section>`;
   };
@@ -431,27 +436,29 @@
     const s = who();
     if (t.matches("[data-pb]")) { if (GU.devBr()) return; V.pb = t.dataset.pb; V.pq = ""; render(); window.scrollTo(0, 0); return; }
     if (t.matches("[data-adm]")) { V.pinFor = "__adm"; V.pin = ""; V.pinBad = 0; render(); window.scrollTo(0, 0); lockWatch("__adm"); return; }
-    if (t.matches("[data-admoff]")) { SS.removeItem(ADMKEY); me = ""; SS.removeItem(MEKEY); V.tab = "home"; V.pick = 0; toast(L("Keluar mod admin", "Left admin mode")); render(); window.scrollTo(0, 0); return; }
-    if (t.matches("[data-me]")) { const id = t.dataset.me; if (!HR.hasPin(id) || admMode()) { me = id; SS.setItem(MEKEY, me); V.tab = "home"; render(); window.scrollTo(0, 0); return; } V.pinFor = id; V.pin = ""; V.pinBad = 0; render(); window.scrollTo(0, 0); lockWatch(id); return; }
+    if (t.matches("[data-admoff]")) { SS.removeItem(ADMKEY); me = ""; SS.removeItem(MEKEY); LG.drop(); V.tab = "home"; V.pick = 0; toast(L("Keluar mod admin", "Left admin mode")); render(); window.scrollTo(0, 0); return; }
+    if (t.matches("[data-me]")) { const id = t.dataset.me; if (LG.on && !admMode() && !HR.hasPin(id)) { toast(L(...LG.why("none")), "alert"); LG.state(); return; } if (!HR.hasPin(id) || admMode()) { me = id; SS.setItem(MEKEY, me); V.tab = "home"; render(); window.scrollTo(0, 0); return; } V.pinFor = id; V.pin = ""; V.pinBad = 0; render(); window.scrollTo(0, 0); lockWatch(id); return; }
     if (t.matches("[data-pinback]")) { V.pinFor = null; render(); return; }
     if (t.matches("[data-key]")) { if ((V.lockUntil || 0) > Date.now()) return; const k = t.dataset.key; V.pinBad = 0;
       if (k === "del") V.pin = (V.pin || "").slice(0, -1); else if ((V.pin || "").length < PLEN()) V.pin = (V.pin || "") + k;
       if (V.pin.length === PLEN() && V.pinFor === "__adm") {
         const p = V.pin; V.still = 1; render(); V.still = 0;
-        Promise.all([HR.checkPin("__admin", p), HR.checkPin("__dev", p)]).then(([a, d]) => {
-          if (a || d) { GU.clear("__adm"); SS.setItem(ADMKEY, a ? "admin" : "dev"); V.pinFor = null; V.pin = ""; V.tries = 0; render(); window.scrollTo(0, 0); toast(L("Mod admin aktif. Tekan mana-mana nama.", "Admin mode on. Tap any name.")); return; }
+        (LG.on ? LG.signIn("__boss", p).then(j => { if (j.ok && V.pinFor !== "__adm") { LG.drop(); return []; } return [j.ok && j.user.role === "boss", j.ok && j.user.role === "dev"]; }) : Promise.all([HR.checkPin("__admin", p), HR.checkPin("__dev", p)])).then(([a, d]) => {
+          if (V.pinFor !== "__adm") return;
+          if (a || d) { if (!LG.on) GU.clear("__adm"); SS.setItem(ADMKEY, a ? "admin" : "dev"); V.pinFor = null; V.pin = ""; V.tries = 0; render(); window.scrollTo(0, 0); toast(L("Mod admin aktif. Tekan mana-mana nama.", "Admin mode on. Tap any name.")); return; }
           pinFail("__adm"); });
         return;
       }
-      if (V.pin.length === 4 && V.pinFor !== "__adm") {
+      if (V.pin.length === PLEN() && V.pinFor !== "__adm") {
         const id = V.pinFor, p = V.pin; V.still = 1; render(); V.still = 0;
-        HR.checkPin(id, p).then(ok => {
-          if (ok) { GU.clear(id); me = id; SS.setItem(MEKEY, me); V.pinFor = null; V.pin = ""; V.tries = 0; V.tab = "home"; render(); window.scrollTo(0, 0); toast(L(`Selamat datang, ${who().name}!`, `Welcome, ${who().name}!`)); return; }
+        (LG.on ? LG.signIn(id, p).then(j => { if (j.ok && V.pinFor !== id) { LG.drop(); return false; } return j.ok; }) : HR.checkPin(id, p)).then(ok => {
+          if (V.pinFor !== id) return;
+          if (ok) { if (!LG.on) GU.clear(id); me = id; SS.setItem(MEKEY, me); V.pinFor = null; V.pin = ""; V.tries = 0; V.tab = "home"; render(); window.scrollTo(0, 0); toast(L(`Selamat datang, ${who().name}!`, `Welcome, ${who().name}!`)); return; }
           pinFail(id); });
         return;
       }
       V.still = 1; render(); V.still = 0; return; }
-    if (t.matches("[data-switch]") || t.matches("[data-logout]")) { V.pb = who()?.br; me = ""; SS.removeItem(MEKEY); V.tab = "home"; V.pick = 0; V.pinFor = null; render(); window.scrollTo(0, 0); toast(L("Anda dah log keluar", "You are signed out")); return; }
+    if (t.matches("[data-switch]") || t.matches("[data-logout]")) { V.pb = who()?.br; me = ""; SS.removeItem(MEKEY); if (!admMode()) LG.drop(); V.tab = "home"; V.pick = 0; V.pinFor = null; render(); window.scrollTo(0, 0); toast(L("Anda dah log keluar", "You are signed out")); return; }
     if (t.matches("[data-ckopen]")) { V.ck = t.dataset.ckopen; render(); window.scrollTo(0, 0); return; }
     if (t.matches("[data-ckback]") || t.matches("[data-cashback]")) { V.ck = null; V.cash = 0; V.mout = 0; V.loy = 0; V.lrec = null; V.lph = ""; V.lq = 1; V.cf = null; render(); window.scrollTo(0, 0); return; }
     if (t.matches("[data-ck]")) { const [kind, id] = t.dataset.ck.split("|"), d = OP.today(), c = OP.ck(who().br, d, kind), was = !!(c && c.tick && c.tick[id]); OP.tick(who().br, d, kind, id, me, !was); if (navigator.vibrate) navigator.vibrate(12); rr(); return; }

@@ -18,7 +18,9 @@
 
   // ---------- 1. lockout ----------
   const LOCAL = "amber-lock";
+  const LG = window.AMBER_LOGIN; // new sign-in: the server counts wrong PINs and locks, this page only shows it
   const lockGet = async (id) => {
+    if (LG.on) { const l = (await LG.state()).locks[lid(id)]; return l ? { until: l } : {}; }
     const k = lid(id);
     if (DB) { const v = await timeout(fetch(`${DB}/amber/lock/${k}.json`, { cache: "no-store" }).then(r => r.ok ? r.json() : undefined).catch(() => undefined), 2500); if (v !== undefined) return v || {}; }
     return (jget(LS, LOCAL, {})[k]) || {};
@@ -30,14 +32,15 @@
   const until = (v) => (v && v.until > Date.now()) ? v.until : 0;
   // a wrong PIN: returns the lock end time (0 = not locked yet) and tries left
   const fail = async (id, name, br) => {
+    if (LG.on) return { until: LG.last.until || 0, left: LG.last.left || 0, error: LG.last.error };
     const v = await lockGet(id), n = (until(v) ? 0 : (v.n || 0)) + 1;
     const nv = n >= MAXF ? { n: 0, until: Date.now() + LOCKMS, at: Date.now(), name: name || "", br: br || "" } : { n, at: Date.now(), name: name || "", br: br || "" };
     await lockPut(id, nv); return { until: until(nv), left: n >= MAXF ? 0 : MAXF - n };
   };
-  const clear = (id) => lockPut(id, null);
+  const clear = (id) => LG.on ? LG.unlock(lid(id)) : lockPut(id, null);
   const lockAll = async () => {
     if (!DB) return jget(LS, LOCAL, {});
-    const v = await fetch(`${DB}/amber/lock.json`, { cache: "no-store" }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    const v = await LG.db(`${DB}/amber/lock.json`, { cache: "no-store" }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
     return v || {};
   };
   const lockedList = async () => Object.entries(await lockAll()).filter(([, v]) => until(v)).map(([id, v]) => ({ id, ...v }));
@@ -65,7 +68,7 @@
   const mhash = (e) => sha("amber-mail|" + String(e || "").trim().toLowerCase());
   let mcfg = jget(LS, MC, null);
   const mailCfg = async () => {
-    if (DB) { const v = await timeout(fetch(`${DB}/amber/cfg/mail.json`, { cache: "no-store" }).then(r => r.ok ? r.json() : undefined).catch(() => undefined), 2500); if (v !== undefined) { mcfg = v; jset(LS, MC, v); } }
+    if (DB) { const v = await timeout(LG.db(`${DB}/amber/cfg/mail.json`, { cache: "no-store" }).then(r => r.ok ? r.json() : undefined).catch(() => undefined), 2500); if (v !== undefined) { mcfg = v; jset(LS, MC, v); } }
     return mcfg;
   };
   const mailOn = () => !!(mcfg && mcfg.on && mcfg.key && (mcfg.h || []).length);
@@ -93,12 +96,12 @@
     if (p && p.enable) {
       const cur = (await mailCfg()) || {}, hs = Array.from(new Set([...(cur.h || []), h]));
       mcfg = { key, h: hs, on: true }; jset(LS, MC, mcfg);
-      if (DB) await fetch(`${DB}/amber/cfg/mail.json`, { method: "PUT", body: JSON.stringify(mcfg) }).catch(() => {});
+      if (DB) await LG.db(`${DB}/amber/cfg/mail.json`, { method: "PUT", body: JSON.stringify(mcfg) }).catch(() => {});
     }
     jset(LS, TRUST, { h, t: Date.now() }); jset(LS, PEND, null); cleanUrl();
     return p ? p.u : null;
   };
-  const mailOff = async () => { mcfg = Object.assign({}, mcfg || {}, { on: false }); jset(LS, MC, mcfg); if (DB) await fetch(`${DB}/amber/cfg/mail.json`, { method: "PUT", body: JSON.stringify(mcfg) }).catch(() => {}); };
+  const mailOff = async () => { mcfg = Object.assign({}, mcfg || {}, { on: false }); jset(LS, MC, mcfg); if (DB) await LG.db(`${DB}/amber/cfg/mail.json`, { method: "PUT", body: JSON.stringify(mcfg) }).catch(() => {}); };
   const forget = () => jset(LS, TRUST, null);
   mailCfg();
 
@@ -108,11 +111,11 @@
   const OWNERS = { sa: "sa-airil", tp: "tp-syazwan", pa: "pa-amal" };
   const fix = (o) => o && o.pa === "pa-amaan" ? Object.assign({}, o, { pa: "pa-amal" }) : o; // 28 Dec: the old "Amaan" entry is Amal
   let owners = fix(jget(LS, OW, null)) || OWNERS;
-  const pullOwners = async () => { if (!DB) return owners; const v = await timeout(fetch(`${DB}/amber/owners.json`, { cache: "no-store" }).then(r => r.ok ? r.json() : undefined).catch(() => undefined), 2500); if (v !== undefined) { owners = fix(v) || OWNERS; jset(LS, OW, owners); } return owners; };
+  const pullOwners = async () => { if (!DB) return owners; const v = await timeout(LG.db(`${DB}/amber/owners.json`, { cache: "no-store" }).then(r => r.ok ? r.json() : undefined).catch(() => undefined), 2500); if (v !== undefined) { owners = fix(v) || OWNERS; jset(LS, OW, owners); } return owners; };
   // "-" = no owner (kept so the default never comes back by itself)
-  const setOwner = async (br, id) => { owners = Object.assign({}, owners, { [br]: id || "-" }); jset(LS, OW, owners); if (!DB) return true; return fetch(`${DB}/amber/owners/${br}.json`, { method: "PUT", body: JSON.stringify(id || "-") }).then(r => r.ok).catch(() => false); };
+  const setOwner = async (br, id) => { owners = Object.assign({}, owners, { [br]: id || "-" }); jset(LS, OW, owners); if (!DB) return true; return LG.db(`${DB}/amber/owners/${br}.json`, { method: "PUT", body: JSON.stringify(id || "-") }).then(r => r.ok).catch(() => false); };
   const isOwner = (s) => !!s && owners[s.br] === s.id;
-  pullOwners();
+  pullOwners(); document.addEventListener("amber-pass", () => { if (LG.pass()) { pullOwners(); mailCfg(); } });
 
   window.AMBER_GUARD = { get mcfg() { return mcfg; }, get owners() { return owners; }, pullOwners, setOwner, isOwner, MAXF, LOCKMS, IDLEMS, lockGet, fail, clear, until, lockedList, idle, devBr, setDevBr, mailCfg, mailOn, trusted, sendLink, finishLink, oob, pending, cleanUrl, mailOff, forget, mhash };
 })();

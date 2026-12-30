@@ -15,6 +15,7 @@ window.AMBER_OPS = (() => {
   const save = () => { if (!saveT) saveT = setTimeout(saveNow, 400); }; // the whole log is written, so once per burst, not per tick
   addEventListener("pagehide", () => { if (saveT) saveNow(); });
   const fire = () => document.dispatchEvent(new CustomEvent("amber-ops"));
+  const DBF = window.AMBER_LOGIN.db; // fetch with the sign-in pass
   const url = (p) => `${DB}/amber/ops/${p}.json`;
   let status = on ? "connecting" : "off";
 
@@ -67,8 +68,8 @@ window.AMBER_OPS = (() => {
   const drinkCost = (n, rcp) => ((rcp || D.RECIPES)[n] || []).reduce((a, [c, q]) => { const it = ITEM[c]; return a + (it && it.size ? q / it.size * it.cost : 0); }, 0);
 
   // ---- writes (local first, then server) ----
-  const put = (p, v) => on ? fetch(url(p), { method: "PUT", body: JSON.stringify(v) }).then(r => r.ok).catch(() => false) : Promise.resolve(true);
-  const patch = (p, v) => on ? fetch(url(p), { method: "PATCH", body: JSON.stringify(v) }).then(r => r.ok).catch(() => false) : Promise.resolve(true);
+  const put = (p, v) => on ? DBF(url(p), { method: "PUT", body: JSON.stringify(v) }).then(r => r.ok).catch(() => false) : Promise.resolve(true);
+  const patch = (p, v) => on ? DBF(url(p), { method: "PATCH", body: JSON.stringify(v) }).then(r => r.ok).catch(() => false) : Promise.resolve(true);
   const tick = (br, date, kind, id, by, onOff) => {
     const c = ((O.ck[br] ||= {})[date] ||= {})[kind] ||= { tick: {} }; c.tick ||= {};
     if (onOff) c.tick[id] = { by, t: Date.now() }; else delete c.tick[id];
@@ -128,11 +129,11 @@ window.AMBER_OPS = (() => {
   } catch {}
   const mPrice = (name) => { const v = (MENU.price || {})[MKEY(name)]; return typeof v === "number" && v > 0 ? v : null; };
   const isOut = (br, name) => ((MENU.out || {})[br] || {})[MKEY(name)] === today();
-  const mput = (p, v) => on ? fetch(`${DB}/amber/menu/${p}.json`, { method: "PUT", body: JSON.stringify(v) }).then(r => r.ok).catch(() => false) : Promise.resolve(true);
+  const mput = (p, v) => on ? DBF(`${DB}/amber/menu/${p}.json`, { method: "PUT", body: JSON.stringify(v) }).then(r => r.ok).catch(() => false) : Promise.resolve(true);
   const setPrice = (name, v) => { const k = MKEY(name); MENU.price ||= {}; if (v) MENU.price[k] = v; else delete MENU.price[k]; saveMenu(); fire(); return mput(`price/${k}`, v || null); };
   const setOut = (br, name, out) => { const k = MKEY(name); MENU.out ||= {}; MENU.out[br] ||= {}; if (out) MENU.out[br][k] = today(); else delete MENU.out[br][k]; saveMenu(); fire(); return mput(`out/${br}/${k}`, out ? today() : null); };
   const feedback = () => Object.entries(FB || {}).map(([id, f]) => ({ key: id, ...f })).filter(f => f && f.stars).sort((a, b) => b.t - a.t);
-  const settle = (key, by) => { FB[key] = Object.assign(FB[key] || {}, { done: Date.now(), doneBy: by }); saveFb(); fire(); return on ? fetch(`${DB}/amber/fb/${key}.json`, { method: "PATCH", body: JSON.stringify({ done: FB[key].done, doneBy: by }) }).then(r => r.ok).catch(() => false) : Promise.resolve(true); };
+  const settle = (key, by) => { FB[key] = Object.assign(FB[key] || {}, { done: Date.now(), doneBy: by }); saveFb(); fire(); return on ? DBF(`${DB}/amber/fb/${key}.json`, { method: "PATCH", body: JSON.stringify({ done: FB[key].done, doneBy: by }) }).then(r => r.ok).catch(() => false) : Promise.resolve(true); };
 
   // kad cop musang (owner 21 Dec): /amber/loyalty/<key> = { s: stamps ever, r: free drinks redeemed, h: { id: { t, by, br, a, x } } }. Same key as the app.
   // the stamp promo (owner 21 Dec: buy 3 free 1) is edited in Admin > Promo and read live by the app and portal: /amber/promo
@@ -143,12 +144,12 @@ window.AMBER_OPS = (() => {
   let PROMO = PDEF; try { PROMO = fix(JSON.parse(localStorage.getItem(KEY + "-promo") || "null")); } catch {}
   // kept under /amber/menu/promo so the app gets it on the one line it already has open
   const promo = () => (MENU && MENU.promo) ? fix(MENU.promo) : PROMO;
-  const setPromo = (o) => { PROMO = Object.assign({}, promo(), o); MENU.promo = PROMO; saveMenu(); try { localStorage.setItem(KEY + "-promo", JSON.stringify(PROMO)); } catch {} fire(); return on ? fetch(`${DB}/amber/menu/promo.json`, { method: "PUT", body: JSON.stringify(PROMO) }).then(r => r.ok).catch(() => false) : Promise.resolve(true); };
+  const setPromo = (o) => { PROMO = Object.assign({}, promo(), o); MENU.promo = PROMO; saveMenu(); try { localStorage.setItem(KEY + "-promo", JSON.stringify(PROMO)); } catch {} fire(); return on ? DBF(`${DB}/amber/menu/promo.json`, { method: "PUT", body: JSON.stringify(PROMO) }).then(r => r.ok).catch(() => false) : Promise.resolve(true); };
   const loyN = () => Math.max(1, Math.min(20, +promo().n || 3));
   const phoneDigits = (p) => { let d = String(p || "").replace(/\D/g, ""); if (d.startsWith("60")) d = d.slice(1); return /^0\d{8,10}$/.test(d) ? d : ""; };
   const loyKey = async (p) => { const d = phoneDigits(p); if (!d || !window.crypto?.subtle) return ""; const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("amber-loy|" + d)); return [...new Uint8Array(h)].slice(0, 12).map(b => b.toString(16).padStart(2, "0")).join(""); };
   const LOYL = {}; // local fallback when Firebase is off
-  const loyRead = async (k) => { if (!on) return { v: LOYL[k] || {}, etag: null }; const r = await fetch(`${DB}/amber/loyalty/${k}.json`, { headers: { "X-Firebase-ETag": "true" }, cache: "no-store" }); return { v: (await r.json()) || {}, etag: r.headers.get("ETag") }; };
+  const loyRead = async (k) => { if (!on) return { v: LOYL[k] || {}, etag: null }; const r = await DBF(`${DB}/amber/loyalty/${k}.json`, { headers: { "X-Firebase-ETag": "true" }, cache: "no-store" }); return { v: (await r.json()) || {}, etag: r.headers.get("ETag") }; };
   const loyGet = async (k) => { const { v } = await loyRead(k); return { s: +v.s || 0, r: +v.r || 0, h: v.h || {} }; };
   // add stamps (a) or redeem one free drink (x): read with ETag, write with if-match, retry if someone else wrote first
   const loyChange = async (k, a, x, by, br) => {
@@ -158,12 +159,12 @@ window.AMBER_OPS = (() => {
       const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5), h = Object.assign({}, v.h || {}, { [id]: { t: Date.now(), by, br, a: a || 0, x: x ? 1 : 0 } });
       const keep = Object.keys(h).sort().slice(-40), nv = { s: s0 + (a || 0), r: r0 + (x ? 1 : 0), h: Object.fromEntries(keep.map(q => [q, h[q]])) };
       if (!on) { LOYL[k] = nv; return { ok: true, ...nv }; }
-      const w = await fetch(`${DB}/amber/loyalty/${k}.json`, { method: "PUT", headers: etag ? { "if-match": etag } : {}, body: JSON.stringify(nv) });
+      const w = await DBF(`${DB}/amber/loyalty/${k}.json`, { method: "PUT", headers: etag ? { "if-match": etag } : {}, body: JSON.stringify(nv) });
       if (w.ok) return { ok: true, ...nv };
       if (w.status !== 412) return { ok: false, why: "net" };
     }
     return { ok: false, why: "busy" };
   };
-  const loyAll = async () => { if (!on) return LOYL; try { const r = await fetch(`${DB}/amber/loyalty.json`, { cache: "no-store" }); return (await r.json()) || {}; } catch { return {}; } };
+  const loyAll = async () => { if (!on) return LOYL; try { const r = await DBF(`${DB}/amber/loyalty.json`, { cache: "no-store" }); return (await r.json()) || {}; } catch { return {}; } };
   return { get LOY_N() { return loyN(); }, promo, setPromo, phoneDigits, loyKey, loyGet, loyChange, loyAll, mPrice, isOut, setPrice, setOut, feedback, settle, CK, NOTES, WHY, today, addDay, ck, ckProg, cash, counted, cashDiff, lastFloat, wastes, drinkCost, tick, finish, reopen, saveCash, addWaste, delWaste, get status() { return status; }, get O() { return O; } };
 })();
