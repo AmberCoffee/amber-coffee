@@ -16,6 +16,7 @@ Apa yang dia buat:
 - `GET /health`: semak login Odoo berjaya.
 - `GET /check`: banding tetapan 3 cawangan dalam Odoo (company, POS, register buka atau tidak, preset, cara bayar, air yang jumpa, beza harga) dan senaraikan masalah. Baca sahaja, tak ubah apa-apa. Buka lepas setiap kali `worker.js` ditampal semula.
 - `GET /admin/sales`, `/admin/sold`, `/admin/codes`: jualan POS sebenar untuk Amber Admin. Perlu Secret `SALES_KEY` (20+ aksara, dibuat dalam Admin) dan header `Authorization: Bearer <kod>`. Tanpa `SALES_KEY` laluan ni tutup.
+- `/staff/...`: log masuk staf untuk Amber Admin dan portal (perlu Secret `FB_SECRET`; langkah penuh dalam `admin/README.md`). Tanpa `FB_SECRET`, log masuk lama kekal.
 
 Kalau Odoo atau server ni rosak, app terus tawar hantar guna WhatsApp, jadi tiada order hilang.
 

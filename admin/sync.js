@@ -6,6 +6,7 @@ window.AMBER_SYNC = (() => {
   const HR = window.AMBER_HR, DB = ((window.AMBER_ADMIN || {}).FIREBASE_DB || "").replace(/\/+$/, "");
   const SYNC_FROM = "2026-12-21";
   const on = !!DB;
+  const LG = window.AMBER_LOGIN, DBF = LG.db; // fetch with the sign-in pass
   const url = (p) => `${DB}/amber/${p}.json`;
   const enc = (k) => k.replace(/\|/g, "~"), dec = (k) => k.replace(/~/g, "|");
   const mine = (k) => k.split("|")[1] >= SYNC_FROM;
@@ -25,7 +26,7 @@ window.AMBER_SYNC = (() => {
     if (parts.length === 1) { if (data == null) delete H().roster[k]; else H().roster[k] = (Array.isArray(data) ? data : Object.values(data)).filter(Boolean); }
     else { HR.reload(); } // nested change: refetch below
   };
-  const refetch = async () => { const r = await fetch(url("roster")); if (r.ok) { applyAll(await r.json()); HR.save(); fire(); } };
+  const refetch = async () => { const r = await DBF(url("roster")); if (r.ok) { applyAll(await r.json()); HR.save(); fire(); } };
   const start = () => {
     if (!on || es) return;
     try {
@@ -39,8 +40,8 @@ window.AMBER_SYNC = (() => {
     } catch { status = "off"; }
   };
   // read one slot with its ETag
-  const readSlot = async (k) => { const r = await fetch(url("roster/" + enc(k)), { headers: { "X-Firebase-ETag": "true" } }); const v = await r.json(); return { etag: r.headers.get("ETag"), ids: (Array.isArray(v) ? v : Object.values(v || {})).filter(Boolean) }; };
-  const writeSlot = (k, ids, etag) => fetch(url("roster/" + enc(k)), { method: "PUT", headers: etag ? { "if-match": etag } : {}, body: JSON.stringify(ids.length ? ids : null) });
+  const readSlot = async (k) => { const r = await DBF(url("roster/" + enc(k)), { headers: { "X-Firebase-ETag": "true" } }); const v = await r.json(); return { etag: r.headers.get("ETag"), ids: (Array.isArray(v) ? v : Object.values(v || {})).filter(Boolean) }; };
+  const writeSlot = (k, ids, etag) => DBF(url("roster/" + enc(k)), { method: "PUT", headers: etag ? { "if-match": etag } : {}, body: JSON.stringify(ids.length ? ids : null) });
   // change a slot atomically: fn(ids) returns new ids or {err}
   const change = async (k, fn) => {
     if (!on || !mine(k)) { const res = fn((H().roster[k] || []).slice()); if (res.err) return res; H().roster[k] = res; HR.save(); return { ok: true }; }
@@ -56,8 +57,8 @@ window.AMBER_SYNC = (() => {
   };
   const setSlot = (k, ids) => change(k, () => ids);
   // push many slots as they are now on this device (admin autofill / clear)
-  const pushKeys = (keys) => Promise.all(keys.filter(k => on && mine(k)).map(k => writeSlot(k, H().roster[k] || [])));
-  const setPickOpen = (v) => { H().pickOpen = !!v; HR.save(); if (on) fetch(url("pickOpen"), { method: "PUT", body: JSON.stringify(!!v) }); };
+  const pushKeys = (keys) => Promise.all(keys.filter(k => on && mine(k) && (!LG.on || !LG.pass()?.br || k.startsWith(LG.pass().br + "|"))).map(k => writeSlot(k, H().roster[k] || [])));
+  const setPickOpen = (v) => { H().pickOpen = !!v; HR.save(); if (on) DBF(url("pickOpen"), { method: "PUT", body: JSON.stringify(!!v) }); };
   if (on) start(); // the first message carries the whole roster
   return { on, change, setSlot, pushKeys, setPickOpen, get status() { return status; }, SYNC_FROM };
 })();

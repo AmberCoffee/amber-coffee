@@ -19,6 +19,7 @@
 //   BAHAGIAN 12 Semak cawangan (/check)   - banding setting POS Shah Alam, Tapah dan Palam
 //   BAHAGIAN 13 Jualan untuk Admin       - angka jualan POS untuk Dashboard dan Untung & kos (perlu kod SALES_KEY)
 //   BAHAGIAN 14 Kawalan & pintu masuk    - had spam, siapa boleh guna, dan alamat (/menu, /order, ...)
+//   BAHAGIAN 15 Log masuk staf           - semak PIN staf/bos dan beri pas masuk ke database Firebase
 // Baris yang mula dengan // ialah nota (komen). Komputer tak baca nota, ia untuk manusia je.
 // =====================================================================================================
 // Amber Coffee <-> Odoo bridge (Cloudflare Worker).
@@ -54,6 +55,9 @@
 //   DELIVERY_FEE     RM per delivery (default 2, same as the app). Goes on the order as a line of its own.
 //   SALES_KEY        the code that opens the /admin/ sales routes, 20+ characters (SECRET, made in Admin > Tetapan).
 //                    Empty = those routes are off. Changing it locks out every device that has the old code.
+//   FB_SECRET        the Realtime Database secret (SECRET; Firebase > Project settings > Service accounts > Database secrets).
+//                    Used to check PINs and to sign the pass each person gets after signing in. Empty = the old sign-in stays.
+//   FB_DB            optional, database address (default: Amber's own)
 //   POS_CONFIGS      optional JSON, POS id per branch: {"0":1,"1":2,"2":3}. Empty = found by name (Shah Alam / Tapah / Puncak Alam)
 
 const BRANCHES = ["UiTM Shah Alam", "UiTM Tapah", "UiTM Puncak Alam"];
@@ -897,11 +901,161 @@ async function adminRoute(env, req, path, json) {
   return send({ ok: false, error: "Not found" }, 404);
 }
 
+// ===== BAHAGIAN 15: LOG MASUK STAF =====
+// PIN disemak di sini, bukan dalam telefon. Rekod PIN duduk dalam Firebase di /amber_private, yang tiada siapa boleh baca
+// kecuali worker ni. Bila PIN betul, worker beri "pas" 12 jam yang tulis siapa dia, jawatan dan cawangan. Rules Firebase
+// (firebase/database.rules.json) baca pas tu dan tentukan apa yang boleh dibaca dan ditulis.
+//   GET  /staff/state            -> { on, who: [ids with a PIN], locks: { id: until } }
+//   POST /staff/login  {id,pin}  -> { token, exp, user }; 5 wrong PINs = account locked for 5 minutes
+//   POST /staff/setup  {people}  -> new random PINs, shown once. Needs the boss code (SALES_KEY) as Bearer
+//   POST /staff/on     {pin}     -> switches every device to the new sign-in. Boss code + the new boss PIN
+//   POST /staff/pin    {id,pin}  -> set (or remove, pin: null) one PIN. Needs a boss or branch-owner pass
+//   POST /staff/unlock {id}      -> opens a locked account. Needs a boss or branch-owner pass
+const FB_DB = "https://amber-coffee-3b6f7-default-rtdb.asia-southeast1.firebasedatabase.app";
+const PASS_HOURS = 12, PIN_TRIES = 5, PIN_LOCK = 5 * 60000;
+const STAFF_ID = /^(__admin|__dev|(sa|tp|pa)-[a-z0-9-]{1,30})$/;
+const b64u = (b) => btoa(typeof b === "string" ? b : String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = (t) => atob(t.replace(/-/g, "+").replace(/_/g, "/"));
+async function hmac(key, text) {
+  const k = await crypto.subtle.importKey("raw", enc(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return crypto.subtle.sign("HMAC", k, enc(text));
+}
+
+// read / write Firebase as the server (rules do not apply to the secret)
+async function fb(env, path, { method = "GET", body, etag, wantEtag } = {}) {
+  const base = String(env.FB_DB || FB_DB).replace(/\/+$/, "");
+  const headers = { ...(etag ? { "if-match": etag } : {}), ...(wantEtag ? { "X-Firebase-ETag": "true" } : {}) };
+  const r = await fetch(`${base}/${path}.json?auth=${encodeURIComponent(env.FB_SECRET)}`, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  if (r.status === 412) return { clash: true };
+  if (!r.ok) throw new Error(`Firebase ${r.status}`); // never put the address in the message, it carries the secret
+  return { v: await r.json(), etag: r.headers.get("ETag") };
+}
+
+// the pass: a Firebase custom auth token signed with the database secret. Rules see d as "auth".
+async function makePass(env, who) {
+  const now = Math.floor(Date.now() / 1000), exp = now + PASS_HOURS * 3600;
+  const head = b64u(JSON.stringify({ typ: "JWT", alg: "HS256" })), body = b64u(JSON.stringify({ v: 0, iat: now, exp, d: who }));
+  return { token: `${head}.${body}.${b64u(await hmac(env.FB_SECRET, `${head}.${body}`))}`, exp: exp * 1000 };
+}
+async function readPass(env, req) {
+  const [h, b, sig, more] = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim().split(".");
+  if (!h || !b || !sig || more !== undefined) return null;
+  if (!await sameCode(sig, b64u(await hmac(env.FB_SECRET, `${h}.${b}`)))) return null;
+  try { const p = JSON.parse(unb64u(b)); return p.exp * 1000 > Date.now() && p.d && p.d.role ? p.d : null; } catch { return null; }
+}
+
+const pinDigest = async (salt, id, pin) => hex(await hmac(salt, `amber-pin|${id}|${pin}`));
+const rndHex = (n) => hex(crypto.getRandomValues(new Uint8Array(n)).buffer);
+// 111111, 123456, 987654 and 121212 are the first ones anybody tries
+const weakPin = (p) => /^(\d)\1+$/.test(p) || /^(\d\d)\1+$/.test(p) || /^(\d{3})\1$/.test(p) || "01234567890".includes(p) || "09876543210".includes(p);
+function randomPin() {
+  for (;;) {
+    const n = crypto.getRandomValues(new Uint32Array(1))[0]; if (n >= 4294000000) continue; // keeps every PIN equally likely
+    const p = String(n % 1000000).padStart(6, "0"); if (!weakPin(p)) return p;
+  }
+}
+const pinRecord = async (id, pin, br, role) => { const s = rndHex(16); return { s, h: await pinDigest(s, id, pin), br, role, t: Date.now() }; };
+
+// Counts the try BEFORE the PIN is checked, and only one try can win each count, so many guesses at once don't help.
+async function takeTry(env, lockId, br) {
+  for (let i = 0; i < 8; i++) {
+    const { v, etag } = await fb(env, `amber/lock/${lockId}`, { wantEtag: true });
+    const now = Date.now(); if (v && v.until > now) return { until: v.until, left: 0 };
+    const n = ((v && !v.until && v.n) || 0) + 1, full = n >= PIN_TRIES;
+    const nv = { n: full ? 0 : n, at: now, br, ...(full ? { until: now + PIN_LOCK } : {}) };
+    if (!(await fb(env, `amber/lock/${lockId}`, { method: "PUT", body: nv, etag })).clash) return { ok: true, until: full ? nv.until : 0, left: full ? 0 : PIN_TRIES - n };
+  }
+  return { busy: true };
+}
+
+async function staffRoute(env, req, path, json, h) {
+  const send = (d, st) => { const r = json(d, st); r.headers.set("Cache-Control", "no-store"); return r; };
+  const no = (error, st, more) => send({ ok: false, error, ...more }, st);
+  if (String(env.FB_SECRET || "").length < 20) return path === "/staff/state" ? send({ ok: true, on: false, ready: false, who: [], locks: {} }) : no("no_secret", 503);
+  const origin = req.headers.get("Origin") || "", ip = req.headers.get("CF-Connecting-IP") || "x";
+  if (origin && h["Access-Control-Allow-Origin"] !== origin) return no("origin", 403);
+
+  if (req.method === "GET" && path === "/staff/state") {
+    if (tooMany(`sts:${ip}`, 240)) return no("slow", 429);
+    const [on, who, lock] = await Promise.all([fb(env, "amber_private/on"), fb(env, "amber_private/who"), fb(env, "amber/lock")]);
+    const locks = Object.fromEntries(Object.entries(lock.v || {}).filter(([, x]) => x && x.until > Date.now()).map(([id, x]) => [id, x.until]));
+    return send({ ok: true, on: on.v === true, ready: true, who: Object.keys(who.v || {}), locks });
+  }
+  if (req.method !== "POST") return no("Not found", 404);
+  if (tooMany(`stf:${ip}`, 60)) return no("slow", 429); // one shop WiFi = one address
+  const b = await req.json().catch(() => null) || {}, id = String(b.id || ""), pin = String(b.pin ?? "");
+
+  if (path === "/staff/login") {
+    const boss = id === "__boss";
+    if (!(boss || (STAFF_ID.test(id) && !id.startsWith("__"))) || !/^\d{6}$/.test(pin)) return no("pin", 400);
+    const recs = await Promise.all((boss ? ["__admin", "__dev"] : [id]).map(async x => [x, (await fb(env, `amber_private/pin/${x}`)).v]));
+    if (!recs.some(([, r]) => r)) return no("none", 404);
+    const t = await takeTry(env, id, boss ? "" : id.slice(0, 2));
+    if (t.busy) return no("slow", 429);
+    if (!t.ok) return no("lock", 423, { until: t.until, left: 0 });
+    let hit = null; for (const [x, r] of recs) if (r && await sameCode(await pinDigest(r.s, x, pin), r.h)) hit = [x, r];
+    if (!hit) return no("pin", 401, { until: t.until, left: t.left });
+    const [uid, rec] = hit; let role = boss ? "boss" : rec.role === "sv" ? "sv" : "staff";
+    if (!boss && (await fb(env, `amber/owners/${rec.br}`)).v === uid) role = "bo";
+    await fb(env, `amber/lock/${id}`, { method: "DELETE" });
+    const br = boss ? "" : rec.br;
+    return send({ ok: true, ...(await makePass(env, { uid, role, br })), user: { id: uid, role: uid === "__dev" ? "dev" : role, br } });
+  }
+
+  if (path === "/staff/setup" || path === "/staff/on") {
+    if (String(env.SALES_KEY || "").length < 20) return no("no_key", 503);
+    if (tooMany(`set:${ip}`, 10)) return no("slow", 429);
+    const code = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
+    if (!code || !await sameCode(code, env.SALES_KEY)) return no("code", 401);
+    if (path === "/staff/on") {
+      const r = (await fb(env, "amber_private/pin/__admin")).v;
+      if (!r || !await sameCode(await pinDigest(r.s, "__admin", pin), r.h)) return no("pin", 401);
+      // proof that Firebase accepts the passes we sign, before anybody depends on them
+      const p = await makePass(env, { uid: "__admin", role: "boss", br: "" });
+      const base = String(env.FB_DB || FB_DB).replace(/\/+$/, ""), t = await fetch(`${base}/amber/owners.json?auth=${p.token}`);
+      if (!t.ok) return no("pass", 502);
+      await fb(env, "amber_private/on", { method: "PUT", body: true });
+      return send({ ok: true });
+    }
+    const people = Array.isArray(b.people) ? b.people.slice(0, 200) : [];
+    if (!people.length || people.some(x => !x || !STAFF_ID.test(String(x.id)))) return no("people", 400);
+    const pins = {}, recs = {}, who = {};
+    for (const { id: x, role } of people) { pins[x] = randomPin(); const sys = x.startsWith("__"); recs[x] = await pinRecord(x, pins[x], sys ? "" : x.slice(0, 2), sys ? "boss" : role === "sv" ? "sv" : "staff"); who[x] = true; }
+    await fb(env, "amber_private/pin", { method: "PATCH", body: recs });
+    await fb(env, "amber_private/who", { method: "PATCH", body: who });
+    const owners = (await fb(env, "amber/owners")).v || {}, add = {};
+    for (const br of ["sa", "tp", "pa"]) { const o = b.owners && b.owners[br]; if (!owners[br] && o && STAFF_ID.test(o) && o.startsWith(br + "-")) add[br] = o; }
+    if (Object.keys(add).length) await fb(env, "amber/owners", { method: "PATCH", body: add });
+    return send({ ok: true, pins });
+  }
+
+  if (path === "/staff/pin" || path === "/staff/unlock") {
+    const me = await readPass(env, req); if (!me) return no("pass", 401);
+    const boss = me.role === "boss", mine = me.role === "bo" && !id.startsWith("__") && id.startsWith(me.br + "-");
+    if (!(STAFF_ID.test(id) || id === "__boss") || !(boss || mine)) return no("role", 403);
+    if (path === "/staff/unlock") { await fb(env, `amber/lock/${id}`, { method: "DELETE" }); return send({ ok: true }); }
+    if (id === "__boss") return no("role", 403);
+    if (b.pin === null) {
+      if (id === "__admin") return no("role", 403); // the boss can't be left without a PIN
+      await fb(env, `amber_private/pin/${id}`, { method: "DELETE" }); await fb(env, `amber_private/who/${id}`, { method: "DELETE" });
+      return send({ ok: true });
+    }
+    if (!/^\d{6}$/.test(pin) || weakPin(pin)) return no("weak", 400);
+    const sys = id.startsWith("__"), old = (await fb(env, `amber_private/pin/${id}`)).v;
+    const role = sys ? "boss" : boss ? (b.role === "sv" ? "sv" : "staff") : (old && old.role) || "staff"; // a branch owner can't promote anyone
+    await fb(env, `amber_private/pin/${id}`, { method: "PUT", body: await pinRecord(id, pin, sys ? "" : id.slice(0, 2), role) });
+    await fb(env, `amber_private/who/${id}`, { method: "PUT", body: true });
+    return send({ ok: true });
+  }
+  return no("Not found", 404);
+}
+
 // ===== BAHAGIAN 14: KAWALAN & PINTU MASUK =====
 // tooMany(): had permintaan seminit untuk satu alamat internet (elak spam). Satu WiFi kolej = satu alamat, jadi had dia longgar.
 // cors(): hanya website/app Amber (ambercoffee.github.io) boleh hantar order.
 // fetch(): "pintu masuk" worker. Ia tengok alamat yang diminta dan panggil bahagian yang betul:
 //   /health = test sambungan, /check = banding 3 cawangan, /menu = menu, /order = order baru, /cancel = batal, /status = status order,
+//   /staff/... = log masuk staf (BAHAGIAN 15),
 //   /admin/... = jualan untuk Admin (perlu kod), /flush = pindah order tertunggak ke POS, /apply = permohonan kerja.
 // scheduled(): dijalankan oleh cron Cloudflare setiap minit (untuk BAHAGIAN 4).
 // ---------- tiny abuse guard: requests a minute from one address (a whole college WiFi shares one address) ----------
@@ -938,6 +1092,7 @@ export default {
         return json({ ok: true, api: modeCache });
       }
       if (req.method === "GET" && path.startsWith("/admin/")) return await adminRoute(env, req, path, json);
+      if (path.startsWith("/staff/")) return await staffRoute(env, req, path, json, h);
       if (req.method === "GET" && path === "/check") return json(await branchCheck(env, ctx));
       if (req.method === "GET" && path === "/flush") return json({ ok: true, ...(await flushPending(env, ctx, true)) });
       if (req.method === "GET" && path === "/menu") {

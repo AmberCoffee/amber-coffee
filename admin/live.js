@@ -6,6 +6,7 @@
      AMBER_LIVE.put("stock/x", v)    save a value; kept on the device and sent again if there is no signal
    A tab nobody has looked at for a minute lets go of its line and catches up when it is opened again. */
 window.AMBER_LIVE = (() => {
+  const LG = window.AMBER_LOGIN;
   const DB = ((window.AMBER_ADMIN || {}).FIREBASE_DB || "").replace(/\/+$/, ""), on = !!DB;
   const subs = {}; let es = null, snap = null, idleT;
   const segs = (p) => String(p).split("/").filter(Boolean);
@@ -19,10 +20,11 @@ window.AMBER_LIVE = (() => {
     fire(p[0], "put", { path: "/" + p.slice(1).join("/"), data });
   };
   const open = () => {
-    if (!on || es || !window.EventSource) return;
-    es = new EventSource(`${DB}/amber.json`);
+    if (!on || es || !window.EventSource || (LG.on && !LG.pass())) return; // new sign-in: nothing is read before the PIN
+    es = new EventSource(LG.url(`${DB}/amber.json`));
     es.addEventListener("put", (e) => { try { const { path, data } = JSON.parse(e.data); one(path, data); } catch {} });
     es.addEventListener("patch", (e) => { try { const { path, data } = JSON.parse(e.data); Object.entries(data || {}).forEach(([k, v]) => one(path + "/" + k, v)); } catch {} });
+    es.addEventListener("auth_revoked", () => { shut(); each("error"); });
     es.addEventListener("open", () => each("open")); es.addEventListener("error", () => each("error"));
   };
   const shut = () => { if (es) { es.close(); es = null; } };
@@ -34,25 +36,31 @@ window.AMBER_LIVE = (() => {
   // ---- saving, with a queue for bad signal ----
   const OK = "amber-outbox"; let Q = []; try { Q = JSON.parse(localStorage.getItem(OK) || "[]") || []; } catch {}
   const keep = () => { try { localStorage.setItem(OK, JSON.stringify(Q)); } catch {} };
+  // each saved value remembers who made it (u) and waits for that person: on a shared phone the next one may not be allowed to send it
+  const mine = (x) => { if (!LG.on) return true; const p = LG.pass(); return !!p && (!x.u || x.u === p.id); };
   let busy = false;
   const flush = async () => {
     if (busy || !on) return; busy = true;
-    while (Q.length) {
-      const x = Q[0]; let r = null;
-      try { r = await fetch(`${DB}/amber/${x.p}.json`, { method: "PUT", body: JSON.stringify(x.v ?? null) }); } catch {}
+    for (let x; (x = Q.find(mine));) {
+      let r = null;
+      try { r = await LG.db(`${DB}/amber/${x.p}.json`, { method: "PUT", body: JSON.stringify(x.v ?? null) }); } catch {}
       if (!r || r.status >= 500 || r.status === 429) break; // no signal or server busy: try again later
       if (!r.ok) console.warn("live: refused", x.p, r.status);
       Q = Q.filter(y => y !== x); keep();
     }
     busy = false;
   };
-  const put = (p, v) => { if (!on) return; Q = Q.filter(x => x.p !== p); Q.push({ p, v }); keep(); flush(); };
+  const put = (p, v) => { if (!on) return; const u = LG.on ? (LG.pass() || {}).id : undefined; Q = Q.filter(x => x.p !== p || x.u !== u); Q.push({ p, v, u }); keep(); flush(); };
   const tree = (name, fn) => {
     let t; const go = () => { clearTimeout(t); t = setTimeout(() => { const d = JSON.parse(JSON.stringify((snap || {})[name] ?? {})); Q.forEach(x => { const p = segs(x.p); if (p[0] === name && p.length > 1) setAt(d, p.slice(1), x.v); }); fn(d); }, 40); };
     stream(name).addEventListener("put", go);
   };
   document.addEventListener("visibilitychange", () => { clearTimeout(idleT); if (document.hidden) idleT = setTimeout(shut, 60e3); else { open(); flush(); } });
   addEventListener("online", flush); setInterval(() => { if (Q.length && !document.hidden) flush(); }, 20e3);
+  // signed in: open the line. Signed out, or another person: close it and forget what it brought
+  const again = () => { shut(); snap = null; open(); flush(); };
+  document.addEventListener("amber-pass", again); let was = LG.on;
+  document.addEventListener("amber-login-state", () => { if (LG.on !== was) { was = LG.on; again(); } });
   open(); flush();
   return { on, stream, tree, put, get pending() { return Q.length; } };
 })();

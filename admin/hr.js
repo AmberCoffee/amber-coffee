@@ -131,14 +131,16 @@ window.AMBER_HR = (() => {
   // PIN changes by the boss (owner 21 Dec) live in Firebase /amber/pins/<id> as the same kind of hash; they win over pins.js
   const PDB = ((window.AMBER_ADMIN || {}).FIREBASE_DB || "").replace(/\/+$/, "");
   let PINX = {}; try { PINX = JSON.parse(localStorage.getItem("amber-pinx") || "{}") || {}; } catch {}
-  const pullPins = async () => { if (!PDB) return; try { const r = await fetch(`${PDB}/amber/pins.json`, { cache: "no-store" }); if (!r.ok) return; PINX = (await r.json()) || {}; localStorage.setItem("amber-pinx", JSON.stringify(PINX)); } catch {} };
+  const LG = window.AMBER_LOGIN; // new sign-in: PINs live on the server only and pins.js is ignored
+  const pullPins = async () => { await LG.first; if (LG.on || !PDB) return; try { const r = await fetch(`${PDB}/amber/pins.json`, { cache: "no-store" }); if (!r.ok) return; PINX = (await r.json()) || {}; localStorage.setItem("amber-pinx", JSON.stringify(PINX)); } catch {} };
   pullPins();
   const pinOf = (id) => PINX[id] || PINS[id];
   const pinHash = async (id, p) => { const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`amber-pin|${id}|${p}`)); return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join(""); };
-  const hasPin = (id) => !!pinOf(id);
+  const hasPin = (id) => LG.on ? LG.who.includes(id) : !!pinOf(id);
   const checkPin = async (id, p) => { await Promise.race([pullPins(), new Promise(r => setTimeout(r, 2500))]); const h = pinOf(id); if (!h) return !String(id).startsWith("__"); return (await pinHash(id, p)) === h; };
   // boss only (Admin > Senarai staf > PIN): returns true when saved for every device
-  const setPin = async (id, p) => { const h = await pinHash(id, p); PINX[id] = h; try { localStorage.setItem("amber-pinx", JSON.stringify(PINX)); } catch {}
+  const setPin = async (id, p) => { if (LG.on) { const s = H.staff.find(x => x.id === id), j = await LG.setPin(id, p, s && s.role); return j.ok || j.error; }
+    const h = await pinHash(id, p); PINX[id] = h; try { localStorage.setItem("amber-pinx", JSON.stringify(PINX)); } catch {}
     if (!PDB) return false; try { const r = await fetch(`${PDB}/amber/pins/${id}.json`, { method: "PUT", body: JSON.stringify(h) }); return r.ok; } catch { return false; } };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(H)); } catch {} };
   save();
@@ -146,8 +148,8 @@ window.AMBER_HR = (() => {
   // another tab / the picker changed the store: read it again (live view)
   const reload = () => { try { const n = JSON.parse(localStorage.getItem(KEY) || "null"); if (n && n.v === 5) H = n; } catch {} return H; };
 
-  // shared between phones (26 Dec): swap requests and check-in/out. Class times, exam weeks and leave / MC stay on the phone, because
-  // the database has no login yet; leave goes to the supervisor by WhatsApp.
+  // shared between phones (26 Dec): swap requests and check-in/out. Class times, exam weeks and leave / MC stay on the phone
+  // (private, and everyone signed in can read this database); leave goes to the supervisor by WhatsApp.
   const LV = window.AMBER_LIVE, ek = (k) => k.replace(/\|/g, "~"), dk = (k) => k.replace(/~/g, "|");
   if (LV && LV.on) {
     if (!H.clean1) { H.swaps = H.swaps.filter(w => w.id !== "w1"); H.leave = H.leave.filter(l => !/^l\d$/.test(l.id)); H.clean1 = 1; save(); } // made-up requests from the demo
